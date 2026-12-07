@@ -1,0 +1,101 @@
+{
+  "metadata": {
+    "siteTitle": "EDPD — Église de Dieu de la Prophétie de Drummondville",
+    "siteDescription": "Plateforme officielle de l'Église de Dieu de la Prophétie de Drummondville (COGOP Canada). Plan d'adoration, louange, études bibliques et vie communautaire.",
+    "worshipPlanTitle": "Plan d'adoration | EDPD",
+    "worshipPlanDescription": "Déroulement du culte dominical, tonalités musicales, équipe de louange et chants de l'Église de Dieu de la Prophétie de Drummondville."
+  },
+  "nav": {
+    "churchShort": "EDPD",
+    "churchFull": "Église de Dieu de la Prophétie de Drummondville",
+    "home": "Accueil",
+    "worshipPlan": "Plan d'adoration",
+    "studio": "Studio",
+    "switchLanguage": "English",
+    "switchLanguageAria": "Passer le site en anglais canadien"
+  },
+  "footer": {
+    "affiliation": "Affiliée à l'Église de Dieu de la Prophétie du Canada (COGOP Canada)",
+    "location": "Drummondville, Québec",
+    "studioLink": "Espace responsables (Studio)"
+  },
+  "home": {
+    "badge": "Drummondville, Québec • COGOP Canada",
+    "title": "Bienvenue à l'Église de Dieu de la Prophétie de Drummondville",
+    "subtitle": "Une assemblée chrétienne chaleureuse, ancrée dans la Parole, la louange vivante et la communion fraternelle.",
+    "primaryCta": "Consulter le Plan d'adoration",
+    "secondaryCta": "Accéder au Studio",
+    "worshipCardLabel": "Module 1 — Culte du dimanche",
+    "worshipCardTitle": "Plan d'adoration & Répertoire",
+    "worshipCardDescription": "Accédez rapidement sur téléphone à l'équipe musicale, aux tonalités Adoration et Kompa, aux Chants d'Espérance et à l'ordre complet du culte.",
+    "worshipCardLatest": "Dernier plan publié",
+    "worshipCardOpen": "Ouvrir le plan",
+    "bilingualTitle": "Plateforme bilingue (FR / EN)",
+    "bilingualDescription": "Navigation en français canadien et en anglais canadien, tout en préservant les chants dans leur langue originale (FR, KR, EN)."
+  },
+  "worship": {
+    "pageEyebrow": "Déroulement du culte",
+    "defaultTitle": "Plan d'adoration",
+    "latestBadge": "Dernier dimanche",
+    "archiveBadge": "Archive",
+    "teamSection": "Équipe de louange",
+    "leader": "Leader",
+    "choristers": "Choristes",
+    "backup": "Backup",
+    "dressCode": "Tenue de l'équipe",
+    "dressCodeFreeChoice": "Au choix",
+    "keysSection": "Tonalités musicales",
+    "adorationKey": "Adoration",
+    "kompaKey": "Kompa",
+    "keyPrefix": "Ton",
+    "blockKeyLabel": "Tonalité du bloc",
+    "customKeyLabel": "Ton adapté",
+    "timelineTitle": "Ordre du culte",
+    "songCount": "{count, plural, =0 {Aucun chant} =1 {1 chant} other {# chants}}",
+    "freeSong": "Libre",
+    "lyricsButton": "Paroles",
+    "lyricsAria": "Afficher les paroles de {title}",
+    "lyricsDrawerTitle": "Paroles du chant",
+    "lyricsClose": "Fermer",
+    "lyricsDecreaseFont": "Réduire la taille du texte",
+    "lyricsIncreaseFont": "Augmenter la taille du texte",
+    "liturgy": {
+      "invocation": "Prière d'invocation",
+      "scripture": "Lecture biblique",
+      "communion_scripture": "Lecture Sainte-Cène",
+      "sermon": "Message / Prédication",
+      "other": "Moment liturgique"
+    },
+    "speakerLabel": "Intervenant",
+    "readerLabel": "Lecteur",
+    "scriptureLabel": "Passage biblique",
+    "readPassageButton": "Lire le passage",
+    "readPassageAria": "Lire le passage {reference}",
+    "scriptureDrawerTitle": "Lecture biblique",
+    "share": {
+      "title": "Partager ce plan",
+      "copyLink": "Copier le lien",
+      "copied": "Lien copié !",
+      "whatsapp": "WhatsApp",
+      "whatsappIntro": "Plan d'adoration — EDPD",
+      "whatsappLeader": "Leader",
+      "whatsappKeys": "Tonalités",
+      "whatsappDressCode": "Tenue"
+    },
+    "archives": {
+      "label": "Dimanches précédents",
+      "placeholder": "Choisir un dimanche",
+      "latestOption": "Dernier dimanche",
+      "viewLatest": "Revenir au dernier dimanche"
+    },
+    "empty": {
+      "title": "Aucun plan d'adoration publié pour le moment",
+      "description": "Dès que l'équipe de louange publiera le prochain plan dans Sanity Studio, il apparaîtra automatiquement ici.",
+      "notConfigured": "La connexion Sanity CMS n'est pas encore configurée sur cet environnement (.env.local).",
+      "notFoundTitle": "Aucun plan trouvé pour cette date",
+      "notFoundDescription": "Le plan demandé pour le {date} n'existe pas ou n'est pas encore publié.",
+      "openStudio": "Ouvrir Sanity Studio"
+    },
+    "loading": "Chargement du plan d'adoration..."
+  }
+}

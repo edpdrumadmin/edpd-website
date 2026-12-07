@@ -1,0 +1,101 @@
+{
+  "metadata": {
+    "siteTitle": "EDPD — Church of God of Prophecy of Drummondville",
+    "siteDescription": "Official web platform of the Church of God of Prophecy of Drummondville (COGOP Canada). Worship plans, praise repertoire, Bible studies, and community life.",
+    "worshipPlanTitle": "Worship Plan | EDPD",
+    "worshipPlanDescription": "Sunday order of service, musical keys, worship team, and songs for the Church of God of Prophecy of Drummondville."
+  },
+  "nav": {
+    "churchShort": "EDPD",
+    "churchFull": "Church of God of Prophecy of Drummondville",
+    "home": "Home",
+    "worshipPlan": "Worship Plan",
+    "studio": "Studio",
+    "switchLanguage": "Français",
+    "switchLanguageAria": "Switch website language to Canadian French"
+  },
+  "footer": {
+    "affiliation": "Affiliated with the Church of God of Prophecy of Canada (COGOP Canada)",
+    "location": "Drummondville, Quebec",
+    "studioLink": "Ministry Admin (Studio)"
+  },
+  "home": {
+    "badge": "Drummondville, Quebec • COGOP Canada",
+    "title": "Welcome to the Church of God of Prophecy of Drummondville",
+    "subtitle": "A warm local Christian community rooted in Scripture, vibrant worship, and fellowship.",
+    "primaryCta": "View Worship Plan",
+    "secondaryCta": "Open Studio",
+    "worshipCardLabel": "Module 1 — Sunday Service",
+    "worshipCardTitle": "Worship Plan & Song Repertoire",
+    "worshipCardDescription": "Quickly view the worship team, Adoration and Kompa musical keys, Chants d'Espérance references, and full order of service from your phone.",
+    "worshipCardLatest": "Latest published plan",
+    "worshipCardOpen": "Open plan",
+    "bilingualTitle": "Bilingual Platform (FR / EN)",
+    "bilingualDescription": "Canadian French and Canadian English interface while keeping every hymn and chorus in its original language (FR, KR, EN)."
+  },
+  "worship": {
+    "pageEyebrow": "Order of Service",
+    "defaultTitle": "Worship Plan",
+    "latestBadge": "Latest Sunday",
+    "archiveBadge": "Archive",
+    "teamSection": "Worship Team",
+    "leader": "Leader",
+    "choristers": "Choristers",
+    "backup": "Backup",
+    "dressCode": "Team Attire",
+    "dressCodeFreeChoice": "Free choice",
+    "keysSection": "Musical Keys",
+    "adorationKey": "Adoration",
+    "kompaKey": "Kompa",
+    "keyPrefix": "Key",
+    "blockKeyLabel": "Block key",
+    "customKeyLabel": "Custom key",
+    "timelineTitle": "Order of Service",
+    "songCount": "{count, plural, =0 {No songs} =1 {1 song} other {# songs}}",
+    "freeSong": "Free",
+    "lyricsButton": "Lyrics",
+    "lyricsAria": "Show lyrics for {title}",
+    "lyricsDrawerTitle": "Song Lyrics",
+    "lyricsClose": "Close",
+    "lyricsDecreaseFont": "Decrease text size",
+    "lyricsIncreaseFont": "Increase text size",
+    "liturgy": {
+      "invocation": "Invocation Prayer",
+      "scripture": "Scripture Reading",
+      "communion_scripture": "Communion Scripture",
+      "sermon": "Message / Sermon",
+      "other": "Service Moment"
+    },
+    "speakerLabel": "Minister / Reader",
+    "readerLabel": "Reader",
+    "scriptureLabel": "Scripture Passage",
+    "readPassageButton": "Read passage",
+    "readPassageAria": "Read passage {reference}",
+    "scriptureDrawerTitle": "Scripture Reading",
+    "share": {
+      "title": "Share this plan",
+      "copyLink": "Copy link",
+      "copied": "Link copied!",
+      "whatsapp": "WhatsApp",
+      "whatsappIntro": "Worship Plan — EDPD",
+      "whatsappLeader": "Leader",
+      "whatsappKeys": "Keys",
+      "whatsappDressCode": "Attire"
+    },
+    "archives": {
+      "label": "Previous Sundays",
+      "placeholder": "Select a Sunday",
+      "latestOption": "Latest Sunday",
+      "viewLatest": "Back to latest Sunday"
+    },
+    "empty": {
+      "title": "No worship plan published yet",
+      "description": "As soon as the worship team publishes the next Sunday plan in Sanity Studio, it will appear here automatically.",
+      "notConfigured": "Sanity CMS connection is not configured yet in this environment (.env.local).",
+      "notFoundTitle": "No plan found for this date",
+      "notFoundDescription": "The worship plan requested for {date} does not exist or has not been published yet.",
+      "openStudio": "Open Sanity Studio"
+    },
+    "loading": "Loading worship plan..."
+  }
+}
