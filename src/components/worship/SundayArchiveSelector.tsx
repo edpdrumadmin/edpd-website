@@ -38,8 +38,8 @@ export function SundayArchiveSelector({
   }
 
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-      <div className="relative flex-1 sm:min-w-[230px]">
+    <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="relative min-w-0 flex-1 sm:min-w-[230px]">
         <label htmlFor="sunday-archive-select" className="sr-only">
           {t('label')}
         </label>
@@ -51,7 +51,7 @@ export function SundayArchiveSelector({
           id="sunday-archive-select"
           value={currentDate || latestDate || ''}
           onChange={handleChange}
-          className="w-full appearance-none rounded-xl border border-stone-200 bg-white py-2.5 pr-9 pl-9 text-sm font-medium text-slate-800 shadow-xs transition focus:border-[#0f2544] focus:outline-none"
+          className="w-full appearance-none truncate rounded-xl border border-stone-200 bg-white py-2.5 pr-9 pl-9 text-sm font-medium text-slate-800 shadow-xs transition focus:border-[#0f2544] focus:outline-none"
         >
           {archives.map((item, index) => {
             const label = formatWorshipDate(item.date, locale, 'short');

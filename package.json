@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@portabletext/react": "^7.0.1",
     "@sanity/image-url": "^2.2.0",
     "@sanity/vision": "^6.27.0",
     "lucide-react": "^1.88.0",

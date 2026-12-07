@@ -3,15 +3,20 @@
     "siteTitle": "EDPD — Église de Dieu de la Prophétie de Drummondville",
     "siteDescription": "Plateforme officielle de l'Église de Dieu de la Prophétie de Drummondville (COGOP Canada). Plan d'adoration, louange, études bibliques et vie communautaire.",
     "worshipPlanTitle": "Plan d'adoration | EDPD",
-    "worshipPlanDescription": "Déroulement du culte dominical, tonalités musicales, équipe de louange et chants de l'Église de Dieu de la Prophétie de Drummondville."
+    "worshipPlanDescription": "Déroulement du culte dominical, tonalités musicales, équipe de louange et chants de l'Église de Dieu de la Prophétie de Drummondville.",
+    "bibleStudiesTitle": "Études bibliques | EDPD",
+    "bibleStudiesDescription": "Séries, leçons, résumés, passages bibliques et questions de réflexion de l'Église de Dieu de la Prophétie de Drummondville."
   },
   "nav": {
     "churchShort": "EDPD",
     "churchFull": "Église de Dieu de la Prophétie de Drummondville",
     "home": "Accueil",
     "worshipPlan": "Plan d'adoration",
+    "bibleStudies": "Études bibliques",
+    "bibleStudiesShort": "Études",
     "studio": "Studio",
     "switchLanguage": "English",
+    "switchLanguageShort": "EN",
     "switchLanguageAria": "Passer le site en anglais canadien"
   },
   "footer": {
@@ -23,15 +28,23 @@
     "badge": "Drummondville, Québec • COGOP Canada",
     "title": "Bienvenue à l'Église de Dieu de la Prophétie de Drummondville",
     "subtitle": "Une assemblée chrétienne chaleureuse, ancrée dans la Parole, la louange vivante et la communion fraternelle.",
+    "serviceScheduleLabel": "Culte dominical",
+    "serviceScheduleValue": "Chaque dimanche à 10 h 00",
+    "serviceScheduleLocation": "Drummondville, Québec",
     "primaryCta": "Consulter le Plan d'adoration",
-    "secondaryCta": "Accéder au Studio",
+    "secondaryCta": "Études bibliques",
     "worshipCardLabel": "Module 1 — Culte du dimanche",
     "worshipCardTitle": "Plan d'adoration & Répertoire",
-    "worshipCardDescription": "Accédez rapidement sur téléphone à l'équipe musicale, aux tonalités Adoration et Kompa, aux Chants d'Espérance et à l'ordre complet du culte.",
+    "worshipCardDescription": "Accédez rapidement sur téléphone à l'équipe musicale, aux tonalités Adoration et Kompa, aux recueils de chants et à l'ordre complet du culte.",
     "worshipCardLatest": "Dernier plan publié",
+    "worshipCardLeader": "Leader",
     "worshipCardOpen": "Ouvrir le plan",
     "bilingualTitle": "Plateforme bilingue (FR / EN)",
-    "bilingualDescription": "Navigation en français canadien et en anglais canadien, tout en préservant les chants dans leur langue originale (FR, KR, EN)."
+    "bilingualDescription": "Navigation en français canadien et en anglais canadien, tout en préservant les chants dans leur langue originale (FR, KR, EN).",
+    "bibleCardLabel": "Module 2 — Enseignement",
+    "bibleCardTitle": "Études bibliques & Parcours",
+    "bibleCardDescription": "Explorez nos séries bibliques, retrouvez les résumés de chaque séance, les passages clés, les supports PDF et les questions de réflexion.",
+    "bibleCardOpen": "Explorer les études"
   },
   "worship": {
     "pageEyebrow": "Déroulement du culte",
@@ -97,5 +110,51 @@
       "openStudio": "Ouvrir Sanity Studio"
     },
     "loading": "Chargement du plan d'adoration..."
+  },
+  "bibleStudies": {
+    "eyebrow": "Enseignement & Parole",
+    "title": "Études bibliques",
+    "subtitle": "Retrouvez nos séries thématiques, résumés de séances, versets clés, notes PDF et questions de réflexion pour approfondir la Parole.",
+    "seriesHeading": "Séries & Parcours",
+    "allStudies": "Toutes les études",
+    "allLessons": "Toutes les leçons",
+    "status": {
+      "ongoing": "En cours",
+      "completed": "Terminée"
+    },
+    "lessonCount": "{count, plural, =0 {Aucune leçon} =1 {1 leçon} other {# leçons}}",
+    "lessonBadge": "Leçon {number}",
+    "searchLabel": "Rechercher une étude biblique",
+    "searchPlaceholder": "Rechercher par titre, enseignant ou passage biblique…",
+    "clearSearch": "Effacer la recherche",
+    "resultsCount": "{count, plural, =0 {Aucune leçon trouvée} =1 {1 leçon affichée} other {# leçons affichées}}",
+    "fallbackBadge": "Disponible en français",
+    "fallbackNotice": "Cette étude biblique n'est pas encore traduite en anglais ; le contenu français est affiché.",
+    "pdfBadge": "PDF",
+    "videoBadge": "Vidéo",
+    "shortsBadge": "Short",
+    "readLesson": "Voir l'étude",
+    "backToList": "Retour aux études bibliques",
+    "summaryHeading": "Texte d'accompagnement",
+    "contentHeading": "Notes & Plan de l'étude",
+    "videoHeading": "Vidéo de la séance",
+    "watchSession": "Regarder la séance",
+    "watchOnFacebook": "Regarder sur Facebook",
+    "downloadPdf": "Télécharger le support PDF",
+    "reflectionHeading": "Questions de réflexion",
+    "teacherLabel": "Enseignant",
+    "scripturesLabel": "Passages bibliques",
+    "prevLesson": "Leçon précédente",
+    "nextLesson": "Leçon suivante",
+    "seriesNavigation": "Navigation dans la série",
+    "empty": {
+      "title": "Aucune étude biblique publiée pour le moment",
+      "description": "Dès que les responsables publieront une série ou une leçon dans Sanity Studio, elle apparaîtra automatiquement ici.",
+      "notConfigured": "La connexion Sanity CMS n'est pas encore configurée sur cet environnement (.env.local).",
+      "noMatchesTitle": "Aucune leçon ne correspond à votre filtre",
+      "noMatchesDescription": "Essayez un autre mot-clé ou affichez toutes les leçons.",
+      "resetFilters": "Afficher toutes les leçons",
+      "openStudio": "Ouvrir Sanity Studio"
+    }
   }
 }

@@ -3,15 +3,20 @@
     "siteTitle": "EDPD — Church of God of Prophecy of Drummondville",
     "siteDescription": "Official web platform of the Church of God of Prophecy of Drummondville (COGOP Canada). Worship plans, praise repertoire, Bible studies, and community life.",
     "worshipPlanTitle": "Worship Plan | EDPD",
-    "worshipPlanDescription": "Sunday order of service, musical keys, worship team, and songs for the Church of God of Prophecy of Drummondville."
+    "worshipPlanDescription": "Sunday order of service, musical keys, worship team, and songs for the Church of God of Prophecy of Drummondville.",
+    "bibleStudiesTitle": "Bible Studies | EDPD",
+    "bibleStudiesDescription": "Bible study series, lesson summaries, key scriptures, downloadable notes, and reflection questions from the Church of God of Prophecy of Drummondville."
   },
   "nav": {
     "churchShort": "EDPD",
     "churchFull": "Church of God of Prophecy of Drummondville",
     "home": "Home",
     "worshipPlan": "Worship Plan",
+    "bibleStudies": "Bible Studies",
+    "bibleStudiesShort": "Studies",
     "studio": "Studio",
     "switchLanguage": "Français",
+    "switchLanguageShort": "FR",
     "switchLanguageAria": "Switch website language to Canadian French"
   },
   "footer": {
@@ -23,15 +28,23 @@
     "badge": "Drummondville, Quebec • COGOP Canada",
     "title": "Welcome to the Church of God of Prophecy of Drummondville",
     "subtitle": "A warm local Christian community rooted in Scripture, vibrant worship, and fellowship.",
+    "serviceScheduleLabel": "Sunday Worship",
+    "serviceScheduleValue": "Every Sunday at 10:00 AM",
+    "serviceScheduleLocation": "Drummondville, Quebec",
     "primaryCta": "View Worship Plan",
-    "secondaryCta": "Open Studio",
+    "secondaryCta": "Bible Studies",
     "worshipCardLabel": "Module 1 — Sunday Service",
     "worshipCardTitle": "Worship Plan & Song Repertoire",
-    "worshipCardDescription": "Quickly view the worship team, Adoration and Kompa musical keys, Chants d'Espérance references, and full order of service from your phone.",
+    "worshipCardDescription": "Quickly view the worship team, Adoration and Kompa musical keys, hymn references, and full order of service from your phone.",
     "worshipCardLatest": "Latest published plan",
+    "worshipCardLeader": "Leader",
     "worshipCardOpen": "Open plan",
     "bilingualTitle": "Bilingual Platform (FR / EN)",
-    "bilingualDescription": "Canadian French and Canadian English interface while keeping every hymn and chorus in its original language (FR, KR, EN)."
+    "bilingualDescription": "Canadian French and Canadian English interface while keeping every hymn and chorus in its original language (FR, KR, EN).",
+    "bibleCardLabel": "Module 2 — Teaching",
+    "bibleCardTitle": "Bible Studies & Series",
+    "bibleCardDescription": "Browse our Bible study series, read lesson summaries, explore key scriptures, download PDF handouts, and reflect on group questions.",
+    "bibleCardOpen": "Explore studies"
   },
   "worship": {
     "pageEyebrow": "Order of Service",
@@ -97,5 +110,51 @@
       "openStudio": "Open Sanity Studio"
     },
     "loading": "Loading worship plan..."
+  },
+  "bibleStudies": {
+    "eyebrow": "Teaching & Scripture",
+    "title": "Bible Studies",
+    "subtitle": "Explore our thematic series, session summaries, key verses, PDF handouts, and reflection questions to grow in the Word.",
+    "seriesHeading": "Series & Tracks",
+    "allStudies": "All studies",
+    "allLessons": "All lessons",
+    "status": {
+      "ongoing": "Ongoing",
+      "completed": "Completed"
+    },
+    "lessonCount": "{count, plural, =0 {No lessons} =1 {1 lesson} other {# lessons}}",
+    "lessonBadge": "Lesson {number}",
+    "searchLabel": "Search Bible studies",
+    "searchPlaceholder": "Search by title, teacher, or scripture passage…",
+    "clearSearch": "Clear search",
+    "resultsCount": "{count, plural, =0 {No lessons found} =1 {1 lesson shown} other {# lessons shown}}",
+    "fallbackBadge": "Available in French",
+    "fallbackNotice": "This Bible study has not been translated into English yet; the French version is shown below.",
+    "pdfBadge": "PDF",
+    "videoBadge": "Video",
+    "shortsBadge": "Short",
+    "readLesson": "Open study",
+    "backToList": "Back to Bible studies",
+    "summaryHeading": "Accompanying Text",
+    "contentHeading": "Detailed Notes & Outline",
+    "videoHeading": "Session Video",
+    "watchSession": "Watch session",
+    "watchOnFacebook": "Watch on Facebook",
+    "downloadPdf": "Download PDF handout",
+    "reflectionHeading": "Reflection Questions",
+    "teacherLabel": "Teacher",
+    "scripturesLabel": "Key Scriptures",
+    "prevLesson": "Previous lesson",
+    "nextLesson": "Next lesson",
+    "seriesNavigation": "Series navigation",
+    "empty": {
+      "title": "No Bible studies published yet",
+      "description": "As soon as teachers publish a series or lesson in Sanity Studio, it will appear here automatically.",
+      "notConfigured": "Sanity CMS connection is not configured yet in this environment (.env.local).",
+      "noMatchesTitle": "No lessons match your filter",
+      "noMatchesDescription": "Try another keyword or show all lessons.",
+      "resetFilters": "Show all lessons",
+      "openStudio": "Open Sanity Studio"
+    }
   }
 }

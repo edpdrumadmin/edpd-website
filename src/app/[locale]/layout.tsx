@@ -33,15 +33,31 @@ export async function generateMetadata({
     ? locale
     : routing.defaultLocale;
   const t = await getTranslations({ locale: validLocale, namespace: 'metadata' });
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://edpd.ca';
+  const title = t('siteTitle');
+  const description = t('siteDescription');
 
   return {
-    title: t('siteTitle'),
-    description: t('siteDescription'),
+    metadataBase: new URL(siteUrl),
+    title,
+    description,
     alternates: {
       languages: {
         'fr-CA': '/',
         'en-CA': '/en',
       },
+    },
+    openGraph: {
+      type: 'website',
+      locale: validLocale === 'en' ? 'en_CA' : 'fr_CA',
+      siteName: 'EDPD',
+      title,
+      description,
+    },
+    twitter: {
+      card: 'summary',
+      title,
+      description,
     },
   };
 }

@@ -21,23 +21,106 @@ import {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ date?: string | string[] }>;
 }): Promise<Metadata> {
   const { locale } = await params;
   const validLocale: AppLocale = hasLocale(routing.locales, locale)
     ? locale
     : routing.defaultLocale;
-  const t = await getTranslations({ locale: validLocale, namespace: 'metadata' });
+  const resolvedSearchParams = await searchParams;
+  const rawDate = Array.isArray(resolvedSearchParams.date)
+    ? resolvedSearchParams.date[0]
+    : resolvedSearchParams.date;
+  const requestedDate = isValidWorshipDate(rawDate) ? rawDate : undefined;
+
+  const [metaT, worshipT, plan] = await Promise.all([
+    getTranslations({ locale: validLocale, namespace: 'metadata' }),
+    getTranslations({ locale: validLocale, namespace: 'worship' }),
+    getWorshipPlan(requestedDate),
+  ]);
+
+  const defaultTitle = metaT('worshipPlanTitle');
+  const defaultDescription = metaT('worshipPlanDescription');
+
+  if (!plan) {
+    return {
+      title: defaultTitle,
+      description: defaultDescription,
+      alternates: {
+        languages: {
+          'fr-CA': '/plan-adoration',
+          'en-CA': '/en/plan-adoration',
+        },
+      },
+      openGraph: {
+        type: 'website',
+        locale: validLocale === 'en' ? 'en_CA' : 'fr_CA',
+        siteName: 'EDPD',
+        title: defaultTitle,
+        description: defaultDescription,
+      },
+      twitter: {
+        card: 'summary',
+        title: defaultTitle,
+        description: defaultDescription,
+      },
+    };
+  }
+
+  const formattedDate = formatWorshipDate(plan.date, validLocale, 'long');
+  const basePlanTitle =
+    plan.title?.trim() || `${worshipT('defaultTitle')} — ${formattedDate}`;
+  const fullTitle = `${basePlanTitle} | EDPD`;
+
+  const keysSummary = [
+    plan.adorationKey ? `${worshipT('adorationKey')} ${plan.adorationKey}` : null,
+    plan.kompaKey ? `${worshipT('kompaKey')} ${plan.kompaKey}` : null,
+  ]
+    .filter(Boolean)
+    .join(' / ');
+
+  const dressCodeSummary = plan.dressCode?.isFreeChoice
+    ? worshipT('dressCodeFreeChoice')
+    : formatDressCodeSummary(plan.dressCode?.colors, validLocale);
+
+  const descriptionParts = [
+    `${worshipT('leader')} : ${plan.leader}`,
+    keysSummary ? `${worshipT('keysSection')} : ${keysSummary}` : null,
+    dressCodeSummary ? `${worshipT('dressCode')} : ${dressCodeSummary}` : null,
+  ].filter(Boolean);
+
+  const description =
+    descriptionParts.length > 0
+      ? descriptionParts.join(' • ')
+      : defaultDescription;
+
+  const dateQuery = requestedDate
+    ? `?date=${encodeURIComponent(requestedDate)}`
+    : '';
 
   return {
-    title: t('worshipPlanTitle'),
-    description: t('worshipPlanDescription'),
+    title: fullTitle,
+    description,
     alternates: {
       languages: {
-        'fr-CA': '/plan-adoration',
-        'en-CA': '/en/plan-adoration',
+        'fr-CA': `/plan-adoration${dateQuery}`,
+        'en-CA': `/en/plan-adoration${dateQuery}`,
       },
+    },
+    openGraph: {
+      type: 'article',
+      locale: validLocale === 'en' ? 'en_CA' : 'fr_CA',
+      siteName: 'EDPD',
+      title: fullTitle,
+      description,
+    },
+    twitter: {
+      card: 'summary',
+      title: fullTitle,
+      description,
     },
   };
 }

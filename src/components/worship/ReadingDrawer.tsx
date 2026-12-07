@@ -96,7 +96,7 @@ export function ReadingDrawer({ item, onClose }: ReadingDrawerProps) {
             <div className="mt-0.5 flex flex-wrap items-center gap-2">
               <h2
                 id="reading-drawer-title"
-                className="text-lg font-bold text-slate-900 sm:text-xl"
+                className="break-words text-lg font-bold text-slate-900 sm:text-xl"
               >
                 {title}
               </h2>
@@ -174,7 +174,7 @@ export function ReadingDrawer({ item, onClose }: ReadingDrawerProps) {
 
         <div className="overflow-y-auto px-5 py-6 sm:px-6">
           <p
-            className={`whitespace-pre-line text-slate-800 ${FONT_SIZES[fontSizeIndex]}`}
+            className={`break-words whitespace-pre-line text-slate-800 ${FONT_SIZES[fontSizeIndex]}`}
           >
             {content}
           </p>

@@ -7,25 +7,22 @@ const HYMN_LANG_ABBR: Record<SongLanguage, string> = {
 };
 
 /**
- * Formats a song reference according to EDPD conventions:
- * e.g. 305 + FR + C.E -> "305 Fr. C.E", 89 + KR + C.E -> "89 Kr. C.E".
+ * Formats a song reference according to EDPD hymn book sections:
+ * e.g. 305 + CEF -> "305 CEF", 89 + CEK -> "89 CEK", 12 + MJF -> "12 MJF".
  * Returns null for free/chorus songs without a hymn number.
  */
 export function formatSongReference(
   song: Pick<Song, 'hymnBook' | 'hymnNumber' | 'language'>,
 ): string | null {
   const number = song.hymnNumber?.trim();
-  const langAbbr = HYMN_LANG_ABBR[song.language] ?? song.language;
+  const book = song.hymnBook?.trim();
 
-  if (song.hymnBook === 'C.E' && number) {
-    return `${number} ${langAbbr} C.E`;
-  }
-
-  if (number && song.hymnBook && song.hymnBook !== 'Libre') {
-    return `${number} ${langAbbr} ${song.hymnBook}`;
+  if (book && book !== 'Libre' && number) {
+    return `${number} ${book}`;
   }
 
   if (number) {
+    const langAbbr = HYMN_LANG_ABBR[song.language] ?? song.language;
     return `${number} ${langAbbr}`;
   }
 

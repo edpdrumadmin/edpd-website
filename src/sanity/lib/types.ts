@@ -1,8 +1,24 @@
+import type { PortableTextBlock } from '@portabletext/types';
+import type { SanityImageLike } from '@sanity/image-url';
 import type { OutfitColorPreset } from '@/lib/outfitColors';
 
 export type SongLanguage = 'FR' | 'KR' | 'EN';
 
-export type HymnBook = 'C.E' | 'Libre';
+export type HymnBook =
+  | 'CEF'
+  | 'CEK'
+  | 'MJF'
+  | 'MJC'
+  | 'RN-C'
+  | 'R-NF'
+  | 'R-NC'
+  | 'LVRF'
+  | 'LVRC'
+  | 'OR'
+  | 'HCARL'
+  | 'EDE'
+  | 'Libre'
+  | (string & {});
 
 export interface Song {
   _id: string;
@@ -93,4 +109,58 @@ export interface WorshipPlanArchiveItem {
   slug?: string | null;
   title?: string | null;
   leader?: string | null;
+}
+
+export type BibleStudySeriesStatus = 'ongoing' | 'completed';
+
+export interface BibleStudySeries {
+  _id: string;
+  slug: string;
+  title: string;
+  description?: string | null;
+  coverImage?: SanityImageLike | null;
+  status: BibleStudySeriesStatus;
+  lessonCount: number;
+  isFallbackToFr: boolean;
+}
+
+export interface BibleStudySeriesSummary {
+  _id: string;
+  slug: string;
+  title: string;
+  status: BibleStudySeriesStatus;
+}
+
+export interface BibleStudyLessonListItem {
+  _id: string;
+  slug: string;
+  title: string;
+  date: string;
+  teacher?: string | null;
+  lessonNumber?: number | null;
+  videoUrl?: string | null;
+  videoDuration?: string | null;
+  mainScriptures?: string[] | null;
+  summary: string;
+  hasPdf: boolean;
+  hasVideo: boolean;
+  isFallbackToFr: boolean;
+  series?: BibleStudySeriesSummary | null;
+}
+
+export interface BibleStudyLessonNavLink {
+  _id: string;
+  slug: string;
+  title: string;
+  lessonNumber?: number | null;
+  date: string;
+}
+
+export interface BibleStudyLessonDetail extends BibleStudyLessonListItem {
+  body?: PortableTextBlock[] | null;
+  reflectionQuestions?: string[] | null;
+  pdfUrl?: string | null;
+  pdfFilename?: string | null;
+  prevLesson?: BibleStudyLessonNavLink | null;
+  nextLesson?: BibleStudyLessonNavLink | null;
 }

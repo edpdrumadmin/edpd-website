@@ -223,10 +223,10 @@ function SongBlockTimelineItem({
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline gap-2">
-                    <span className="text-xs font-semibold text-slate-400">
+                    <span className="shrink-0 text-xs font-semibold text-slate-400">
                       {idx + 1}.
                     </span>
-                    <p className="text-[15px] font-semibold leading-snug text-slate-900">
+                    <p className="min-w-0 break-words text-[15px] font-semibold leading-snug text-slate-900">
                       {song.title}
                     </p>
                   </div>
@@ -319,17 +319,17 @@ function LiturgyBlockTimelineItem({
         </span>
 
         {scriptureRef && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-slate-800 shadow-2xs ring-1 ring-stone-200/90">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <span className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-slate-800 shadow-2xs ring-1 ring-stone-200/90">
               <BookOpen
-                className="h-3.5 w-3.5 text-amber-600"
+                className="h-3.5 w-3.5 shrink-0 text-amber-600"
                 aria-hidden="true"
               />
-              <span>{scriptureRef}</span>
+              <span className="break-words">{scriptureRef}</span>
             </span>
 
             {bibleVersion && (
-              <span className="inline-flex items-center rounded-md border border-stone-200 bg-white/90 px-2 py-0.5 text-[11px] font-bold tracking-wide text-slate-600">
+              <span className="inline-flex shrink-0 items-center rounded-md border border-stone-200 bg-white/90 px-2 py-0.5 text-[11px] font-bold tracking-wide text-slate-600">
                 {bibleVersion}
               </span>
             )}

@@ -9,9 +9,9 @@ const WORSHIP_PLAN_PROJECTION = `{
   date,
   "slug": slug.current,
   title,
-  leader,
-  choristers,
-  backup,
+  "leader": coalesce(leader->name, leader),
+  "choristers": choristers[]{ "name": coalesce(@->name, @) }.name,
+  "backup": backup[]{ "name": coalesce(@->name, @) }.name,
   adorationKey,
   kompaKey,
   dressCode {
@@ -69,7 +69,7 @@ export const WORSHIP_PLAN_ARCHIVES_QUERY = defineQuery(
     date,
     "slug": slug.current,
     title,
-    leader
+    "leader": coalesce(leader->name, leader)
   }`,
 );
 
@@ -79,9 +79,15 @@ export function isValidWorshipDate(value?: string): value is string {
   return Boolean(value && ISO_DATE_PATTERN.test(value));
 }
 
+const WORSHIP_CACHE_LIFE = {
+  stale: 30,
+  revalidate: 30,
+  expire: 3600,
+} as const;
+
 export async function getLatestWorshipPlan(): Promise<WorshipPlan | null> {
   'use cache';
-  cacheLife('minutes');
+  cacheLife(WORSHIP_CACHE_LIFE);
   cacheTag('worshipPlan');
 
   if (!isSanityConfigured) {
@@ -100,7 +106,7 @@ export async function getWorshipPlanByDate(
   date: string,
 ): Promise<WorshipPlan | null> {
   'use cache';
-  cacheLife('minutes');
+  cacheLife(WORSHIP_CACHE_LIFE);
   cacheTag('worshipPlan');
 
   if (!isSanityConfigured || !isValidWorshipDate(date)) {
@@ -133,7 +139,7 @@ export async function getWorshipPlanArchives(): Promise<
   WorshipPlanArchiveItem[]
 > {
   'use cache';
-  cacheLife('minutes');
+  cacheLife(WORSHIP_CACHE_LIFE);
   cacheTag('worshipPlan');
 
   if (!isSanityConfigured) {
@@ -150,3 +156,12 @@ export async function getWorshipPlanArchives(): Promise<
     return [];
   }
 }
+
+export {
+  BIBLE_STUDY_LESSON_BY_SLUG_QUERY,
+  BIBLE_STUDY_LESSONS_QUERY,
+  BIBLE_STUDY_SERIES_QUERY,
+  getBibleStudyLessonBySlug,
+  getBibleStudyLessons,
+  getBibleStudySeries,
+} from './bibleStudyQueries';

@@ -1,10 +1,20 @@
 import { defineField, defineType } from 'sanity';
 
-const LANGUAGE_LABELS: Record<string, string> = {
-  FR: 'Fr.',
-  KR: 'Kr.',
-  EN: 'En.',
-};
+export const HYMN_BOOK_OPTIONS = [
+  { title: "Chant d'espérance Français (CEF)", value: 'CEF' },
+  { title: "Chant d'espérance Créole (CEK)", value: 'CEK' },
+  { title: 'Mélodies Joyeuses Français (MJF)', value: 'MJF' },
+  { title: 'Mélodies Joyeuses Créole (MJC)', value: 'MJC' },
+  { title: 'Réveillons-nous chrétien (RN-C)', value: 'RN-C' },
+  { title: 'Réveillons-Nous Français (R-NF)', value: 'R-NF' },
+  { title: 'Réveillons-Nous Créole (R-NC)', value: 'R-NC' },
+  { title: 'La voix du Réveil Français (LVRF)', value: 'LVRF' },
+  { title: 'La voix du Réveil Créole (LVRC)', value: 'LVRC' },
+  { title: "L'Ombre du Réveil (OR)", value: 'OR' },
+  { title: 'Haïti chante Avec Radio-Lumière (HCARL)', value: 'HCARL' },
+  { title: 'Écho des élus (EDE)', value: 'EDE' },
+  { title: 'Chant libre / Chorale', value: 'Libre' },
+] as const;
 
 export const songType = defineType({
   name: 'song',
@@ -16,7 +26,8 @@ export const songType = defineType({
       title: 'Titre du chant',
       type: 'string',
       description: 'Titre principal du chant dans sa langue d’origine.',
-      validation: (rule) => rule.required().error('Le titre du chant est requis.'),
+      validation: (rule) =>
+        rule.required().error('Le titre du chant est requis.'),
     }),
     defineField({
       name: 'language',
@@ -32,42 +43,40 @@ export const songType = defineType({
         direction: 'horizontal',
       },
       initialValue: 'FR',
-      validation: (rule) => rule.required().error('La langue du chant est requise.'),
+      validation: (rule) =>
+        rule.required().error('La langue du chant est requise.'),
     }),
     defineField({
       name: 'hymnBook',
-      title: 'Recueil',
+      title: 'Recueil / Section',
       type: 'string',
       options: {
-        list: [
-          { title: "Chants d'Espérance (C.E)", value: 'C.E' },
-          { title: 'Libre / Chorale', value: 'Libre' },
-        ],
-        layout: 'radio',
-        direction: 'horizontal',
+        list: [...HYMN_BOOK_OPTIONS],
       },
-      initialValue: 'C.E',
+      initialValue: 'CEF',
       validation: (rule) => rule.required(),
     }),
     defineField({
       name: 'hymnNumber',
       title: 'Numéro dans le recueil',
       type: 'string',
-      description: 'Ex. « 305 », « 89 » (laisse vide pour un chant libre).',
+      description: 'Ex. « 305 », « 89 », « 12 » (laisse vide pour un chant libre).',
       hidden: ({ document }) => document?.hymnBook === 'Libre',
     }),
     defineField({
       name: 'defaultKey',
       title: 'Tonalité habituelle',
       type: 'string',
-      description: 'Tonalité musicale habituelle à l’église (ex. C, D, E, F, G, A, Bb).',
+      description:
+        'Tonalité musicale habituelle à l’église (ex. C, D, E, F, G, A, Bb).',
     }),
     defineField({
       name: 'lyrics',
       title: 'Paroles (optionnel)',
       type: 'text',
       rows: 10,
-      description: 'Paroles complètes ou couplets clés pour affichage sur téléphone pendant le culte.',
+      description:
+        'Paroles complètes ou couplets clés pour affichage sur téléphone pendant le culte.',
     }),
   ],
   orderings: [
@@ -94,13 +103,14 @@ export const songType = defineType({
       defaultKey: 'defaultKey',
     },
     prepare({ title, language, hymnBook, hymnNumber, defaultKey }) {
-      const langLabel = language ? LANGUAGE_LABELS[language] ?? language : '';
       const parts: string[] = [];
 
-      if (hymnBook === 'C.E' && hymnNumber) {
-        parts.push(`${hymnNumber} ${langLabel} C.E`.trim());
+      if (hymnBook && hymnBook !== 'Libre' && hymnNumber) {
+        parts.push(`${hymnNumber} ${hymnBook}`);
       } else if (hymnBook === 'Libre') {
         parts.push(language ? `Libre (${language})` : 'Libre');
+      } else if (hymnBook) {
+        parts.push(hymnBook);
       } else if (language) {
         parts.push(language);
       }

@@ -56,17 +56,30 @@ export const worshipPlanType = defineType({
     defineField({
       name: 'leader',
       title: 'Leader de louange',
-      type: 'string',
+      type: 'reference',
       group: 'team',
-      description: 'Conducteur de louange principal (ex. « Fr Gerbi »).',
-      validation: (rule) => rule.required().error('Le nom du leader est requis.'),
+      to: [{ type: 'worshipMember' }],
+      options: {
+        filter: '"leader" in roles && active != false',
+      },
+      description: 'Conducteur de louange principal (filtré sur les dirigeants actifs).',
+      validation: (rule) =>
+        rule.required().error('Sélectionne le leader de louange.'),
     }),
     defineField({
       name: 'choristers',
       title: 'Choristes',
       type: 'array',
       group: 'team',
-      of: [defineArrayMember({ type: 'string' })],
+      of: [
+        defineArrayMember({
+          type: 'reference',
+          to: [{ type: 'worshipMember' }],
+          options: {
+            filter: '"chorister" in roles && active != false',
+          },
+        }),
+      ],
       description: 'Liste des choristes désignés pour ce dimanche.',
     }),
     defineField({
@@ -74,7 +87,15 @@ export const worshipPlanType = defineType({
       title: 'Backup',
       type: 'array',
       group: 'team',
-      of: [defineArrayMember({ type: 'string' })],
+      of: [
+        defineArrayMember({
+          type: 'reference',
+          to: [{ type: 'worshipMember' }],
+          options: {
+            filter: '"chorister" in roles && active != false',
+          },
+        }),
+      ],
       description: 'Liste des voix de soutien (Backup).',
     }),
     defineField({
@@ -278,7 +299,6 @@ export const worshipPlanType = defineType({
                     },
                     prepare({
                       title,
-                      language,
                       hymnBook,
                       hymnNumber,
                       defaultKey,
@@ -286,8 +306,8 @@ export const worshipPlanType = defineType({
                     }) {
                       const key = customKey || defaultKey;
                       const ref =
-                        hymnBook === 'C.E' && hymnNumber
-                          ? `${hymnNumber} ${language || ''} C.E`.trim()
+                        hymnBook && hymnBook !== 'Libre' && hymnNumber
+                          ? `${hymnNumber} ${hymnBook}`
                           : hymnBook || '';
                       const subtitle = [ref, key ? `Ton : ${key}` : '']
                         .filter(Boolean)
@@ -461,11 +481,11 @@ export const worshipPlanType = defineType({
     select: {
       title: 'title',
       date: 'date',
-      leader: 'leader',
+      leaderName: 'leader.name',
       adorationKey: 'adorationKey',
       kompaKey: 'kompaKey',
     },
-    prepare({ title, date, leader, adorationKey, kompaKey }) {
+    prepare({ title, date, leaderName, adorationKey, kompaKey }) {
       const keys = [
         adorationKey ? `Ador. ${adorationKey}` : '',
         kompaKey ? `Kompa ${kompaKey}` : '',
@@ -473,7 +493,7 @@ export const worshipPlanType = defineType({
         .filter(Boolean)
         .join(' / ');
 
-      const subtitle = [date, leader, keys].filter(Boolean).join(' • ');
+      const subtitle = [date, leaderName, keys].filter(Boolean).join(' • ');
 
       return {
         title: title || (date ? `Plan d'adoration — ${date}` : "Plan d'adoration"),
