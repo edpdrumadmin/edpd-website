@@ -57,7 +57,7 @@
     "backup": "Backup",
     "dressCode": "Tenue de l'équipe",
     "dressCodeFreeChoice": "Au choix",
-    "keysSection": "Tonalités musicales",
+    "keysSection": "Tonalités",
     "adorationKey": "Adoration",
     "kompaKey": "Kompa",
     "keyPrefix": "Ton",
@@ -70,6 +70,7 @@
     "lyricsAria": "Afficher les paroles de {title}",
     "lyricsDrawerTitle": "Paroles du chant",
     "lyricsClose": "Fermer",
+    "back": "Retour",
     "lyricsDecreaseFont": "Réduire la taille du texte",
     "lyricsIncreaseFont": "Augmenter la taille du texte",
     "liturgy": {
@@ -87,9 +88,10 @@
     "scriptureDrawerTitle": "Lecture biblique",
     "share": {
       "title": "Partager ce plan",
+      "buttonAria": "Partager ce plan d'adoration",
       "copyLink": "Copier le lien",
       "copied": "Lien copié !",
-      "whatsapp": "WhatsApp",
+      "whatsapp": "Partager sur WhatsApp",
       "whatsappIntro": "Plan d'adoration — EDPD",
       "whatsappLeader": "Leader",
       "whatsappKeys": "Tonalités",

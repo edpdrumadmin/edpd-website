@@ -1,78 +1,27 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { ChevronRight } from 'lucide-react';
 import {
-  BookMarked,
-  BookOpen,
-  BookOpenText,
-  CalendarClock,
-  FileText,
-  Mic2,
-  Music2,
-  Sparkles,
-  User,
-} from 'lucide-react';
+  getContrastTextColor,
+  hexToRgba,
+  isVeryLightColor,
+  type PlanThemeColors,
+} from '@/lib/outfitColors';
 import type {
   LiturgyBlock,
-  LiturgyBlockType,
   OrderOfServiceItem,
   Song,
   SongBlock,
 } from '@/sanity/lib/types';
 import { formatSongReference, parseMomentLabel } from './formatters';
-import { ReadingDrawer, type ReadingDrawerItem } from './ReadingDrawer';
+import { ReadingView, type ReadingViewItem } from './ReadingView';
 
 interface WorshipTimelineProps {
   items: OrderOfServiceItem[];
+  theme: PlanThemeColors;
 }
-
-const LANGUAGE_BADGE_STYLES: Record<string, string> = {
-  FR: 'bg-sky-50 text-sky-800 ring-sky-200/80',
-  KR: 'bg-amber-50 text-amber-900 ring-amber-200/80',
-  EN: 'bg-indigo-50 text-indigo-800 ring-indigo-200/80',
-};
-
-const LITURGY_STYLES: Record<
-  LiturgyBlockType,
-  {
-    icon: typeof Sparkles;
-    dotClass: string;
-    cardClass: string;
-    badgeClass: string;
-  }
-> = {
-  invocation: {
-    icon: Sparkles,
-    dotClass: 'bg-sky-600 text-white ring-sky-100',
-    cardClass: 'border-sky-200/80 bg-sky-50/40',
-    badgeClass: 'bg-sky-100 text-sky-900',
-  },
-  scripture: {
-    icon: BookOpen,
-    dotClass: 'bg-amber-600 text-white ring-amber-100',
-    cardClass: 'border-amber-200/80 bg-amber-50/40',
-    badgeClass: 'bg-amber-100 text-amber-950',
-  },
-  communion_scripture: {
-    icon: BookMarked,
-    dotClass: 'bg-rose-700 text-white ring-rose-100',
-    cardClass: 'border-rose-200/80 bg-rose-50/40',
-    badgeClass: 'bg-rose-100 text-rose-950',
-  },
-  sermon: {
-    icon: Mic2,
-    dotClass: 'bg-[#0f2544] text-amber-300 ring-slate-200',
-    cardClass: 'border-slate-300/80 bg-slate-50/80',
-    badgeClass: 'bg-[#0f2544] text-white',
-  },
-  other: {
-    icon: CalendarClock,
-    dotClass: 'bg-stone-600 text-white ring-stone-200',
-    cardClass: 'border-stone-200 bg-stone-50/70',
-    badgeClass: 'bg-stone-200 text-stone-800',
-  },
-};
 
 function resolveBibleVersion(block: LiturgyBlock): string | null {
   if (block.bibleVersion === 'Autre') {
@@ -81,45 +30,102 @@ function resolveBibleVersion(block: LiturgyBlock): string | null {
   return block.bibleVersion?.trim() || null;
 }
 
-export function WorshipTimeline({ items }: WorshipTimelineProps) {
+function getSectionBannerStyles(bannerHex: string, fallbackAccent: string) {
+  const textColor = getContrastTextColor(bannerHex);
+  const isVeryLight = isVeryLightColor(bannerHex);
+  const borderAccent = isVeryLight ? fallbackAccent : bannerHex;
+
+  return {
+    cardStyle: {
+      borderColor: hexToRgba(borderAccent, 0.24),
+    } satisfies React.CSSProperties,
+    bannerStyle: isVeryLight
+      ? ({
+          backgroundColor:
+            bannerHex.toUpperCase() === '#FFFFFF' ? '#F8FAFC' : bannerHex,
+          color: '#0F172A',
+          borderLeft: `4px solid ${fallbackAccent}`,
+          borderBottom: '1px solid #E2E8F0',
+        } satisfies React.CSSProperties)
+      : ({
+          backgroundColor: bannerHex,
+          color: textColor,
+        } satisfies React.CSSProperties),
+    bodyTintStyle: {
+      backgroundColor: hexToRgba(borderAccent, 0.03),
+    } satisfies React.CSSProperties,
+    accentHex: borderAccent,
+  };
+}
+
+export function WorshipTimeline({ items, theme }: WorshipTimelineProps) {
   const t = useTranslations('worship');
-  const [activeReading, setActiveReading] = useState<ReadingDrawerItem | null>(
+  const [activeReading, setActiveReading] = useState<ReadingViewItem | null>(
     null,
   );
+  const pushedHistoryRef = useRef(false);
+
+  const openReading = useCallback((nextItem: ReadingViewItem) => {
+    setActiveReading(nextItem);
+    if (!pushedHistoryRef.current && typeof window !== 'undefined') {
+      window.history.pushState({ readingView: true }, '');
+      pushedHistoryRef.current = true;
+    }
+  }, []);
+
+  const closeReading = useCallback(() => {
+    if (pushedHistoryRef.current && typeof window !== 'undefined') {
+      window.history.back();
+      return;
+    }
+    setActiveReading(null);
+  }, []);
+
+  useEffect(() => {
+    function handlePopState() {
+      if (pushedHistoryRef.current) {
+        pushedHistoryRef.current = false;
+        setActiveReading(null);
+      }
+    }
+
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, []);
 
   if (items.length === 0) {
     return null;
   }
 
-  const songBlockIndices = items.reduce<Map<string, number>>((acc, item) => {
-    if (item._type === 'songBlock') {
-      acc.set(item._key, acc.size + 1);
-    }
-    return acc;
-  }, new Map());
-
   return (
-    <section aria-labelledby="timeline-heading" className="space-y-4">
-      <div className="flex items-center justify-between px-1">
-        <h2
-          id="timeline-heading"
-          className="text-sm font-bold tracking-wider text-slate-600 uppercase"
-        >
-          {t('timelineTitle')}
-        </h2>
-      </div>
+    <section
+      aria-labelledby="timeline-heading"
+      className="space-y-3.5"
+      style={{ '--plan-accent': theme.accent } as React.CSSProperties}
+    >
+      <h2
+        id="timeline-heading"
+        className="px-1 text-xs font-semibold tracking-wider text-slate-500 uppercase"
+      >
+        {t('timelineTitle')}
+      </h2>
 
-      <ol className="relative space-y-4 before:absolute before:top-5 before:bottom-5 before:left-4 before:w-0.5 before:bg-stone-200/90 sm:before:left-5">
-        {items.map((item) => {
+      <ol className="space-y-3.5">
+        {items.map((item, sectionIndex) => {
+          const bannerHex =
+            theme.colors[sectionIndex % theme.colors.length] ?? theme.primary;
+
           if (item._type === 'songBlock') {
-            const indexNumber = songBlockIndices.get(item._key) ?? 1;
             return (
-              <SongBlockTimelineItem
+              <SongBlockSection
                 key={item._key}
                 block={item}
-                fallbackNumber={String(indexNumber).padStart(2, '0')}
-                onSelectLyrics={(song, effectiveKey) =>
-                  setActiveReading({ kind: 'song', song, effectiveKey })
+                bannerHex={bannerHex}
+                fallbackAccent={theme.accent}
+                onOpenLyrics={(song, effectiveKey) =>
+                  openReading({ kind: 'song', song, effectiveKey })
                 }
               />
             );
@@ -127,11 +133,13 @@ export function WorshipTimeline({ items }: WorshipTimelineProps) {
 
           if (item._type === 'liturgyBlock') {
             return (
-              <LiturgyBlockTimelineItem
+              <LiturgyBlockSection
                 key={item._key}
                 block={item}
-                onSelectScripture={(block, stepLabel, bibleVersion) =>
-                  setActiveReading({
+                bannerHex={bannerHex}
+                fallbackAccent={theme.accent}
+                onOpenScripture={(block, stepLabel, bibleVersion) =>
+                  openReading({
                     kind: 'scripture',
                     block,
                     stepLabel,
@@ -146,250 +154,218 @@ export function WorshipTimeline({ items }: WorshipTimelineProps) {
         })}
       </ol>
 
-      <ReadingDrawer
+      <ReadingView
         item={activeReading}
-        onClose={() => setActiveReading(null)}
+        accentColor={theme.accent}
+        onBack={closeReading}
       />
     </section>
   );
 }
 
-interface SongBlockTimelineItemProps {
+interface SongBlockSectionProps {
   block: SongBlock;
-  fallbackNumber: string;
-  onSelectLyrics: (song: Song, effectiveKey?: string | null) => void;
+  bannerHex: string;
+  fallbackAccent: string;
+  onOpenLyrics: (song: Song, effectiveKey?: string | null) => void;
 }
 
-function SongBlockTimelineItem({
+function SongBlockSection({
   block,
-  fallbackNumber,
-  onSelectLyrics,
-}: SongBlockTimelineItemProps) {
+  bannerHex,
+  fallbackAccent,
+  onOpenLyrics,
+}: SongBlockSectionProps) {
   const t = useTranslations('worship');
-  const { number, title } = parseMomentLabel(block.momentLabel);
-  const displayNumber = number ?? fallbackNumber;
+  const { title } = parseMomentLabel(block.momentLabel);
   const entries = (block.songs ?? []).filter(
     (entry): entry is typeof entry & { song: Song } => Boolean(entry?.song),
   );
+  const { cardStyle, bannerStyle, accentHex } = getSectionBannerStyles(
+    bannerHex,
+    fallbackAccent,
+  );
 
   return (
-    <li className="relative pl-11 sm:pl-14">
-      <span
-        aria-hidden="true"
-        className="absolute top-4 left-0 flex h-8 w-8 items-center justify-center rounded-full bg-[#0f2544] text-xs font-bold text-amber-300 ring-4 ring-[#faf9f6] sm:left-0.5 sm:h-9 sm:w-9"
+    <li
+      className="overflow-hidden rounded-2xl border bg-white shadow-xs"
+      style={cardStyle}
+    >
+      <div
+        className="flex items-baseline justify-between gap-3 px-4 py-2.5 sm:px-5"
+        style={bannerStyle}
       >
-        {displayNumber}
-      </span>
-
-      <div className="overflow-hidden rounded-2xl border border-stone-200/90 bg-white shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 bg-stone-50/70 px-4 py-3 sm:px-5">
-          <div className="flex items-center gap-2">
-            <Music2
-              className="h-4 w-4 shrink-0 text-amber-600"
-              aria-hidden="true"
-            />
-            <h3 className="text-base font-bold text-slate-900">{title}</h3>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {block.blockKey && (
-              <span
-                title={t('blockKeyLabel')}
-                className="inline-flex items-center rounded-lg bg-amber-100 px-2.5 py-0.5 text-xs font-extrabold text-amber-950 ring-1 ring-amber-200"
-              >
-                {t('keyPrefix')} {block.blockKey}
-              </span>
-            )}
-            <span className="text-xs font-medium text-slate-500">
-              {t('songCount', { count: entries.length })}
-            </span>
-          </div>
-        </div>
-
-        <ul className="divide-y divide-stone-100">
-          {entries.map((entry, idx) => {
-            const { song, customKey } = entry;
-            const reference = formatSongReference(song);
-            const effectiveKey = customKey || song.defaultKey || block.blockKey;
-            const hasLyrics = Boolean(song.lyrics?.trim());
-            const langStyle =
-              LANGUAGE_BADGE_STYLES[song.language] ??
-              'bg-stone-100 text-stone-700 ring-stone-200';
-
-            return (
-              <li
-                key={entry._key || `${song._id}-${idx}`}
-                className="flex flex-col gap-2.5 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline gap-2">
-                    <span className="shrink-0 text-xs font-semibold text-slate-400">
-                      {idx + 1}.
-                    </span>
-                    <p className="min-w-0 break-words text-[15px] font-semibold leading-snug text-slate-900">
-                      {song.title}
-                    </p>
-                  </div>
-
-                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 pl-4">
-                    {reference ? (
-                      <span className="inline-flex items-center rounded-md bg-stone-100 px-2 py-0.5 text-xs font-bold text-slate-800">
-                        {reference}
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center rounded-md bg-stone-100 px-2 py-0.5 text-xs font-medium text-slate-600">
-                        {t('freeSong')}
-                      </span>
-                    )}
-
-                    <span
-                      className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-bold ring-1 ${langStyle}`}
-                    >
-                      {song.language}
-                    </span>
-
-                    {effectiveKey && (
-                      <span
-                        title={customKey ? t('customKeyLabel') : undefined}
-                        className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-bold ring-1 ${
-                          customKey
-                            ? 'bg-teal-50 text-teal-900 ring-teal-200'
-                            : 'bg-amber-50/80 text-amber-900 ring-amber-200/80'
-                        }`}
-                      >
-                        {t('keyPrefix')} {effectiveKey}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {hasLyrics && (
-                  <div className="pl-4 sm:pl-0">
-                    <button
-                      type="button"
-                      onClick={() => onSelectLyrics(song, effectiveKey)}
-                      aria-label={t('lyricsAria', { title: song.title })}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-amber-300 hover:bg-amber-50 hover:text-slate-900"
-                    >
-                      <FileText
-                        className="h-3.5 w-3.5 text-amber-600"
-                        aria-hidden="true"
-                      />
-                      <span>{t('lyricsButton')}</span>
-                    </button>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        <h3 className="min-w-0 break-words text-xs font-bold tracking-wider uppercase">
+          {title}
+        </h3>
+        {block.blockKey && (
+          <span className="shrink-0 text-xs font-semibold whitespace-nowrap opacity-90">
+            {t('keyPrefix')} {block.blockKey}
+          </span>
+        )}
       </div>
+
+      <ul className="divide-y divide-slate-100">
+        {entries.map((entry, idx) => {
+          const { song, customKey } = entry;
+          const reference = formatSongReference(song);
+          const effectiveKey = customKey || song.defaultKey || block.blockKey;
+          const hasLyrics = Boolean(song.lyrics?.trim());
+          const compactKey = customKey || song.defaultKey;
+          const hasRightMeta = Boolean(reference || compactKey);
+
+          return (
+            <li
+              key={entry._key || `${song._id}-${idx}`}
+              className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5"
+            >
+              <div className="min-w-0 flex-1">
+                {hasLyrics ? (
+                  <button
+                    type="button"
+                    onClick={() => onOpenLyrics(song, effectiveKey)}
+                    aria-label={t('lyricsAria', { title: song.title })}
+                    className="group inline-flex max-w-full cursor-pointer items-center gap-1.5 text-left text-[15px] font-semibold leading-snug text-slate-900 no-underline transition-colors hover:text-[var(--plan-accent)] focus:outline-none focus-visible:text-[var(--plan-accent)]"
+                  >
+                    <span className="break-words">{song.title}</span>
+                    <ChevronRight
+                      className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5"
+                      style={{ color: accentHex }}
+                      aria-hidden="true"
+                    />
+                  </button>
+                ) : (
+                  <p className="break-words text-[15px] font-semibold leading-snug text-slate-900">
+                    {song.title}
+                  </p>
+                )}
+              </div>
+
+              {hasRightMeta && (
+                <div className="flex shrink-0 items-baseline gap-1.5 whitespace-nowrap">
+                  {reference && (
+                    <span className="shrink-0 text-xs font-medium whitespace-nowrap text-slate-500">
+                      {reference}
+                    </span>
+                  )}
+
+                  {compactKey && (
+                    <span className="shrink-0 text-xs font-medium whitespace-nowrap text-slate-400">
+                      {reference ? `· ${compactKey}` : compactKey}
+                    </span>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </li>
   );
 }
 
-interface LiturgyBlockTimelineItemProps {
+interface LiturgyBlockSectionProps {
   block: LiturgyBlock;
-  onSelectScripture: (
+  bannerHex: string;
+  fallbackAccent: string;
+  onOpenScripture: (
     block: LiturgyBlock,
     stepLabel: string,
     bibleVersion?: string | null,
   ) => void;
 }
 
-function LiturgyBlockTimelineItem({
+function LiturgyBlockSection({
   block,
-  onSelectScripture,
-}: LiturgyBlockTimelineItemProps) {
+  bannerHex,
+  fallbackAccent,
+  onOpenScripture,
+}: LiturgyBlockSectionProps) {
   const t = useTranslations('worship');
-  const style = LITURGY_STYLES[block.type] ?? LITURGY_STYLES.other;
-  const Icon = style.icon;
   const stepLabel = t(`liturgy.${block.type}`);
   const bibleVersion = resolveBibleVersion(block);
   const hasScriptureText = Boolean(block.scriptureText?.trim());
   const scriptureRef = block.scriptureReference?.trim();
+  const { cardStyle, bannerStyle, bodyTintStyle, accentHex } =
+    getSectionBannerStyles(bannerHex, fallbackAccent);
 
-  const cardBody = (
-    <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span
-          className={`inline-flex items-center rounded-lg px-2.5 py-0.5 text-xs font-bold ${style.badgeClass}`}
-        >
-          {stepLabel}
-        </span>
-
-        {scriptureRef && (
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            <span className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-slate-800 shadow-2xs ring-1 ring-stone-200/90">
-              <BookOpen
-                className="h-3.5 w-3.5 shrink-0 text-amber-600"
-                aria-hidden="true"
-              />
-              <span className="break-words">{scriptureRef}</span>
-            </span>
-
-            {bibleVersion && (
-              <span className="inline-flex shrink-0 items-center rounded-md border border-stone-200 bg-white/90 px-2 py-0.5 text-[11px] font-bold tracking-wide text-slate-600">
-                {bibleVersion}
-              </span>
-            )}
-          </div>
-        )}
-      </div>
-
-      {(block.person || hasScriptureText) && (
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-          {block.person ? (
-            <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-800">
-              <User
-                className="h-3.5 w-3.5 shrink-0 text-slate-400"
-                aria-hidden="true"
-              />
-              <span>{block.person}</span>
-            </div>
-          ) : (
-            <span />
-          )}
-
-          {hasScriptureText && (
-            <span className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200/90 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition group-hover:border-amber-300 group-hover:bg-amber-50 group-hover:text-slate-900">
-              <BookOpenText
-                className="h-3.5 w-3.5 text-amber-600"
-                aria-hidden="true"
-              />
-              <span>{t('readPassageButton')}</span>
-            </span>
-          )}
-        </div>
-      )}
-    </>
+  const hasBodyContent = Boolean(
+    block.person || scriptureRef || hasScriptureText,
   );
 
   return (
-    <li className="relative pl-11 sm:pl-14">
-      <span
-        aria-hidden="true"
-        className={`absolute top-3.5 left-0 flex h-8 w-8 items-center justify-center rounded-full ring-4 ring-[#faf9f6] sm:left-0.5 sm:h-9 sm:w-9 ${style.dotClass}`}
+    <li
+      className="overflow-hidden rounded-2xl border bg-white shadow-xs"
+      style={cardStyle}
+    >
+      <div
+        className="flex items-baseline justify-between gap-3 px-4 py-2.5 sm:px-5"
+        style={bannerStyle}
       >
-        <Icon className="h-4 w-4" />
-      </span>
+        <h3 className="min-w-0 break-words text-xs font-bold tracking-wider uppercase">
+          {stepLabel}
+        </h3>
+        {bibleVersion && (
+          <span className="shrink-0 text-xs font-semibold whitespace-nowrap opacity-90">
+            {bibleVersion}
+          </span>
+        )}
+      </div>
 
-      {hasScriptureText ? (
-        <button
-          type="button"
-          onClick={() => onSelectScripture(block, stepLabel, bibleVersion)}
-          aria-label={t('readPassageAria', {
-            reference: scriptureRef || stepLabel,
-          })}
-          className={`group block w-full cursor-pointer rounded-2xl border px-4 py-3.5 text-left transition hover:shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0f2544] sm:px-5 ${style.cardClass}`}
-        >
-          {cardBody}
-        </button>
-      ) : (
+      {hasBodyContent && (
         <div
-          className={`rounded-2xl border px-4 py-3.5 sm:px-5 ${style.cardClass}`}
+          className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-4 py-3 sm:px-5"
+          style={bodyTintStyle}
         >
-          {cardBody}
+          <div className="min-w-0 flex-1">
+            {scriptureRef ? (
+              hasScriptureText ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOpenScripture(block, stepLabel, bibleVersion)
+                  }
+                  aria-label={t('readPassageAria', { reference: scriptureRef })}
+                  className="group inline-flex max-w-full cursor-pointer items-center gap-1.5 text-left text-[15px] font-semibold leading-snug text-slate-900 no-underline transition-colors hover:text-[var(--plan-accent)] focus:outline-none focus-visible:text-[var(--plan-accent)]"
+                >
+                  <span className="break-words">{scriptureRef}</span>
+                  <ChevronRight
+                    className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5"
+                    style={{ color: accentHex }}
+                    aria-hidden="true"
+                  />
+                </button>
+              ) : (
+                <p className="break-words text-[15px] font-semibold leading-snug text-slate-900">
+                  {scriptureRef}
+                </p>
+              )
+            ) : hasScriptureText ? (
+              <button
+                type="button"
+                onClick={() => onOpenScripture(block, stepLabel, bibleVersion)}
+                aria-label={t('readPassageAria', { reference: stepLabel })}
+                className="group inline-flex max-w-full cursor-pointer items-center gap-1.5 text-left text-[15px] font-semibold leading-snug text-slate-900 no-underline transition-colors hover:text-[var(--plan-accent)] focus:outline-none focus-visible:text-[var(--plan-accent)]"
+              >
+                <span>{t('readPassageButton')}</span>
+                <ChevronRight
+                  className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5"
+                  style={{ color: accentHex }}
+                  aria-hidden="true"
+                />
+              </button>
+            ) : block.person ? (
+              <p className="break-words text-[15px] font-semibold leading-snug text-slate-900">
+                {block.person}
+              </p>
+            ) : null}
+          </div>
+
+          {block.person && (scriptureRef || hasScriptureText) && (
+            <p className="min-w-0 break-words text-sm font-medium text-slate-600">
+              {block.person}
+            </p>
+          )}
         </div>
       )}
     </li>

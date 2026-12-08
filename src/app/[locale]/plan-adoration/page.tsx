@@ -5,13 +5,15 @@ import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { CalendarX2, Music2, RotateCcw } from 'lucide-react';
 import { formatWorshipDate } from '@/components/worship/formatters';
-import { ShareWorshipPlan } from '@/components/worship/ShareWorshipPlan';
 import { SundayArchiveSelector } from '@/components/worship/SundayArchiveSelector';
 import { WorshipPlanHeader } from '@/components/worship/WorshipPlanHeader';
 import { WorshipTimeline } from '@/components/worship/WorshipTimeline';
 import { Link } from '@/i18n/navigation';
 import { routing, type AppLocale } from '@/i18n/routing';
-import { formatDressCodeSummary } from '@/lib/outfitColors';
+import {
+  formatDressCodeSummary,
+  resolvePlanThemeColors,
+} from '@/lib/outfitColors';
 import { isSanityConfigured } from '@/sanity/env';
 import {
   getWorshipPlan,
@@ -128,17 +130,17 @@ export async function generateMetadata({
 function WorshipPlanSkeleton({ label }: { label: string }) {
   return (
     <div
-      className="space-y-5"
+      className="space-y-4"
       role="status"
       aria-live="polite"
       aria-label={label}
     >
-      <div className="h-64 animate-pulse rounded-3xl bg-stone-200/80" />
-      <div className="h-14 animate-pulse rounded-2xl bg-stone-200/70" />
-      <div className="space-y-4">
-        <div className="h-36 animate-pulse rounded-2xl bg-stone-200/60" />
-        <div className="h-24 animate-pulse rounded-2xl bg-stone-200/60" />
-        <div className="h-40 animate-pulse rounded-2xl bg-stone-200/60" />
+      <div className="h-10 w-60 animate-pulse rounded-xl bg-slate-200/70" />
+      <div className="h-52 animate-pulse rounded-2xl bg-slate-200/70" />
+      <div className="space-y-3">
+        <div className="h-32 animate-pulse rounded-2xl bg-slate-200/60" />
+        <div className="h-20 animate-pulse rounded-2xl bg-slate-200/60" />
+        <div className="h-36 animate-pulse rounded-2xl bg-slate-200/60" />
       </div>
     </div>
   );
@@ -167,28 +169,26 @@ async function WorshipPlanContent({
     const isSpecificDateMissing = Boolean(requestedDate && archives.length > 0);
 
     return (
-      <div className="space-y-5">
+      <div className="space-y-4">
         {archives.length > 0 && (
-          <div className="rounded-2xl border border-stone-200/90 bg-white p-4 shadow-xs">
-            <SundayArchiveSelector
-              archives={archives}
-              currentDate={requestedDate}
-              isViewingArchive={Boolean(requestedDate)}
-              locale={locale}
-            />
-          </div>
+          <SundayArchiveSelector
+            archives={archives}
+            currentDate={requestedDate}
+            isViewingArchive={Boolean(requestedDate)}
+            locale={locale}
+          />
         )}
 
-        <section className="rounded-3xl border border-stone-200/90 bg-white px-6 py-12 text-center shadow-xs">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-700 ring-1 ring-amber-200/80">
+        <section className="rounded-2xl border border-slate-200/80 bg-white px-6 py-12 text-center shadow-xs">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
             {isSpecificDateMissing ? (
-              <CalendarX2 className="h-7 w-7" aria-hidden="true" />
+              <CalendarX2 className="h-6 w-6" aria-hidden="true" />
             ) : (
-              <Music2 className="h-7 w-7" aria-hidden="true" />
+              <Music2 className="h-6 w-6" aria-hidden="true" />
             )}
           </div>
 
-          <h1 className="mt-4 text-xl font-bold text-slate-900">
+          <h1 className="mt-4 text-lg font-bold text-slate-900">
             {isSpecificDateMissing ? t('empty.notFoundTitle') : t('empty.title')}
           </h1>
 
@@ -206,7 +206,7 @@ async function WorshipPlanContent({
             {isSpecificDateMissing && (
               <Link
                 href="/plan-adoration"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0f2544] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#16345e]"
+                className="inline-flex items-center gap-2 rounded-xl bg-indigo-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-900"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 <span>{t('archives.viewLatest')}</span>
@@ -215,7 +215,7 @@ async function WorshipPlanContent({
 
             <NextLink
               href="/studio"
-              className="inline-flex items-center rounded-xl border border-stone-200 bg-stone-50 px-4 py-2.5 text-sm font-semibold text-slate-800 transition hover:bg-stone-100"
+              className="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
             >
               {t('empty.openStudio')}
             </NextLink>
@@ -228,51 +228,29 @@ async function WorshipPlanContent({
   const formattedDate = formatWorshipDate(plan.date, locale, 'long');
   const latestDate = archives[0]?.date;
   const isLatest = !latestDate || plan.date === latestDate;
-  const displayTitle =
-    plan.title?.trim() || `${t('defaultTitle')} — ${formattedDate}`;
   const orderOfService = plan.orderOfService ?? [];
-  const dressCodePrimary = plan.dressCode?.isFreeChoice
-    ? t('dressCodeFreeChoice')
-    : formatDressCodeSummary(plan.dressCode?.colors, locale);
-  const dressCodeSummary = dressCodePrimary
-    ? [dressCodePrimary, plan.dressCode?.variantNote?.trim()]
-        .filter(Boolean)
-        .join(' — ')
-    : '';
+  const theme = resolvePlanThemeColors(plan.dressCode, plan.date);
 
   return (
-    <div className="space-y-6">
-      <WorshipPlanHeader
-        plan={plan}
-        formattedDate={formattedDate}
-        isLatest={isLatest}
-        locale={locale}
-      />
-
-      <section
-        aria-label={t('share.title')}
-        className="flex flex-col gap-3 rounded-2xl border border-stone-200/90 bg-white p-3.5 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:p-4"
-      >
+    <div className="space-y-5">
+      {archives.length > 1 && (
         <SundayArchiveSelector
           archives={archives}
           currentDate={plan.date}
           isViewingArchive={!isLatest}
           locale={locale}
         />
+      )}
 
-        <ShareWorshipPlan
-          planTitle={displayTitle}
-          formattedDate={formattedDate}
-          leader={plan.leader}
-          adorationKey={plan.adorationKey}
-          kompaKey={plan.kompaKey}
-          dressCodeSummary={dressCodeSummary || null}
-          dateSlug={plan.slug || plan.date}
-          locale={locale}
-        />
-      </section>
+      <WorshipPlanHeader
+        plan={plan}
+        formattedDate={formattedDate}
+        isLatest={isLatest}
+        locale={locale}
+        theme={theme}
+      />
 
-      <WorshipTimeline items={orderOfService} />
+      <WorshipTimeline items={orderOfService} theme={theme} />
     </div>
   );
 }
@@ -293,10 +271,12 @@ export default async function WorshipPlanPage({
   const t = await getTranslations({ locale: validLocale, namespace: 'worship' });
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
-      <Suspense fallback={<WorshipPlanSkeleton label={t('loading')} />}>
-        <WorshipPlanContent locale={validLocale} searchParams={searchParams} />
-      </Suspense>
+    <div className="min-h-full bg-slate-50">
+      <div className="mx-auto max-w-2xl px-4 py-5 sm:px-6 sm:py-8">
+        <Suspense fallback={<WorshipPlanSkeleton label={t('loading')} />}>
+          <WorshipPlanContent locale={validLocale} searchParams={searchParams} />
+        </Suspense>
+      </div>
     </div>
   );
 }

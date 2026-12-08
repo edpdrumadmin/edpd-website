@@ -1,32 +1,21 @@
-import type { Song, SongLanguage } from '@/sanity/lib/types';
-
-const HYMN_LANG_ABBR: Record<SongLanguage, string> = {
-  FR: 'Fr.',
-  KR: 'Kr.',
-  EN: 'En.',
-};
+import type { Song } from '@/sanity/lib/types';
 
 /**
  * Formats a song reference according to EDPD hymn book sections:
  * e.g. 305 + CEF -> "305 CEF", 89 + CEK -> "89 CEK", 12 + MJF -> "12 MJF".
- * Returns null for free/chorus songs without a hymn number.
+ * Returns null whenever hymnBook is empty, missing, or "Libre", or when hymnNumber is absent.
  */
 export function formatSongReference(
-  song: Pick<Song, 'hymnBook' | 'hymnNumber' | 'language'>,
+  song: Pick<Song, 'hymnBook' | 'hymnNumber'>,
 ): string | null {
   const number = song.hymnNumber?.trim();
   const book = song.hymnBook?.trim();
 
-  if (book && book !== 'Libre' && number) {
-    return `${number} ${book}`;
+  if (!book || book === 'Libre' || !number) {
+    return null;
   }
 
-  if (number) {
-    const langAbbr = HYMN_LANG_ABBR[song.language] ?? song.language;
-    return `${number} ${langAbbr}`;
-  }
-
-  return null;
+  return `${number} ${book}`;
 }
 
 /**

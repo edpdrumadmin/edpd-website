@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check, Link2, MessageCircle } from 'lucide-react';
+import { Check, Link2, MessageCircle, Share2 } from 'lucide-react';
 
 interface ShareWorshipPlanProps {
   planTitle: string;
@@ -13,6 +13,7 @@ interface ShareWorshipPlanProps {
   dressCodeSummary?: string | null;
   dateSlug: string;
   locale: 'fr' | 'en';
+  contrast?: 'light' | 'dark';
 }
 
 export function ShareWorshipPlan({
@@ -24,9 +25,38 @@ export function ShareWorshipPlan({
   dressCodeSummary,
   dateSlug,
   locale,
+  contrast = 'dark',
 }: ShareWorshipPlanProps) {
   const t = useTranslations('worship.share');
+  const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+
+    function handlePointerDown(event: MouseEvent) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setOpen(false);
+      }
+    }
+
+    document.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
 
   function getShareUrl(): string {
     const basePath = locale === 'en' ? '/en/plan-adoration' : '/plan-adoration';
@@ -44,8 +74,6 @@ export function ShareWorshipPlan({
     const url = getShareUrl();
     try {
       await navigator.clipboard.writeText(url);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2500);
     } catch {
       const textarea = document.createElement('textarea');
       textarea.value = url;
@@ -56,9 +84,13 @@ export function ShareWorshipPlan({
       textarea.select();
       document.execCommand('copy');
       document.body.removeChild(textarea);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2500);
     }
+
+    setCopied(true);
+    window.setTimeout(() => {
+      setCopied(false);
+      setOpen(false);
+    }, 1400);
   }
 
   function handleWhatsAppShare() {
@@ -83,35 +115,65 @@ export function ShareWorshipPlan({
 
     const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`;
     window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+    setOpen(false);
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div ref={containerRef} className="relative shrink-0">
       <button
         type="button"
-        onClick={handleCopyLink}
-        className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-semibold transition sm:flex-none ${
-          copied
-            ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-            : 'border-stone-200 bg-white text-slate-800 shadow-xs hover:border-stone-300 hover:bg-stone-50'
+        onClick={() => setOpen((prev) => !prev)}
+        aria-label={t('buttonAria')}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        className={`flex h-9 w-9 items-center justify-center rounded-full border transition focus:outline-none focus-visible:ring-2 ${
+          contrast === 'light'
+            ? open
+              ? 'border-white/40 bg-white/25 text-white focus-visible:ring-white'
+              : 'border-white/25 bg-white/12 text-white hover:bg-white/22 focus-visible:ring-white'
+            : open
+              ? 'border-slate-300 bg-slate-100 text-slate-900 focus-visible:ring-slate-900'
+              : 'border-slate-200 bg-white/90 text-slate-700 hover:border-slate-300 hover:bg-white hover:text-slate-900 focus-visible:ring-slate-900'
         }`}
       >
-        {copied ? (
-          <Check className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-        ) : (
-          <Link2 className="h-4 w-4 text-slate-500" aria-hidden="true" />
-        )}
-        <span>{copied ? t('copied') : t('copyLink')}</span>
+        <Share2 className="h-4 w-4" aria-hidden="true" />
       </button>
 
-      <button
-        type="button"
-        onClick={handleWhatsAppShare}
-        className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#168a46] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#12733a] sm:flex-none"
-      >
-        <MessageCircle className="h-4 w-4" aria-hidden="true" />
-        <span>{t('whatsapp')}</span>
-      </button>
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 z-20 mt-2 w-56 origin-top-right rounded-xl border border-slate-200/90 bg-white p-1.5 shadow-lg ring-1 ring-slate-900/5"
+        >
+          <button
+            type="button"
+            role="menuitem"
+            onClick={handleCopyLink}
+            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50 hover:text-slate-900"
+          >
+            {copied ? (
+              <Check className="h-4 w-4 shrink-0 text-indigo-700" aria-hidden="true" />
+            ) : (
+              <Link2 className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+            )}
+            <span className={copied ? 'font-semibold text-indigo-900' : undefined}>
+              {copied ? t('copied') : t('copyLink')}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="menuitem"
+            onClick={handleWhatsAppShare}
+            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50 hover:text-slate-900"
+          >
+            <MessageCircle
+              className="h-4 w-4 shrink-0 text-slate-400"
+              aria-hidden="true"
+            />
+            <span>{t('whatsapp')}</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

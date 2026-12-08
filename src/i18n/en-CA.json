@@ -57,7 +57,7 @@
     "backup": "Backup",
     "dressCode": "Team Attire",
     "dressCodeFreeChoice": "Free choice",
-    "keysSection": "Musical Keys",
+    "keysSection": "Keys",
     "adorationKey": "Adoration",
     "kompaKey": "Kompa",
     "keyPrefix": "Key",
@@ -70,6 +70,7 @@
     "lyricsAria": "Show lyrics for {title}",
     "lyricsDrawerTitle": "Song Lyrics",
     "lyricsClose": "Close",
+    "back": "Back",
     "lyricsDecreaseFont": "Decrease text size",
     "lyricsIncreaseFont": "Increase text size",
     "liturgy": {
@@ -87,9 +88,10 @@
     "scriptureDrawerTitle": "Scripture Reading",
     "share": {
       "title": "Share this plan",
+      "buttonAria": "Share this worship plan",
       "copyLink": "Copy link",
       "copied": "Link copied!",
-      "whatsapp": "WhatsApp",
+      "whatsapp": "Share on WhatsApp",
       "whatsappIntro": "Worship Plan — EDPD",
       "whatsappLeader": "Leader",
       "whatsappKeys": "Keys",
