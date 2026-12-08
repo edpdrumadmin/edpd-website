@@ -8,7 +8,16 @@ import type { VisitPageData } from './types';
 export const VISIT_PAGE_QUERY = defineQuery(`
   *[_type == "visitPage"][0] {
     _id,
-    heroImage,
+    heroImage {
+      asset-> {
+        _id,
+        url,
+        mimeType,
+        extension
+      },
+      hotspot,
+      crop
+    },
     "title": coalesce(title[$locale], title.fr),
     "subtitle": coalesce(subtitle[$locale], subtitle.fr),
     venueName,

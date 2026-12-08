@@ -178,9 +178,38 @@ export interface VisitExpectation {
   description: string;
 }
 
+export interface SanityHeroImage extends SanityImageLike {
+  asset?:
+    | {
+        _ref: string;
+      }
+    | {
+        _id?: string | null;
+        url?: string | null;
+        mimeType?: string | null;
+        extension?: string | null;
+      }
+    | null;
+}
+
+export interface HomeHeroSlide {
+  _key?: string;
+  image?: SanityHeroImage | null;
+  badge?: string | null;
+  title?: string | null;
+  subtitle?: string | null;
+  ctaLabel?: string | null;
+  ctaHref?: string | null;
+}
+
+export interface HomePageData {
+  _id?: string;
+  heroSlides?: HomeHeroSlide[] | null;
+}
+
 export interface VisitPageData {
   _id?: string;
-  heroImage?: SanityImageLike | null;
+  heroImage?: SanityHeroImage | null;
   title?: string | null;
   subtitle?: string | null;
   venueName?: string | null;
@@ -191,7 +220,9 @@ export interface VisitPageData {
   expectations?: VisitExpectation[] | null;
 }
 
-export type ServiceFormat = 'in_person' | 'online' | 'hybrid';
+export type ServiceFormat = 'in_person' | 'online' | 'hybrid' | 'home_prayer';
+
+export type OnlinePlatform = 'gotomeeting' | 'zoom' | 'meet' | 'other';
 
 export interface ServiceItem {
   _key?: string;
@@ -200,14 +231,21 @@ export interface ServiceItem {
   subSchedule?: string | null;
   format: ServiceFormat;
   locationOrPlatform?: string | null;
+  onlinePlatform?: OnlinePlatform | string | null;
+  contactInfo?: string | null;
   meetingUrl?: string | null;
+  meetingId?: string | null;
+  accessCode?: string | null;
+  dialInPhone?: string | null;
+  iosAppUrl?: string | null;
+  androidAppUrl?: string | null;
   description?: string | null;
   highlight?: boolean | null;
 }
 
 export interface ServicesPageData {
   _id?: string;
-  heroImage?: SanityImageLike | null;
+  heroImage?: SanityHeroImage | null;
   heroTitle?: string | null;
   heroSubtitle?: string | null;
   services?: ServiceItem[] | null;

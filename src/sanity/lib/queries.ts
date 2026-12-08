@@ -166,5 +166,6 @@ export {
   getBibleStudySeries,
 } from './bibleStudyQueries';
 
+export { getHomePage, HOME_PAGE_QUERY } from './homePageQueries';
 export { getVisitPage, VISIT_PAGE_QUERY } from './visitPageQueries';
 export { getServicesPage, SERVICES_PAGE_QUERY } from './servicesPageQueries';

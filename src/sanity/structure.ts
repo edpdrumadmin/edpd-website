@@ -6,6 +6,7 @@ const MANAGED_DOCUMENT_TYPES = [
   'worshipMember',
   'bibleStudySeries',
   'bibleStudyLesson',
+  'homePage',
   'visitPage',
   'servicesPage',
 ];
@@ -50,6 +51,15 @@ export const structure: StructureResolver = (S) =>
           S.list()
             .title('Vitrine & Accueil')
             .items([
+              S.listItem()
+                .title("Page d'accueil")
+                .id('homePage')
+                .child(
+                  S.document()
+                    .schemaType('homePage')
+                    .documentId('homePage')
+                    .title("Page d'accueil"),
+                ),
               S.listItem()
                 .title('Page Nos Services')
                 .id('servicesPage')

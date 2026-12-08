@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { isImageWithAsset } from '@sanity/image-url';
 import {
   ArrowRight,
   Baby,
@@ -16,7 +15,7 @@ import {
 } from 'lucide-react';
 import { MapAndDirections } from '@/components/visit/MapAndDirections';
 import { routing, type AppLocale } from '@/i18n/routing';
-import { urlFor } from '@/sanity/lib/image';
+import { resolveHeroMedia } from '@/sanity/lib/heroImageHelper';
 import type { VisitExpectation, VisitServiceTime } from '@/sanity/lib/types';
 import { getVisitPage } from '@/sanity/lib/visitPageQueries';
 
@@ -122,9 +121,7 @@ export default async function VisitPage({
     visitData?.googleMapsEmbedUrl?.trim() ||
     `https://maps.google.com/maps?q=${encodeURIComponent(address)}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
 
-  const heroImageUrl = isImageWithAsset(visitData?.heroImage)
-    ? urlFor(visitData.heroImage).width(1920).quality(82).auto('format').url()
-    : null;
+  const heroMedia = resolveHeroMedia(visitData?.heroImage);
 
   const BENTO_SLOT_STYLES = [
     {
@@ -160,21 +157,23 @@ export default async function VisitPage({
     <div className="min-h-full bg-[#F8FAFC]">
       {/* Immersive Hero */}
       <section className="relative flex min-h-[58vh] items-center overflow-hidden bg-gradient-to-br from-[#1E1B4B] via-[#312E81] to-[#3730A3] text-white lg:min-h-[64vh]">
-        {heroImageUrl && (
+        {heroMedia && (
           <Image
-            src={heroImageUrl}
+            src={heroMedia.url}
             alt={title}
             fill
             priority
+            unoptimized={heroMedia.isGif}
             sizes="100vw"
-            className="object-cover object-center"
+            className={`object-cover ${heroMedia.isGif ? '' : 'animate-ken-burns'}`}
+            style={{ objectPosition: heroMedia.objectPosition }}
           />
         )}
 
         <div
           aria-hidden="true"
           className={
-            heroImageUrl
+            heroMedia
               ? 'absolute inset-0 bg-gradient-to-tr from-slate-950/90 via-slate-950/65 to-indigo-950/50'
               : 'absolute inset-0 bg-gradient-to-tr from-slate-950/45 via-transparent to-indigo-950/30'
           }

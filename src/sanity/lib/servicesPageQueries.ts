@@ -8,7 +8,16 @@ import type { ServicesPageData } from './types';
 export const SERVICES_PAGE_QUERY = defineQuery(`
   *[_type == "servicesPage"][0] {
     _id,
-    heroImage,
+    heroImage {
+      asset-> {
+        _id,
+        url,
+        mimeType,
+        extension
+      },
+      hotspot,
+      crop
+    },
     "heroTitle": coalesce(heroTitle[$locale], heroTitle.fr),
     "heroSubtitle": coalesce(heroSubtitle[$locale], heroSubtitle.fr),
     services[] {
@@ -18,7 +27,14 @@ export const SERVICES_PAGE_QUERY = defineQuery(`
       "subSchedule": coalesce(subSchedule[$locale], subSchedule.fr),
       format,
       "locationOrPlatform": coalesce(locationOrPlatform[$locale], locationOrPlatform.fr),
+      onlinePlatform,
+      contactInfo,
       meetingUrl,
+      meetingId,
+      accessCode,
+      dialInPhone,
+      iosAppUrl,
+      androidAppUrl,
       "description": coalesce(description[$locale], description.fr),
       highlight
     }

@@ -1,0 +1,51 @@
+import { cacheLife, cacheTag } from 'next/cache';
+import { defineQuery } from 'next-sanity';
+import type { AppLocale } from '@/i18n/routing';
+import { isSanityConfigured } from '../env';
+import { client } from './client';
+import type { HomePageData } from './types';
+
+export const HOME_PAGE_QUERY = defineQuery(`
+  *[_type == "homePage"][0] {
+    _id,
+    heroSlides[] {
+      _key,
+      image {
+        asset-> {
+          _id,
+          url,
+          mimeType,
+          extension
+        },
+        hotspot,
+        crop
+      },
+      "badge": coalesce(badge[$locale], badge.fr),
+      "title": coalesce(title[$locale], title.fr),
+      "subtitle": coalesce(subtitle[$locale], subtitle.fr),
+      "ctaLabel": coalesce(ctaLabel[$locale], ctaLabel.fr),
+      ctaHref
+    }
+  }
+`);
+
+export async function getHomePage(
+  locale: AppLocale,
+): Promise<HomePageData | null> {
+  'use cache';
+  cacheLife({ stale: 30, revalidate: 30, expire: 3600 });
+  cacheTag('homePage');
+
+  if (!isSanityConfigured) {
+    return null;
+  }
+
+  try {
+    return await client.fetch<HomePageData | null>(HOME_PAGE_QUERY, {
+      locale,
+    });
+  } catch (error) {
+    console.error('Failed to fetch homePage from Sanity:', error);
+    return null;
+  }
+}

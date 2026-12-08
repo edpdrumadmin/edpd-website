@@ -2,23 +2,25 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { isImageWithAsset } from '@sanity/image-url';
 import {
   ArrowRight,
   Baby,
   BookOpen,
   Car,
   Clock,
-  ExternalLink,
+  Home,
+  Lock,
   MapPin,
+  MessageCircle,
   Radio,
   Sparkles,
   Users,
   Video,
 } from 'lucide-react';
+import { OnlineAccessBox } from '@/components/services/OnlineAccessBox';
 import { Link } from '@/i18n/navigation';
 import { routing, type AppLocale } from '@/i18n/routing';
-import { urlFor } from '@/sanity/lib/image';
+import { resolveHeroMedia } from '@/sanity/lib/heroImageHelper';
 import { getServicesPage } from '@/sanity/lib/servicesPageQueries';
 import type { ServiceFormat, ServiceItem } from '@/sanity/lib/types';
 
@@ -67,28 +69,84 @@ export async function generateMetadata({
   };
 }
 
+function normalizeServiceFormat(format?: string | null): ServiceFormat {
+  if (
+    format === 'online' ||
+    format === 'hybrid' ||
+    format === 'home_prayer'
+  ) {
+    return format;
+  }
+  return 'in_person';
+}
+
 function getFormatVisuals(format: ServiceFormat) {
   switch (format) {
+    case 'home_prayer':
+      return {
+        icon: Home,
+        badgeClass: 'bg-amber-50 text-amber-800 border border-amber-200/80',
+        iconBoxClass: 'bg-amber-50 text-[#D97706] ring-1 ring-amber-200/80',
+      };
     case 'online':
       return {
         icon: Video,
-        badgeClass: 'bg-sky-50 text-sky-900 ring-1 ring-sky-200/80',
+        badgeClass: 'bg-sky-50 text-sky-900 border border-sky-200/80',
         iconBoxClass: 'bg-sky-50 text-sky-700 ring-1 ring-sky-200/70',
       };
     case 'hybrid':
       return {
         icon: Radio,
-        badgeClass: 'bg-indigo-50 text-[#312E81] ring-1 ring-indigo-200/80',
+        badgeClass: 'bg-indigo-50 text-[#312E81] border border-indigo-200/80',
         iconBoxClass: 'bg-indigo-50 text-[#312E81] ring-1 ring-indigo-100',
       };
     case 'in_person':
     default:
       return {
         icon: Users,
-        badgeClass: 'bg-amber-50 text-[#B45309] ring-1 ring-amber-200/80',
+        badgeClass: 'bg-indigo-50 text-[#312E81] border border-indigo-200/70',
         iconBoxClass: 'bg-red-50 text-[#DC2626] ring-1 ring-red-100',
       };
   }
+}
+
+function normalizeContactHref(raw?: string | null): {
+  href: string;
+  isExternal: boolean;
+} | null {
+  const value = raw?.trim();
+  if (!value) return null;
+
+  if (/^https?:\/\//i.test(value)) {
+    return { href: value, isExternal: true };
+  }
+
+  if (/^(tel:|mailto:)/i.test(value)) {
+    return { href: value, isExternal: false };
+  }
+
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+    return { href: `mailto:${value}`, isExternal: false };
+  }
+
+  const phoneDigits = value.replace(/[^\d+]/g, '');
+  if (phoneDigits.length >= 7) {
+    return { href: `tel:${phoneDigits}`, isExternal: false };
+  }
+
+  return null;
+}
+
+function getRegularCardSpan(position: number, total: number): string {
+  if (total === 1) return 'lg:col-span-12';
+  if (total === 3) return 'lg:col-span-4';
+
+  const isLastOddSingle = total % 2 === 1 && position === total - 1;
+  if (isLastOddSingle) return 'lg:col-span-12';
+
+  return position % 4 === 0 || position % 4 === 3
+    ? 'lg:col-span-7'
+    : 'lg:col-span-5';
 }
 
 export default async function ServicesPage({
@@ -110,9 +168,7 @@ export default async function ServicesPage({
 
   const heroTitle = pageData?.heroTitle?.trim() || t('defaultTitle');
   const heroSubtitle = pageData?.heroSubtitle?.trim() || t('defaultSubtitle');
-  const heroImageUrl = isImageWithAsset(pageData?.heroImage)
-    ? urlFor(pageData.heroImage).width(1920).quality(82).auto('format').url()
-    : null;
+  const heroMedia = resolveHeroMedia(pageData?.heroImage);
 
   const services: ServiceItem[] =
     pageData?.services && pageData.services.length > 0
@@ -133,6 +189,7 @@ export default async function ServicesPage({
             title: t('defaults.prayerTitle'),
             schedule: t('defaults.prayerSchedule'),
             format: 'online',
+            onlinePlatform: 'gotomeeting',
             locationOrPlatform: t('defaults.prayerLocation'),
             description: t('defaults.prayerDescription'),
             highlight: false,
@@ -144,6 +201,15 @@ export default async function ServicesPage({
             format: 'in_person',
             locationOrPlatform: t('defaults.youthLocation'),
             description: t('defaults.youthDescription'),
+            highlight: false,
+          },
+          {
+            _key: 'default-home-prayer',
+            title: t('defaults.homePrayerTitle'),
+            schedule: t('defaults.homePrayerSchedule'),
+            format: 'home_prayer',
+            locationOrPlatform: t('defaults.homePrayerLocation'),
+            description: t('defaults.homePrayerDescription'),
             highlight: false,
           },
         ];
@@ -164,21 +230,23 @@ export default async function ServicesPage({
     <div className="min-h-full bg-[#F8FAFC]">
       {/* Full-width Hero Banner */}
       <section className="relative flex min-h-[46vh] w-full items-center overflow-hidden bg-gradient-to-br from-[#1E1B4B] via-[#312E81] to-[#3730A3] text-white sm:min-h-[54vh]">
-        {heroImageUrl && (
+        {heroMedia && (
           <Image
-            src={heroImageUrl}
+            src={heroMedia.url}
             alt={heroTitle}
             fill
             priority
+            unoptimized={heroMedia.isGif}
             sizes="100vw"
-            className="object-cover object-center"
+            className={`object-cover ${heroMedia.isGif ? '' : 'animate-ken-burns'}`}
+            style={{ objectPosition: heroMedia.objectPosition }}
           />
         )}
 
         <div
           aria-hidden="true"
           className={
-            heroImageUrl
+            heroMedia
               ? 'absolute inset-0 bg-gradient-to-tr from-slate-950/85 via-slate-950/60 to-indigo-950/55'
               : 'absolute inset-0 bg-gradient-to-tr from-slate-950/45 via-transparent to-indigo-950/30'
           }
@@ -248,11 +316,20 @@ export default async function ServicesPage({
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {services.map((service, index) => {
-            const formatKey: ServiceFormat =
-              service.format === 'online' || service.format === 'hybrid'
-                ? service.format
-                : 'in_person';
+            const formatKey = normalizeServiceFormat(service.format);
             const formatLabel = t(`format.${formatKey}`);
+            const isHomePrayer = formatKey === 'home_prayer';
+            const isOnlineFormat =
+              formatKey === 'online' || formatKey === 'hybrid';
+            const contactLink = normalizeContactHref(service.contactInfo);
+            const showOnlineAccess =
+              isOnlineFormat ||
+              Boolean(
+                service.meetingUrl?.trim() ||
+                  service.meetingId?.trim() ||
+                  service.accessCode?.trim() ||
+                  service.dialInPhone?.trim(),
+              );
 
             if (service.highlight) {
               return (
@@ -269,7 +346,14 @@ export default async function ServicesPage({
                     <div className="lg:col-span-7">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/35 bg-amber-300/18 px-3 py-1 text-xs font-bold text-amber-200">
-                          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                          {isHomePrayer ? (
+                            <Home className="h-3.5 w-3.5" aria-hidden="true" />
+                          ) : (
+                            <Sparkles
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                          )}
                           <span>{formatLabel}</span>
                         </span>
                         {service.locationOrPlatform && (
@@ -293,21 +377,52 @@ export default async function ServicesPage({
                         </p>
                       )}
 
-                      {service.meetingUrl && (
-                        <div className="mt-6">
-                          <a
-                            href={service.meetingUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="btn-brand-hero-glass group"
-                          >
-                            <Video className="h-4 w-4 text-amber-300" aria-hidden="true" />
-                            <span>{t('joinOnline')}</span>
-                            <ExternalLink
-                              className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                      {showOnlineAccess && (
+                        <OnlineAccessBox
+                          onlinePlatform={service.onlinePlatform}
+                          meetingUrl={service.meetingUrl}
+                          meetingId={service.meetingId}
+                          accessCode={service.accessCode}
+                          dialInPhone={service.dialInPhone}
+                          iosAppUrl={service.iosAppUrl}
+                          androidAppUrl={service.androidAppUrl}
+                          variant="dark"
+                        />
+                      )}
+
+                      {isHomePrayer && (
+                        <div className="mt-5 space-y-3">
+                          <div className="flex items-start gap-2.5 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-xs leading-relaxed text-indigo-100">
+                            <Lock
+                              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-300"
                               aria-hidden="true"
                             />
-                          </a>
+                            <span>{t('homePrivacyNote')}</span>
+                          </div>
+                          {contactLink && (
+                            <a
+                              href={contactLink.href}
+                              target={
+                                contactLink.isExternal ? '_blank' : undefined
+                              }
+                              rel={
+                                contactLink.isExternal
+                                  ? 'noopener noreferrer'
+                                  : undefined
+                              }
+                              className="btn-brand-hero-glass group"
+                            >
+                              <MessageCircle
+                                className="h-4 w-4 text-amber-300"
+                                aria-hidden="true"
+                              />
+                              <span>{t('requestAddress')}</span>
+                              <ArrowRight
+                                className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1"
+                                aria-hidden="true"
+                              />
+                            </a>
+                          )}
                         </div>
                       )}
                     </div>
@@ -363,19 +478,16 @@ export default async function ServicesPage({
             const visuals = getFormatVisuals(formatKey);
             const FormatIcon = visuals.icon;
             const regularPos = nonHighlightIndices.get(index) ?? 0;
-            const isLastOddSingle =
-              nonHighlightTotal % 2 === 1 &&
-              regularPos === nonHighlightTotal - 1;
-            const spanClass = isLastOddSingle
-              ? 'lg:col-span-12'
-              : regularPos % 4 === 0 || regularPos % 4 === 3
-                ? 'lg:col-span-7'
-                : 'lg:col-span-5';
+            const spanClass = getRegularCardSpan(regularPos, nonHighlightTotal);
 
             return (
               <article
                 key={service._key || `${service.title}-${index}`}
-                className={`group flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-200/90 hover:shadow-md sm:p-8 ${spanClass}`}
+                className={`group flex flex-col justify-between rounded-3xl border bg-white p-6 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:p-8 ${
+                  isHomePrayer
+                    ? 'border-amber-200/80 hover:border-amber-300/90'
+                    : 'border-slate-200/80 hover:border-indigo-200/90'
+                } ${spanClass}`}
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-3">
@@ -385,13 +497,14 @@ export default async function ServicesPage({
                       <FormatIcon className="h-5 w-5" aria-hidden="true" />
                     </span>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold ${visuals.badgeClass}`}
-                      >
-                        {formatLabel}
-                      </span>
-                    </div>
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${visuals.badgeClass}`}
+                    >
+                      {isHomePrayer && (
+                        <Home className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      )}
+                      <span>{formatLabel}</span>
+                    </span>
                   </div>
 
                   <h3 className="mt-5 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
@@ -429,20 +542,50 @@ export default async function ServicesPage({
                       {service.description}
                     </p>
                   )}
+
+                  {isHomePrayer && (
+                    <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-amber-200/80 bg-amber-50/60 px-3.5 py-3 text-xs leading-relaxed text-amber-950">
+                      <Lock
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B45309]"
+                        aria-hidden="true"
+                      />
+                      <span>{t('homePrivacyNote')}</span>
+                    </div>
+                  )}
                 </div>
 
-                {service.meetingUrl && (
-                  <div className="mt-6 pt-2">
+                {showOnlineAccess && (
+                  <OnlineAccessBox
+                    onlinePlatform={service.onlinePlatform}
+                    meetingUrl={service.meetingUrl}
+                    meetingId={service.meetingId}
+                    accessCode={service.accessCode}
+                    dialInPhone={service.dialInPhone}
+                    iosAppUrl={service.iosAppUrl}
+                    androidAppUrl={service.androidAppUrl}
+                    variant="light"
+                  />
+                )}
+
+                {isHomePrayer && contactLink && (
+                  <div className="mt-5 pt-1">
                     <a
-                      href={service.meetingUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn-brand-primary group/btn"
+                      href={contactLink.href}
+                      target={contactLink.isExternal ? '_blank' : undefined}
+                      rel={
+                        contactLink.isExternal
+                          ? 'noopener noreferrer'
+                          : undefined
+                      }
+                      className="btn-brand-secondary group/btn"
                     >
-                      <Video className="h-4 w-4" aria-hidden="true" />
-                      <span>{t('joinOnline')}</span>
-                      <ExternalLink
-                        className="h-3.5 w-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5"
+                      <MessageCircle
+                        className="h-4 w-4 text-[#D97706]"
+                        aria-hidden="true"
+                      />
+                      <span>{t('requestAddress')}</span>
+                      <ArrowRight
+                        className="h-3.5 w-3.5 text-[#312E81] transition-transform duration-200 group-hover/btn:translate-x-1"
                         aria-hidden="true"
                       />
                     </a>

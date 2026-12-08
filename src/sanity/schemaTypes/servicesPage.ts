@@ -2,9 +2,16 @@ import { defineArrayMember, defineField, defineType } from 'sanity';
 
 const FORMAT_LABELS: Record<string, string> = {
   in_person: 'En présentiel',
-  online: 'En ligne',
+  online: 'En ligne (GoToMeeting / Zoom)',
+  home_prayer: 'À domicile (Maison)',
   hybrid: 'Présentiel & En ligne',
 };
+
+const isNotOnlineFormat = ({
+  parent,
+}: {
+  parent?: { format?: string };
+}): boolean => parent?.format !== 'online' && parent?.format !== 'hybrid';
 
 export const servicesPageType = defineType({
   name: 'servicesPage',
@@ -24,7 +31,7 @@ export const servicesPageType = defineType({
         hotspot: true,
       },
       description:
-        "Photo large affichée en arrière-plan de la bannière en tête de la page Nos Services.",
+        'Photo large affichée en arrière-plan de la bannière en tête de la page Nos Services.',
     }),
     defineField({
       name: 'heroTitle',
@@ -74,7 +81,7 @@ export const servicesPageType = defineType({
       type: 'array',
       group: 'services',
       description:
-        'Ajoute, modifie ou réordonne librement les services de l’église (culte du dimanche, prière en ligne, jeunesse, etc.).',
+        'Ajoute, modifie ou réordonne librement les services de l’église (culte du dimanche, prière en ligne, prière à domicile, jeunesse, etc.).',
       of: [
         defineArrayMember({
           name: 'serviceItem',
@@ -90,14 +97,16 @@ export const servicesPageType = defineType({
                   name: 'fr',
                   title: 'Français',
                   type: 'string',
-                  description: 'Ex. « Culte du dimanche »',
+                  description:
+                    'Ex. « Culte du dimanche », « Service de prière en ligne »',
                   validation: (rule) => rule.required(),
                 }),
                 defineField({
                   name: 'en',
                   title: 'Anglais',
                   type: 'string',
-                  description: 'Ex. « Sunday Worship Service »',
+                  description:
+                    'Ex. « Sunday Worship Service », « Online Prayer Service »',
                 }),
               ],
               validation: (rule) => rule.required(),
@@ -151,44 +160,116 @@ export const servicesPageType = defineType({
               options: {
                 list: [
                   { title: 'En présentiel', value: 'in_person' },
-                  { title: 'En ligne', value: 'online' },
+                  { title: 'En ligne (GoToMeeting / Zoom)', value: 'online' },
+                  { title: 'À domicile (Maison)', value: 'home_prayer' },
                   { title: 'Présentiel & En ligne', value: 'hybrid' },
                 ],
                 layout: 'radio',
-                direction: 'horizontal',
               },
               initialValue: 'in_person',
               validation: (rule) => rule.required(),
             }),
             defineField({
               name: 'locationOrPlatform',
-              title: 'Lieu ou plateforme (optionnel)',
+              title: 'Lieu, secteur ou plateforme (optionnel)',
               type: 'object',
               fields: [
                 defineField({
                   name: 'fr',
                   title: 'Français',
                   type: 'string',
-                  description: 'Ex. « Sanctuaire principal » ou « Zoom / En ligne »',
+                  description:
+                    'Ex. « Sanctuaire principal », « GoToMeeting » ou « Drummondville — dans les foyers »',
                 }),
                 defineField({
                   name: 'en',
                   title: 'Anglais',
                   type: 'string',
-                  description: 'Ex. « Main Sanctuary » or « Zoom / Online »',
+                  description:
+                    'Ex. « Main Sanctuary », « GoToMeeting » or « Drummondville — host homes »',
                 }),
               ],
             }),
             defineField({
+              name: 'onlinePlatform',
+              title: 'Plateforme en ligne',
+              type: 'string',
+              options: {
+                list: [
+                  { title: 'GoToMeeting', value: 'gotomeeting' },
+                  { title: 'Zoom', value: 'zoom' },
+                  { title: 'Google Meet', value: 'meet' },
+                  { title: 'Autre', value: 'other' },
+                ],
+                layout: 'radio',
+                direction: 'horizontal',
+              },
+              initialValue: 'gotomeeting',
+              hidden: isNotOnlineFormat,
+            }),
+            defineField({
               name: 'meetingUrl',
-              title: 'Lien direct pour rejoindre en ligne (optionnel)',
+              title: 'Lien direct pour rejoindre la réunion',
               type: 'url',
               description:
-                'Ex. lien Zoom, YouTube ou Facebook pour la prière du lundi soir.',
+                'Ex. lien direct GoToMeeting, Zoom ou Google Meet.',
+              hidden: isNotOnlineFormat,
               validation: (rule) =>
                 rule.uri({
                   scheme: ['http', 'https'],
                 }),
+            }),
+            defineField({
+              name: 'meetingId',
+              title: 'Numéro de réunion (ID)',
+              type: 'string',
+              description: 'Ex. « 123-456-789 »',
+              hidden: isNotOnlineFormat,
+            }),
+            defineField({
+              name: 'accessCode',
+              title: "Code d'accès / Mot de passe",
+              type: 'string',
+              description: 'Ex. « 458-920-117 »',
+              hidden: isNotOnlineFormat,
+            }),
+            defineField({
+              name: 'dialInPhone',
+              title: 'Numéro de téléphone pour appel audio (optionnel)',
+              type: 'string',
+              description: 'Ex. « +1 647-497-9373 »',
+              hidden: isNotOnlineFormat,
+            }),
+            defineField({
+              name: 'iosAppUrl',
+              title:
+                'Lien App Store (Apple) — laisser vide pour utiliser le lien officiel GoToMeeting/Zoom par défaut',
+              type: 'url',
+              hidden: isNotOnlineFormat,
+              validation: (rule) =>
+                rule.uri({
+                  scheme: ['https'],
+                }),
+            }),
+            defineField({
+              name: 'androidAppUrl',
+              title:
+                'Lien Google Play (Android) — laisser vide pour utiliser le lien officiel GoToMeeting/Zoom par défaut',
+              type: 'url',
+              hidden: isNotOnlineFormat,
+              validation: (rule) =>
+                rule.uri({
+                  scheme: ['https'],
+                }),
+            }),
+            defineField({
+              name: 'contactInfo',
+              title:
+                "Contact / Lien WhatsApp ou téléphone pour obtenir l'adresse à domicile",
+              type: 'string',
+              description:
+                'Ex. https://wa.me/18195551234 ou tel:+18195551234',
+              hidden: ({ parent }) => parent?.format !== 'home_prayer',
             }),
             defineField({
               name: 'description',
