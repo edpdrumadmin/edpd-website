@@ -1,13 +1,23 @@
 @import "tailwindcss";
 
 :root {
-  --background: #faf9f6;
+  --brand-primary: #312e81;
+  --brand-primary-hover: #3730a3;
+  --brand-accent: #dc2626;
+  --brand-gold: #d97706;
+  --surface-bg: #f8fafc;
+  --background: var(--surface-bg);
   --foreground: #0f172a;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-brand-primary: var(--brand-primary);
+  --color-brand-primary-hover: var(--brand-primary-hover);
+  --color-brand-accent: var(--brand-accent);
+  --color-brand-gold: var(--brand-gold);
+  --color-surface-bg: var(--surface-bg);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -17,7 +27,21 @@ html {
 }
 
 body {
-  background-color: var(--background);
+  background-color: var(--surface-bg);
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+}
+
+@layer components {
+  .btn-brand-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#312E81] to-[#4338CA] px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-indigo-950/20 transition-all duration-200 hover:-translate-y-0.5 hover:from-[#3730A3] hover:to-[#4F46E5] hover:shadow-xl active:scale-[0.98];
+  }
+
+  .btn-brand-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-6 py-3.5 text-sm font-semibold text-slate-800 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:bg-indigo-50/50 active:scale-[0.98];
+  }
+
+  .btn-brand-hero-glass {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 py-3.5 text-sm font-semibold text-white shadow-sm backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/20 active:scale-[0.98];
+  }
 }

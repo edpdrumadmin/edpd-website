@@ -41,6 +41,10 @@ export async function generateMetadata({
     metadataBase: new URL(siteUrl),
     title,
     description,
+    icons: {
+      icon: '/icon.png',
+      apple: '/icon.png',
+    },
     alternates: {
       languages: {
         'fr-CA': '/',
@@ -84,7 +88,7 @@ export default async function LocaleLayout({
       lang={htmlLang}
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-[#faf9f6] text-slate-900">
+      <body className="flex min-h-full flex-col bg-[#F8FAFC] text-slate-900">
         <NextIntlClientProvider locale={locale} messages={messages}>
           <SiteHeader />
           <main className="flex-1">{children}</main>

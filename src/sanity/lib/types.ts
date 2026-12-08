@@ -164,3 +164,51 @@ export interface BibleStudyLessonDetail extends BibleStudyLessonListItem {
   prevLesson?: BibleStudyLessonNavLink | null;
   nextLesson?: BibleStudyLessonNavLink | null;
 }
+
+export interface VisitServiceTime {
+  _key?: string;
+  day: string;
+  time: string;
+  label: string;
+}
+
+export interface VisitExpectation {
+  _key?: string;
+  title: string;
+  description: string;
+}
+
+export interface VisitPageData {
+  _id?: string;
+  heroImage?: SanityImageLike | null;
+  title?: string | null;
+  subtitle?: string | null;
+  venueName?: string | null;
+  address?: string | null;
+  accessNote?: string | null;
+  serviceTimes?: VisitServiceTime[] | null;
+  googleMapsEmbedUrl?: string | null;
+  expectations?: VisitExpectation[] | null;
+}
+
+export type ServiceFormat = 'in_person' | 'online' | 'hybrid';
+
+export interface ServiceItem {
+  _key?: string;
+  title: string;
+  schedule: string;
+  subSchedule?: string | null;
+  format: ServiceFormat;
+  locationOrPlatform?: string | null;
+  meetingUrl?: string | null;
+  description?: string | null;
+  highlight?: boolean | null;
+}
+
+export interface ServicesPageData {
+  _id?: string;
+  heroImage?: SanityImageLike | null;
+  heroTitle?: string | null;
+  heroSubtitle?: string | null;
+  services?: ServiceItem[] | null;
+}

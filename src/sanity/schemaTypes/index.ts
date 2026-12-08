@@ -1,7 +1,9 @@
 import type { SchemaTypeDefinition } from 'sanity';
 import { bibleStudyLessonType } from './bibleStudyLesson';
 import { bibleStudySeriesType } from './bibleStudySeries';
+import { servicesPageType } from './servicesPage';
 import { songType } from './song';
+import { visitPageType } from './visitPage';
 import { worshipMemberType } from './worshipMember';
 import { worshipPlanType } from './worshipPlan';
 
@@ -12,5 +14,7 @@ export const schema: { types: SchemaTypeDefinition[] } = {
     worshipPlanType,
     bibleStudySeriesType,
     bibleStudyLessonType,
+    visitPageType,
+    servicesPageType,
   ],
 };

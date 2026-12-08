@@ -6,6 +6,8 @@ const MANAGED_DOCUMENT_TYPES = [
   'worshipMember',
   'bibleStudySeries',
   'bibleStudyLesson',
+  'visitPage',
+  'servicesPage',
 ];
 
 export const structure: StructureResolver = (S) =>
@@ -22,7 +24,7 @@ export const structure: StructureResolver = (S) =>
               S.documentTypeListItem('worshipPlan').title("Plans d'adoration"),
               S.documentTypeListItem('song').title('Répertoire de chants'),
               S.documentTypeListItem('worshipMember').title(
-                "Équipe de louange",
+                'Équipe de louange',
               ),
             ]),
         ),
@@ -39,6 +41,33 @@ export const structure: StructureResolver = (S) =>
               S.documentTypeListItem('bibleStudySeries').title(
                 'Séries bibliques',
               ),
+            ]),
+        ),
+      S.listItem()
+        .title('Vitrine & Accueil')
+        .id('pages-space')
+        .child(
+          S.list()
+            .title('Vitrine & Accueil')
+            .items([
+              S.listItem()
+                .title('Page Nos Services')
+                .id('servicesPage')
+                .child(
+                  S.document()
+                    .schemaType('servicesPage')
+                    .documentId('servicesPage')
+                    .title('Page Nos Services'),
+                ),
+              S.listItem()
+                .title('Page Nous visiter')
+                .id('visitPage')
+                .child(
+                  S.document()
+                    .schemaType('visitPage')
+                    .documentId('visitPage')
+                    .title('Page Nous visiter'),
+                ),
             ]),
         ),
       S.divider(),
