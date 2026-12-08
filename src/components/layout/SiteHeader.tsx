@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import {
   ChevronDown,
   Clock,
+  Lock,
   MapPin,
   Menu,
   X,
@@ -116,7 +117,13 @@ function StaticLocalePillSwitcher() {
   );
 }
 
-function DesktopWorshipDropdown({ activePath }: { activePath?: string }) {
+function DesktopWorshipDropdown({
+  activePath,
+  isMemberVerified,
+}: {
+  activePath?: string;
+  isMemberVerified: boolean;
+}) {
   const t = useTranslations('nav');
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -171,6 +178,9 @@ function DesktopWorshipDropdown({ activePath }: { activePath?: string }) {
               : 'text-slate-600 hover:bg-indigo-50/70 hover:text-[#312E81]'
         }`}
       >
+        {!isMemberVerified && (
+          <Lock className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />
+        )}
         <span>{t('worshipMenu')}</span>
         <ChevronDown
           className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${
@@ -223,7 +233,13 @@ function DesktopWorshipDropdown({ activePath }: { activePath?: string }) {
   );
 }
 
-function DesktopNavItems({ activePath }: { activePath?: string }) {
+function DesktopNavItems({
+  activePath,
+  isMemberVerified,
+}: {
+  activePath?: string;
+  isMemberVerified: boolean;
+}) {
   const t = useTranslations('nav');
   const isHomeActive = activePath === '/';
   const isServicesActive = Boolean(activePath?.startsWith('/nos-services'));
@@ -254,7 +270,10 @@ function DesktopNavItems({ activePath }: { activePath?: string }) {
         <span>{t('services')}</span>
       </Link>
 
-      <DesktopWorshipDropdown activePath={activePath} />
+      <DesktopWorshipDropdown
+        activePath={activePath}
+        isMemberVerified={isMemberVerified}
+      />
 
       <Link
         href="/nous-visiter"
@@ -271,16 +290,27 @@ function DesktopNavItems({ activePath }: { activePath?: string }) {
   );
 }
 
-function DynamicDesktopNavItems() {
+function DynamicDesktopNavItems({
+  isMemberVerified,
+}: {
+  isMemberVerified: boolean;
+}) {
   const pathname = usePathname();
-  return <DesktopNavItems activePath={pathname} />;
+  return (
+    <DesktopNavItems
+      activePath={pathname}
+      isMemberVerified={isMemberVerified}
+    />
+  );
 }
 
 function MobileMenuLinks({
   activePath,
+  isMemberVerified,
   onNavigate,
 }: {
   activePath?: string;
+  isMemberVerified: boolean;
   onNavigate: () => void;
 }) {
   const t = useTranslations('nav');
@@ -324,8 +354,11 @@ function MobileMenuLinks({
 
       {/* Indented Mobile "Culte" Section */}
       <div className="pt-1.5 pb-1">
-        <p className="px-3.5 pb-1 text-[11px] font-bold tracking-[0.16em] text-slate-400 uppercase">
-          {t('worshipMenu')}
+        <p className="flex items-center gap-1.5 px-3.5 pb-1 text-[11px] font-bold tracking-[0.16em] text-slate-400 uppercase">
+          {!isMemberVerified && (
+            <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
+          )}
+          <span>{t('worshipMenu')}</span>
         </p>
         <div className="ml-3.5 space-y-1 border-l-2 border-indigo-100 pl-3">
           <Link
@@ -375,12 +408,28 @@ function MobileMenuLinks({
   );
 }
 
-function DynamicMobileMenuLinks({ onNavigate }: { onNavigate: () => void }) {
+function DynamicMobileMenuLinks({
+  isMemberVerified,
+  onNavigate,
+}: {
+  isMemberVerified: boolean;
+  onNavigate: () => void;
+}) {
   const pathname = usePathname();
-  return <MobileMenuLinks activePath={pathname} onNavigate={onNavigate} />;
+  return (
+    <MobileMenuLinks
+      activePath={pathname}
+      isMemberVerified={isMemberVerified}
+      onNavigate={onNavigate}
+    />
+  );
 }
 
-export function SiteHeader() {
+export function SiteHeader({
+  isMemberVerified = false,
+}: {
+  isMemberVerified?: boolean;
+}) {
   const locale = useLocale() as AppLocale;
   const t = useTranslations('nav');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -400,8 +449,10 @@ export function SiteHeader() {
           aria-label="Navigation principale"
           className="flex items-center gap-2 sm:gap-3"
         >
-          <Suspense fallback={<DesktopNavItems />}>
-            <DynamicDesktopNavItems />
+          <Suspense
+            fallback={<DesktopNavItems isMemberVerified={isMemberVerified} />}
+          >
+            <DynamicDesktopNavItems isMemberVerified={isMemberVerified} />
           </Suspense>
 
           <Suspense fallback={<StaticLocalePillSwitcher />}>
@@ -428,10 +479,14 @@ export function SiteHeader() {
         <div className="border-t border-slate-200/70 bg-white shadow-sm md:hidden">
           <Suspense
             fallback={
-              <MobileMenuLinks onNavigate={() => setMobileMenuOpen(false)} />
+              <MobileMenuLinks
+                isMemberVerified={isMemberVerified}
+                onNavigate={() => setMobileMenuOpen(false)}
+              />
             }
           >
             <DynamicMobileMenuLinks
+              isMemberVerified={isMemberVerified}
               onNavigate={() => setMobileMenuOpen(false)}
             />
           </Suspense>

@@ -11,7 +11,9 @@
     "servicesTitle": "Nos Services | EDPD",
     "servicesDescription": "Horaires de tous les services et réunions de l'Église de Dieu de la Prophétie de Drummondville : culte du dimanche avec école du dimanche, prière en ligne du lundi soir et service de jeunesse du samedi.",
     "programTitle": "Programme du dimanche | EDPD",
-    "programDescription": "Déroulé officiel du culte dominical de l'Église de Dieu de la Prophétie de Drummondville."
+    "programDescription": "Déroulé officiel du culte dominical de l'Église de Dieu de la Prophétie de Drummondville.",
+    "memberAccessTitle": "Accès membres | EDPD",
+    "memberAccessDescription": "Espace réservé aux membres de l'Église de Dieu de la Prophétie de Drummondville."
   },
   "nav": {
     "churchShort": "EDPD",
@@ -341,5 +343,19 @@
     "emptyTitle": "Aucun programme du dimanche publié",
     "emptyDescription": "Dès que le programme du culte sera saisi et publié dans Sanity Studio, il apparaîtra automatiquement ici avec le téléchargement PDF.",
     "openStudio": "Ouvrir Sanity Studio"
+  },
+  "memberAccess": {
+    "eyebrow": "Espace Culte • EDPD",
+    "title": "Espace réservé aux membres de l'EDPD",
+    "description": "Saisissez le code d'accès partagé à l'église pour consulter le Plan d'adoration et le Programme du dimanche. Votre accès restera mémorisé pendant 60 jours sur cet appareil.",
+    "codeLabel": "Code d'accès membre",
+    "codePlaceholder": "Ex. EDPD2026",
+    "submit": "Déverrouiller l'accès",
+    "submitting": "Vérification…",
+    "errorEmpty": "Veuillez saisir votre code d'accès.",
+    "errorInvalid": "Code d'accès invalide. Veuillez vérifier auprès d'un responsable de l'église.",
+    "errorGeneric": "Une erreur est survenue. Veuillez réessayer.",
+    "rememberNote": "Accès mémorisé 60 jours sur cet appareil",
+    "backHome": "Retour à l'accueil"
   }
 }

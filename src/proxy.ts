@@ -1,7 +1,72 @@
+import { NextResponse, type NextRequest } from 'next/server';
 import createMiddleware from 'next-intl/middleware';
+import {
+  MEMBER_ACCESS_COOKIE_NAME,
+  MEMBER_ACCESS_COOKIE_VALUE,
+} from './lib/memberAuth';
 import { routing } from './i18n/routing';
 
-export default createMiddleware(routing);
+const handleI18nRouting = createMiddleware(routing);
+
+const LOCALE_PREFIX_REGEX = /^\/(fr-CA|en-CA|fr|en)(?=\/|$)/i;
+
+function parseRouteInfo(pathname: string) {
+  const match = pathname.match(LOCALE_PREFIX_REGEX);
+  const rawLocale = match?.[1]?.toLowerCase() ?? null;
+  const isEnglish = rawLocale === 'en' || rawLocale === 'en-ca';
+  const strippedPath = match
+    ? pathname.slice(match[0].length) || '/'
+    : pathname;
+
+  const isProtected =
+    strippedPath === '/plan-adoration' ||
+    strippedPath.startsWith('/plan-adoration/') ||
+    strippedPath === '/programme' ||
+    strippedPath.startsWith('/programme/');
+
+  const isUnlockPage =
+    strippedPath === '/acces-membre' ||
+    strippedPath.startsWith('/acces-membre/');
+
+  const canonicalTargetPath = isEnglish ? `/en${strippedPath}` : strippedPath;
+
+  return {
+    isEnglish,
+    isProtected,
+    isNoIndex: isProtected || isUnlockPage,
+    canonicalTargetPath,
+  };
+}
+
+export default function proxy(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+  const { isEnglish, isProtected, isNoIndex, canonicalTargetPath } =
+    parseRouteInfo(pathname);
+
+  if (isProtected) {
+    const cookieValue = request.cookies.get(MEMBER_ACCESS_COOKIE_NAME)?.value;
+    if (cookieValue !== MEMBER_ACCESS_COOKIE_VALUE) {
+      const unlockPath = isEnglish ? '/en/acces-membre' : '/acces-membre';
+      const redirectUrl = new URL(unlockPath, request.url);
+      redirectUrl.searchParams.set(
+        'redirect',
+        `${canonicalTargetPath}${search}`,
+      );
+
+      const redirectResponse = NextResponse.redirect(redirectUrl);
+      redirectResponse.headers.set('X-Robots-Tag', 'noindex, nofollow');
+      return redirectResponse;
+    }
+  }
+
+  const response = handleI18nRouting(request);
+
+  if (isNoIndex) {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  }
+
+  return response;
+}
 
 export const config = {
   // Exclude Sanity Studio (/studio), API routes (/api), Next.js internals, and static files

@@ -9,6 +9,7 @@ export const siteSettingsType = defineType({
     { name: 'contact', title: 'Coordonnées & Culte' },
     { name: 'social', title: 'Réseaux sociaux' },
     { name: 'announcement', title: "Bandeau d'annonce" },
+    { name: 'access', title: 'Accès Membres' },
   ],
   fields: [
     defineField({
@@ -213,6 +214,14 @@ export const siteSettingsType = defineType({
             'Chemin interne (ex. /nos-services ou /nous-visiter) ou URL complète (https://...).',
         }),
       ],
+    }),
+    defineField({
+      name: 'memberAccessCode',
+      title: "Code d'accès espace Culte (Membres)",
+      type: 'string',
+      group: 'access',
+      description:
+        "Code partagé aux membres pour déverrouiller le Plan d'adoration et le Programme du dimanche. Défaut : EDPD2026 ou variable MEMBER_ACCESS_CODE.",
     }),
   ],
   preview: {

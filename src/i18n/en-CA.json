@@ -11,7 +11,9 @@
     "servicesTitle": "Our Services | EDPD",
     "servicesDescription": "Weekly services and gatherings at the Church of God of Prophecy of Drummondville: Sunday worship with Sunday School, Monday evening online prayer, and Saturday youth service.",
     "programTitle": "Sunday Program | EDPD",
-    "programDescription": "Official Sunday service order and schedule for the Church of God of Prophecy of Drummondville."
+    "programDescription": "Official Sunday service order and schedule for the Church of God of Prophecy of Drummondville.",
+    "memberAccessTitle": "Members Area | EDPD",
+    "memberAccessDescription": "Protected members area for the Church of God of Prophecy of Drummondville."
   },
   "nav": {
     "churchShort": "EDPD",
@@ -341,5 +343,19 @@
     "emptyTitle": "No Sunday program published yet",
     "emptyDescription": "As soon as the Sunday program is created and published in Sanity Studio, it will automatically appear here with instant PDF download.",
     "openStudio": "Open Sanity Studio"
+  },
+  "memberAccess": {
+    "eyebrow": "Worship Area • EDPD",
+    "title": "EDPD Members Area",
+    "description": "Enter the access code shared with church members to unlock the Worship Plan and Sunday Program. Your access will be remembered for 60 days on this device.",
+    "codeLabel": "Member Access Code",
+    "codePlaceholder": "e.g. EDPD2026",
+    "submit": "Unlock Access",
+    "submitting": "Verifying…",
+    "errorEmpty": "Please enter your access code.",
+    "errorInvalid": "Invalid access code. Please check with a church leader.",
+    "errorGeneric": "Something went wrong. Please try again.",
+    "rememberNote": "Access remembered for 60 days on this device",
+    "backHome": "Back to Home"
   }
 }

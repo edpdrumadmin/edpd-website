@@ -1,6 +1,7 @@
+import { Suspense, type ReactNode } from 'react';
 import type { Metadata } from 'next';
-import type { ReactNode } from 'react';
 import { Geist, Geist_Mono } from 'next/font/google';
+import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
@@ -8,6 +9,10 @@ import { AnnouncementBanner } from '@/components/layout/AnnouncementBanner';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { routing, type AppLocale } from '@/i18n/routing';
+import {
+  MEMBER_ACCESS_COOKIE_NAME,
+  MEMBER_ACCESS_COOKIE_VALUE,
+} from '@/lib/memberAuth';
 import { getSiteSettings } from '@/sanity/lib/siteSettingsQueries';
 import '../globals.css';
 
@@ -68,6 +73,15 @@ export async function generateMetadata({
   };
 }
 
+async function MemberAwareSiteHeader() {
+  const cookieStore = await cookies();
+  const isMemberVerified =
+    cookieStore.get(MEMBER_ACCESS_COOKIE_NAME)?.value ===
+    MEMBER_ACCESS_COOKIE_VALUE;
+
+  return <SiteHeader isMemberVerified={isMemberVerified} />;
+}
+
 export default async function LocaleLayout({
   children,
   params,
@@ -96,7 +110,9 @@ export default async function LocaleLayout({
       <body className="flex min-h-full flex-col bg-[#F8FAFC] text-slate-900">
         <NextIntlClientProvider locale={locale} messages={messages}>
           <AnnouncementBanner banner={siteSettings?.announcementBanner} />
-          <SiteHeader />
+          <Suspense fallback={<SiteHeader isMemberVerified={false} />}>
+            <MemberAwareSiteHeader />
+          </Suspense>
           <main className="flex-1">{children}</main>
           <SiteFooter siteSettings={siteSettings} />
         </NextIntlClientProvider>
