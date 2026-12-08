@@ -24,14 +24,30 @@ export const servicesPageType = defineType({
   fields: [
     defineField({
       name: 'heroImage',
-      title: 'Photo bannière pleine largeur',
+      title: 'Photo bannière pleine largeur (unique ou GIF)',
       type: 'image',
       group: 'hero',
       options: {
         hotspot: true,
       },
       description:
-        'Photo large affichée en arrière-plan de la bannière en tête de la page Nos Services.',
+        'Photo unique ou GIF animé affiché si le diaporama ci-dessous est vide.',
+    }),
+    defineField({
+      name: 'heroImages',
+      title: "Photos d'arrière-plan (diaporama animé)",
+      type: 'array',
+      group: 'hero',
+      description:
+        'Ajoute plusieurs photos pour activer un diaporama automatique en fondu enchaîné (toutes les 5 s) avec léger zoom Ken Burns.',
+      of: [
+        defineArrayMember({
+          type: 'image',
+          options: {
+            hotspot: true,
+          },
+        }),
+      ],
     }),
     defineField({
       name: 'heroTitle',

@@ -18,6 +18,15 @@ export const SERVICES_PAGE_QUERY = defineQuery(`
       hotspot,
       crop
     },
+    heroImages[] {
+      ...,
+      asset-> {
+        _id,
+        url,
+        mimeType,
+        extension
+      }
+    },
     "heroTitle": coalesce(heroTitle[$locale], heroTitle.fr),
     "heroSubtitle": coalesce(heroSubtitle[$locale], heroSubtitle.fr),
     services[] {

@@ -246,6 +246,7 @@ export interface ServiceItem {
 export interface ServicesPageData {
   _id?: string;
   heroImage?: SanityHeroImage | null;
+  heroImages?: SanityHeroImage[] | null;
   heroTitle?: string | null;
   heroSubtitle?: string | null;
   services?: ServiceItem[] | null;

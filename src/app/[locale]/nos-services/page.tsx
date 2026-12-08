@@ -17,10 +17,14 @@ import {
   Users,
   Video,
 } from 'lucide-react';
+import { HeroBackgroundSlideshow } from '@/components/services/HeroBackgroundSlideshow';
 import { OnlineAccessBox } from '@/components/services/OnlineAccessBox';
 import { Link } from '@/i18n/navigation';
 import { routing, type AppLocale } from '@/i18n/routing';
-import { resolveHeroMedia } from '@/sanity/lib/heroImageHelper';
+import {
+  resolveHeroMedia,
+  type ResolvedHeroMedia,
+} from '@/sanity/lib/heroImageHelper';
 import { getServicesPage } from '@/sanity/lib/servicesPageQueries';
 import type { ServiceFormat, ServiceItem } from '@/sanity/lib/types';
 
@@ -168,7 +172,17 @@ export default async function ServicesPage({
 
   const heroTitle = pageData?.heroTitle?.trim() || t('defaultTitle');
   const heroSubtitle = pageData?.heroSubtitle?.trim() || t('defaultSubtitle');
-  const heroMedia = resolveHeroMedia(pageData?.heroImage);
+  const resolvedGallery = (pageData?.heroImages ?? [])
+    .map((img) => resolveHeroMedia(img))
+    .filter((item): item is ResolvedHeroMedia => item !== null);
+  const singleFallbackMedia = resolveHeroMedia(pageData?.heroImage);
+  const heroMedias: ResolvedHeroMedia[] =
+    resolvedGallery.length > 0
+      ? resolvedGallery
+      : singleFallbackMedia
+        ? [singleFallbackMedia]
+        : [];
+  const hasHeroMedia = heroMedias.length > 0;
 
   const services: ServiceItem[] =
     pageData?.services && pageData.services.length > 0
@@ -230,34 +244,36 @@ export default async function ServicesPage({
     <div className="min-h-full bg-[#F8FAFC]">
       {/* Full-width Hero Banner */}
       <section className="relative flex min-h-[46vh] w-full items-center overflow-hidden bg-gradient-to-br from-[#1E1B4B] via-[#312E81] to-[#3730A3] text-white sm:min-h-[54vh]">
-        {heroMedia && (
+        {heroMedias.length > 1 ? (
+          <HeroBackgroundSlideshow images={heroMedias} alt={heroTitle} />
+        ) : heroMedias.length === 1 ? (
           <Image
-            src={heroMedia.url}
+            src={heroMedias[0].url}
             alt={heroTitle}
             fill
             priority
-            unoptimized={heroMedia.isGif}
+            unoptimized={heroMedias[0].isGif}
             sizes="100vw"
-            className={`object-cover ${heroMedia.isGif ? '' : 'animate-ken-burns'}`}
-            style={{ objectPosition: heroMedia.objectPosition }}
+            className={`object-cover ${heroMedias[0].isGif ? '' : 'animate-ken-burns'}`}
+            style={{ objectPosition: heroMedias[0].objectPosition }}
           />
-        )}
+        ) : null}
 
         <div
           aria-hidden="true"
           className={
-            heroMedia
-              ? 'absolute inset-0 bg-gradient-to-tr from-slate-950/85 via-slate-950/60 to-indigo-950/55'
-              : 'absolute inset-0 bg-gradient-to-tr from-slate-950/45 via-transparent to-indigo-950/30'
+            hasHeroMedia
+              ? 'absolute inset-0 z-10 bg-gradient-to-tr from-slate-950/85 via-slate-950/60 to-indigo-950/55'
+              : 'absolute inset-0 z-10 bg-gradient-to-tr from-slate-950/45 via-transparent to-indigo-950/30'
           }
         />
 
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-[#D97706]/20 blur-3xl"
+          className="pointer-events-none absolute -top-24 -right-24 z-10 h-80 w-80 rounded-full bg-[#D97706]/20 blur-3xl"
         />
 
-        <div className="relative mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
+        <div className="relative z-20 mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
           <div className="max-w-3xl">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/12 px-3.5 py-1 text-[11px] font-bold tracking-[0.18em] text-amber-200 uppercase backdrop-blur-md">
               <span
