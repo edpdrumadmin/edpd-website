@@ -260,3 +260,30 @@ export interface ServicesPageData {
   heroSubtitle?: string | null;
   services?: ServiceItem[] | null;
 }
+
+export interface SiteSettingsSocialLinks {
+  facebook?: string | null;
+  youtube?: string | null;
+  instagram?: string | null;
+}
+
+export interface SiteSettingsAnnouncementBanner {
+  enabled?: boolean | null;
+  text?: string | null;
+  linkLabel?: string | null;
+  linkHref?: string | null;
+}
+
+export interface SiteSettingsData {
+  _id?: string;
+  churchName?: string | null;
+  shortTagline?: string | null;
+  address?: string | null;
+  googleMapsUrl?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  sundaySchedule?: string | null;
+  parkingNote?: string | null;
+  socialLinks?: SiteSettingsSocialLinks | null;
+  announcementBanner?: SiteSettingsAnnouncementBanner | null;
+}

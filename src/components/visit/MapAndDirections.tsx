@@ -8,8 +8,10 @@ import {
   Check,
   Clock,
   Info,
+  Mail,
   MapPin,
   Navigation,
+  Phone,
   Share2,
 } from 'lucide-react';
 import type { VisitServiceTime } from '@/sanity/lib/types';
@@ -18,6 +20,9 @@ interface MapAndDirectionsProps {
   venueName?: string | null;
   address: string;
   accessNote?: string | null;
+  parkingNote?: string | null;
+  phone?: string | null;
+  email?: string | null;
   serviceTimes: VisitServiceTime[];
   mapsUrl: string;
   embedUrl: string;
@@ -27,12 +32,23 @@ export function MapAndDirections({
   venueName,
   address,
   accessNote,
+  parkingNote,
+  phone,
+  email,
   serviceTimes,
   mapsUrl,
   embedUrl,
 }: MapAndDirectionsProps) {
   const t = useTranslations('visit');
   const [copied, setCopied] = useState(false);
+
+  const cleanPhone = phone?.trim() || null;
+  const telHref = cleanPhone
+    ? `tel:${cleanPhone.replace(/[^\d+]/g, '')}`
+    : null;
+  const cleanEmail = email?.trim() || null;
+  const resolvedParkingNote =
+    parkingNote?.trim() || t('parkingInfoDescription');
 
   async function copyAddressFallback(shareText: string) {
     try {
@@ -148,10 +164,49 @@ export function MapAndDirections({
                 {t('parkingInfoLabel')}
               </p>
               <p className="mt-1.5 text-sm leading-relaxed text-slate-600 sm:text-[15px]">
-                {t('parkingInfoDescription')}
+                {resolvedParkingNote}
               </p>
             </div>
           </div>
+
+          {/* Direct Contact (from Site Settings when configured) */}
+          {(cleanPhone || cleanEmail) && (
+            <div className="flex items-start gap-4 py-6">
+              <Phone
+                className="mt-0.5 h-5 w-5 shrink-0 text-[#312E81]"
+                aria-hidden="true"
+              />
+              <div className="min-w-0 space-y-1.5">
+                <p className="text-[11px] font-bold tracking-[0.18em] text-slate-500 uppercase">
+                  Contact
+                </p>
+                <div className="flex flex-col gap-1 text-sm sm:text-[15px]">
+                  {cleanPhone &&
+                    (telHref ? (
+                      <a
+                        href={telHref}
+                        className="inline-flex items-center gap-2 font-semibold text-slate-900 underline-offset-4 transition hover:text-[#312E81] hover:underline"
+                      >
+                        <span>{cleanPhone}</span>
+                      </a>
+                    ) : (
+                      <span className="font-semibold text-slate-900">
+                        {cleanPhone}
+                      </span>
+                    ))}
+                  {cleanEmail && (
+                    <a
+                      href={`mailto:${cleanEmail}`}
+                      className="inline-flex items-center gap-2 text-slate-600 underline-offset-4 transition hover:text-[#312E81] hover:underline"
+                    >
+                      <Mail className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+                      <span>{cleanEmail}</span>
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Access & Entrance Note */}
           {accessNote && (

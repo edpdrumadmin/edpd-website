@@ -3,6 +3,7 @@ import { bibleStudyLessonType } from './bibleStudyLesson';
 import { bibleStudySeriesType } from './bibleStudySeries';
 import { homePageType } from './homePage';
 import { servicesPageType } from './servicesPage';
+import { siteSettingsType } from './siteSettings';
 import { songType } from './song';
 import { visitPageType } from './visitPage';
 import { worshipMemberType } from './worshipMember';
@@ -18,5 +19,6 @@ export const schema: { types: SchemaTypeDefinition[] } = {
     homePageType,
     visitPageType,
     servicesPageType,
+    siteSettingsType,
   ],
 };

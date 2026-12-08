@@ -15,6 +15,7 @@ import {
 import { MapAndDirections } from '@/components/visit/MapAndDirections';
 import { routing, type AppLocale } from '@/i18n/routing';
 import { resolveHeroMedia } from '@/sanity/lib/heroImageHelper';
+import { getSiteSettings } from '@/sanity/lib/siteSettingsQueries';
 import type { VisitExpectation, VisitServiceTime } from '@/sanity/lib/types';
 import { getVisitPage } from '@/sanity/lib/visitPageQueries';
 
@@ -77,27 +78,43 @@ export default async function VisitPage({
 
   setRequestLocale(validLocale);
 
-  const [t, visitData] = await Promise.all([
+  const [t, visitData, siteSettings] = await Promise.all([
     getTranslations({ locale: validLocale, namespace: 'visit' }),
     getVisitPage(validLocale),
+    getSiteSettings(validLocale),
   ]);
 
   const title = visitData?.title?.trim() || t('defaultTitle');
   const subtitle = visitData?.subtitle?.trim() || t('defaultSubtitle');
-  const venueName = visitData?.venueName?.trim() || t('defaultVenueName');
-  const address = visitData?.address?.trim() || t('defaultAddress');
+  const venueName =
+    visitData?.venueName?.trim() ||
+    siteSettings?.churchName?.trim() ||
+    t('defaultVenueName');
+  const address =
+    visitData?.address?.trim() ||
+    siteSettings?.address?.trim() ||
+    t('defaultAddress');
   const accessNote = visitData?.accessNote?.trim() || null;
+  const parkingNote = siteSettings?.parkingNote?.trim() || null;
 
   const serviceTimes: VisitServiceTime[] =
     visitData?.serviceTimes && visitData.serviceTimes.length > 0
       ? visitData.serviceTimes
-      : [
-          {
-            day: t('defaultDay'),
-            time: t('defaultTime'),
-            label: t('defaultServiceLabel'),
-          },
-        ];
+      : siteSettings?.sundaySchedule?.trim()
+        ? [
+            {
+              day: '',
+              time: siteSettings.sundaySchedule.trim(),
+              label: t('defaultServiceLabel'),
+            },
+          ]
+        : [
+            {
+              day: t('defaultDay'),
+              time: t('defaultTime'),
+              label: t('defaultServiceLabel'),
+            },
+          ];
 
   const expectations: VisitExpectation[] =
     visitData?.expectations && visitData.expectations.length > 0
@@ -117,7 +134,9 @@ export default async function VisitPage({
           },
         ];
 
-  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+  const mapsUrl =
+    siteSettings?.googleMapsUrl?.trim() ||
+    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
   const embedUrl =
     visitData?.googleMapsEmbedUrl?.trim() ||
     `https://maps.google.com/maps?q=${encodeURIComponent(address)}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
@@ -213,6 +232,9 @@ export default async function VisitPage({
             venueName={venueName}
             address={address}
             accessNote={accessNote}
+            parkingNote={parkingNote}
+            phone={siteSettings?.phone}
+            email={siteSettings?.email}
             serviceTimes={serviceTimes}
             mapsUrl={mapsUrl}
             embedUrl={embedUrl}
@@ -230,7 +252,7 @@ export default async function VisitPage({
                   {t('practicalHighlights.parkingTitle')}
                 </p>
                 <p className="mt-1 text-sm leading-relaxed text-slate-600">
-                  {t('practicalHighlights.parkingDescription')}
+                  {parkingNote || t('practicalHighlights.parkingDescription')}
                 </p>
               </div>
             </div>

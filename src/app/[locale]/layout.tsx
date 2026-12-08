@@ -4,9 +4,11 @@ import { Geist, Geist_Mono } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
+import { AnnouncementBanner } from '@/components/layout/AnnouncementBanner';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { routing, type AppLocale } from '@/i18n/routing';
+import { getSiteSettings } from '@/sanity/lib/siteSettingsQueries';
 import '../globals.css';
 
 const geistSans = Geist({
@@ -80,7 +82,10 @@ export default async function LocaleLayout({
   }
 
   setRequestLocale(locale);
-  const messages = await getMessages({ locale });
+  const [messages, siteSettings] = await Promise.all([
+    getMessages({ locale }),
+    getSiteSettings(locale),
+  ]);
   const htmlLang = locale === 'en' ? 'en-CA' : 'fr-CA';
 
   return (
@@ -90,9 +95,10 @@ export default async function LocaleLayout({
     >
       <body className="flex min-h-full flex-col bg-[#F8FAFC] text-slate-900">
         <NextIntlClientProvider locale={locale} messages={messages}>
+          <AnnouncementBanner banner={siteSettings?.announcementBanner} />
           <SiteHeader />
           <main className="flex-1">{children}</main>
-          <SiteFooter />
+          <SiteFooter siteSettings={siteSettings} />
         </NextIntlClientProvider>
       </body>
     </html>

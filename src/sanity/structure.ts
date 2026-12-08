@@ -9,6 +9,7 @@ const MANAGED_DOCUMENT_TYPES = [
   'homePage',
   'visitPage',
   'servicesPage',
+  'siteSettings',
 ];
 
 export const structure: StructureResolver = (S) =>
@@ -79,6 +80,15 @@ export const structure: StructureResolver = (S) =>
                     .title('Page Nous visiter'),
                 ),
             ]),
+        ),
+      S.listItem()
+        .title('Paramètres du site')
+        .id('siteSettings')
+        .child(
+          S.document()
+            .schemaType('siteSettings')
+            .documentId('siteSettings')
+            .title('Paramètres du site'),
         ),
       S.divider(),
       ...S.documentTypeListItems().filter(

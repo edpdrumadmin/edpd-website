@@ -8,6 +8,7 @@ import { routing, type AppLocale } from '@/i18n/routing';
 import { resolveHeroMedia } from '@/sanity/lib/heroImageHelper';
 import { getHomePage } from '@/sanity/lib/homePageQueries';
 import { getServicesPage } from '@/sanity/lib/servicesPageQueries';
+import { getSiteSettings } from '@/sanity/lib/siteSettingsQueries';
 import { getVisitPage } from '@/sanity/lib/visitPageQueries';
 
 interface HomeServiceSummary {
@@ -31,13 +32,15 @@ export default async function HomePage({
 
   setRequestLocale(validLocale);
 
-  const [t, tServices, homeData, servicesData, visitData] = await Promise.all([
-    getTranslations({ locale: validLocale, namespace: 'home' }),
-    getTranslations({ locale: validLocale, namespace: 'services' }),
-    getHomePage(validLocale),
-    getServicesPage(validLocale),
-    getVisitPage(validLocale),
-  ]);
+  const [t, tServices, homeData, servicesData, visitData, siteSettings] =
+    await Promise.all([
+      getTranslations({ locale: validLocale, namespace: 'home' }),
+      getTranslations({ locale: validLocale, namespace: 'services' }),
+      getHomePage(validLocale),
+      getServicesPage(validLocale),
+      getVisitPage(validLocale),
+      getSiteSettings(validLocale),
+    ]);
 
   /* 1. Hero Slides */
   const sanitySlides: HeroSlideItem[] = (homeData?.heroSlides ?? [])
@@ -143,7 +146,9 @@ export default async function HomePage({
 
   /* 4. Final CTA Address */
   const churchAddress =
-    visitData?.address?.trim() || 'Drummondville, QC, Canada';
+    visitData?.address?.trim() ||
+    siteSettings?.address?.trim() ||
+    'Drummondville, QC, Canada';
 
   return (
     <div className="min-h-full bg-white">

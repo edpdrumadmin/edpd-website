@@ -1,13 +1,90 @@
 import NextLink from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
+import { Car, Clock, Mail, MapPin, Phone } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { Link } from '@/i18n/navigation';
 import type { AppLocale } from '@/i18n/routing';
+import type { SiteSettingsData } from '@/sanity/lib/types';
 
-export function SiteFooter() {
+interface SiteFooterProps {
+  siteSettings?: SiteSettingsData | null;
+}
+
+function FacebookIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M13.5 22v-8.2h2.75l.41-3.2H13.5V8.55c0-.93.26-1.56 1.59-1.56h1.7V4.12c-.3-.04-1.31-.12-2.49-.12-2.47 0-4.16 1.51-4.16 4.27v2.33H7.34v3.2h2.8V22h3.36Z" />
+    </svg>
+  );
+}
+
+function YouTubeIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M21.58 7.19a2.75 2.75 0 0 0-1.94-1.95C17.93 4.78 12 4.78 12 4.78s-5.93 0-7.64.46a2.75 2.75 0 0 0-1.94 1.95C1.96 8.9 1.96 12 1.96 12s0 3.1.46 4.81a2.75 2.75 0 0 0 1.94 1.95c1.71.46 7.64.46 7.64.46s5.93 0 7.64-.46a2.75 2.75 0 0 0 1.94-1.95c.46-1.71.46-4.81.46-4.81s0-3.1-.46-4.81ZM10 15.1V8.9l5.2 3.1L10 15.1Z" />
+    </svg>
+  );
+}
+
+function InstagramIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+    </svg>
+  );
+}
+
+export function SiteFooter({ siteSettings }: SiteFooterProps) {
   const locale = useLocale() as AppLocale;
   const t = useTranslations('footer');
   const nav = useTranslations('nav');
+
+  const churchName = siteSettings?.churchName?.trim() || nav('churchFull');
+  const tagline =
+    siteSettings?.shortTagline?.trim() ||
+    `${t('location')} • ${t('affiliation')}`;
+
+  const address = siteSettings?.address?.trim() || null;
+  const googleMapsUrl =
+    siteSettings?.googleMapsUrl?.trim() ||
+    (address
+      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
+      : null);
+  const phone = siteSettings?.phone?.trim() || null;
+  const telHref = phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : null;
+  const email = siteSettings?.email?.trim() || null;
+  const sundaySchedule = siteSettings?.sundaySchedule?.trim() || null;
+  const parkingNote = siteSettings?.parkingNote?.trim() || null;
+
+  const facebookUrl = siteSettings?.socialLinks?.facebook?.trim() || null;
+  const youtubeUrl = siteSettings?.socialLinks?.youtube?.trim() || null;
+  const instagramUrl = siteSettings?.socialLinks?.instagram?.trim() || null;
+
+  const hasContactDetails = Boolean(
+    address || phone || email || sundaySchedule || parkingNote,
+  );
+  const hasSocialLinks = Boolean(facebookUrl || youtubeUrl || instagramUrl);
 
   return (
     <footer className="mt-auto border-t border-slate-800 bg-slate-950 text-slate-300">
@@ -20,9 +97,45 @@ export function SiteFooter() {
             >
               <BrandLogo variant="dark" locale={locale} />
             </Link>
-            <p className="text-xs leading-relaxed text-slate-400">
-              {t('location')} • {t('affiliation')}
-            </p>
+            <p className="text-xs leading-relaxed text-slate-400">{tagline}</p>
+
+            {hasSocialLinks && (
+              <div className="flex items-center gap-2.5 pt-1">
+                {facebookUrl && (
+                  <a
+                    href={facebookUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Facebook"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-800 bg-slate-900 text-slate-300 transition hover:border-indigo-400/50 hover:bg-[#312E81] hover:text-white"
+                  >
+                    <FacebookIcon className="h-4 w-4" />
+                  </a>
+                )}
+                {youtubeUrl && (
+                  <a
+                    href={youtubeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="YouTube"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-800 bg-slate-900 text-slate-300 transition hover:border-red-400/50 hover:bg-[#DC2626] hover:text-white"
+                  >
+                    <YouTubeIcon className="h-4 w-4" />
+                  </a>
+                )}
+                {instagramUrl && (
+                  <a
+                    href={instagramUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Instagram"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-800 bg-slate-900 text-slate-300 transition hover:border-amber-400/50 hover:bg-amber-600 hover:text-white"
+                  >
+                    <InstagramIcon className="h-4 w-4" />
+                  </a>
+                )}
+              </div>
+            )}
           </div>
 
           <nav
@@ -59,8 +172,91 @@ export function SiteFooter() {
           </nav>
         </div>
 
+        {hasContactDetails && (
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-slate-800/80 pt-6 text-xs text-slate-400">
+            {address &&
+              (googleMapsUrl ? (
+                <a
+                  href={googleMapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-slate-300 transition hover:text-white"
+                >
+                  <MapPin
+                    className="h-3.5 w-3.5 shrink-0 text-amber-400"
+                    aria-hidden="true"
+                  />
+                  <span>{address}</span>
+                </a>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 text-slate-300">
+                  <MapPin
+                    className="h-3.5 w-3.5 shrink-0 text-amber-400"
+                    aria-hidden="true"
+                  />
+                  <span>{address}</span>
+                </span>
+              ))}
+
+            {sundaySchedule && (
+              <span className="inline-flex items-center gap-1.5">
+                <Clock
+                  className="h-3.5 w-3.5 shrink-0 text-amber-400"
+                  aria-hidden="true"
+                />
+                <span>{sundaySchedule}</span>
+              </span>
+            )}
+
+            {parkingNote && (
+              <span className="inline-flex items-center gap-1.5">
+                <Car
+                  className="h-3.5 w-3.5 shrink-0 text-amber-400"
+                  aria-hidden="true"
+                />
+                <span>{parkingNote}</span>
+              </span>
+            )}
+
+            {phone &&
+              (telHref ? (
+                <a
+                  href={telHref}
+                  className="inline-flex items-center gap-1.5 text-slate-300 transition hover:text-white"
+                >
+                  <Phone
+                    className="h-3.5 w-3.5 shrink-0 text-amber-400"
+                    aria-hidden="true"
+                  />
+                  <span>{phone}</span>
+                </a>
+              ) : (
+                <span className="inline-flex items-center gap-1.5">
+                  <Phone
+                    className="h-3.5 w-3.5 shrink-0 text-amber-400"
+                    aria-hidden="true"
+                  />
+                  <span>{phone}</span>
+                </span>
+              ))}
+
+            {email && (
+              <a
+                href={`mailto:${email}`}
+                className="inline-flex items-center gap-1.5 text-slate-300 transition hover:text-white"
+              >
+                <Mail
+                  className="h-3.5 w-3.5 shrink-0 text-amber-400"
+                  aria-hidden="true"
+                />
+                <span>{email}</span>
+              </a>
+            )}
+          </div>
+        )}
+
         <div className="mt-8 flex flex-col gap-2 border-t border-slate-800/80 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-          <p>{nav('churchFull')}</p>
+          <p>{churchName}</p>
           <div className="flex items-center gap-2">
             <span
               className="h-1.5 w-1.5 rounded-full bg-[#312E81]"
