@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Check, Copy, ExternalLink, Phone, Video } from 'lucide-react';
+import { GoToLogo } from '@/components/services/GoToLogo';
 import type { OnlinePlatform } from '@/sanity/lib/types';
 
 interface OnlineAccessBoxProps {
@@ -135,6 +136,8 @@ export function OnlineAccessBox({
   }
 
   const isDark = variant === 'dark';
+  const showGoToLogo =
+    !onlinePlatform || onlinePlatform === 'gotomeeting';
 
   /* Condensed horizontal mode for modern list rows */
   if (compact) {
@@ -148,6 +151,10 @@ export function OnlineAccessBox({
 
     return (
       <div className="flex flex-col items-start gap-2.5 lg:items-end">
+        {showGoToLogo && (
+          <GoToLogo variant={isDark ? 'dark' : 'light'} size="sm" />
+        )}
+
         {/* Inline copyable credentials chips */}
         {hasCredentials && (
           <div className="flex flex-wrap items-center gap-1.5 lg:justify-end">
@@ -337,6 +344,12 @@ export function OnlineAccessBox({
           : 'border-slate-200/80 bg-slate-50'
       }`}
     >
+      {showGoToLogo && (
+        <div className="flex items-center justify-between">
+          <GoToLogo variant={isDark ? 'dark' : 'light'} size="md" />
+        </div>
+      )}
+
       {hasCredentials && (
         <div
           className={`grid grid-cols-1 gap-2.5 ${

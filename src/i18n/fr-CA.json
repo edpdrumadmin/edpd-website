@@ -9,14 +9,20 @@
     "visitTitle": "Nous visiter | EDPD",
     "visitDescription": "Horaires des cultes, adresse à Drummondville, itinéraire GPS et informations pratiques pour votre première visite à l'Église de Dieu de la Prophétie de Drummondville.",
     "servicesTitle": "Nos Services | EDPD",
-    "servicesDescription": "Horaires de tous les services et réunions de l'Église de Dieu de la Prophétie de Drummondville : culte du dimanche avec école du dimanche, prière en ligne du lundi soir et service de jeunesse du samedi."
+    "servicesDescription": "Horaires de tous les services et réunions de l'Église de Dieu de la Prophétie de Drummondville : culte du dimanche avec école du dimanche, prière en ligne du lundi soir et service de jeunesse du samedi.",
+    "programTitle": "Programme du dimanche | EDPD",
+    "programDescription": "Déroulé officiel du culte dominical de l'Église de Dieu de la Prophétie de Drummondville."
   },
   "nav": {
     "churchShort": "EDPD",
     "churchFull": "Église de Dieu de la Prophétie de Drummondville",
     "home": "Accueil",
     "services": "Nos Services",
+    "worshipMenu": "Culte",
     "worshipPlan": "Plan d'adoration",
+    "worshipPlanDesc": "Chants, versets et tenue",
+    "sundayProgram": "Programme du dimanche",
+    "sundayProgramDesc": "Déroulé du service et PDF",
     "bibleStudies": "Études bibliques",
     "bibleStudiesShort": "Études",
     "visit": "Nous visiter",
@@ -30,6 +36,7 @@
   "footer": {
     "affiliation": "Affiliée à l'Église de Dieu de la Prophétie du Canada (COGOP Canada)",
     "location": "Drummondville, Québec",
+    "programLink": "Programme du dimanche",
     "studioLink": "Espace responsables (Studio)"
   },
   "home": {
@@ -314,5 +321,25 @@
     "visitCtaTitle": "Besoin de l'adresse ou de l'itinéraire ?",
     "visitCtaDescription": "Retrouvez la carte interactive, les précisions de stationnement gratuit et les repères pratiques pour préparer votre venue à Drummondville.",
     "visitCtaButton": "Nous visiter"
+  },
+  "program": {
+    "churchHeader": "Église de Dieu de la Prophétie de Drummondville",
+    "eyebrow": "Programme officiel du culte",
+    "downloadPdf": "Télécharger le PDF",
+    "generatingPdf": "Génération du PDF…",
+    "print": "Imprimer",
+    "recentArchives": "Dimanches récents",
+    "latestLabel": "Dernier",
+    "viewLatest": "Revenir au dernier programme",
+    "yearTheme": "Thème de l'année",
+    "subject": "Sujet",
+    "readingText": "Texte de lecture biblique",
+    "baseText": "Texte de base",
+    "preacher": "Messager",
+    "serviceScheduleTitle": "Horaire du service",
+    "communionScheduleTitle": "Sainte-Cène",
+    "emptyTitle": "Aucun programme du dimanche publié",
+    "emptyDescription": "Dès que le programme du culte sera saisi et publié dans Sanity Studio, il apparaîtra automatiquement ici avec le téléchargement PDF.",
+    "openStudio": "Ouvrir Sanity Studio"
   }
 }

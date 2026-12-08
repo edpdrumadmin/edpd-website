@@ -5,6 +5,7 @@ import { homePageType } from './homePage';
 import { servicesPageType } from './servicesPage';
 import { siteSettingsType } from './siteSettings';
 import { songType } from './song';
+import { sundayProgramType } from './sundayProgram';
 import { visitPageType } from './visitPage';
 import { worshipMemberType } from './worshipMember';
 import { worshipPlanType } from './worshipPlan';
@@ -20,5 +21,6 @@ export const schema: { types: SchemaTypeDefinition[] } = {
     visitPageType,
     servicesPageType,
     siteSettingsType,
+    sundayProgramType,
   ],
 };

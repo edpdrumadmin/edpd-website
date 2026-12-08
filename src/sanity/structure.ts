@@ -1,7 +1,9 @@
+import { CalendarCheck } from 'lucide-react';
 import type { StructureResolver } from 'sanity/structure';
 
 const MANAGED_DOCUMENT_TYPES = [
   'worshipPlan',
+  'sundayProgram',
   'song',
   'worshipMember',
   'bibleStudySeries',
@@ -24,6 +26,9 @@ export const structure: StructureResolver = (S) =>
             .title('Louange & Cultes')
             .items([
               S.documentTypeListItem('worshipPlan').title("Plans d'adoration"),
+              S.documentTypeListItem('sundayProgram')
+                .title('Programmes du dimanche')
+                .icon(CalendarCheck),
               S.documentTypeListItem('song').title('Répertoire de chants'),
               S.documentTypeListItem('worshipMember').title(
                 'Équipe de louange',

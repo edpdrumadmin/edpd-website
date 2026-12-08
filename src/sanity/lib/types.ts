@@ -287,3 +287,32 @@ export interface SiteSettingsData {
   socialLinks?: SiteSettingsSocialLinks | null;
   announcementBanner?: SiteSettingsAnnouncementBanner | null;
 }
+
+export interface ProgramScheduleItem {
+  _key?: string;
+  timeRange?: string | null;
+  role: string;
+  person?: string | null;
+  notes?: string | null;
+}
+
+export interface SundayProgram {
+  _id: string;
+  serviceDate: string;
+  yearTheme?: string | null;
+  subject?: string | null;
+  readingText?: string | null;
+  baseText?: string | null;
+  preacher?: string | null;
+  serviceSchedule?: ProgramScheduleItem[] | null;
+  includeCommunion?: boolean | null;
+  communionSchedule?: ProgramScheduleItem[] | null;
+}
+
+export interface SundayProgramSummary {
+  _id: string;
+  serviceDate: string;
+  subject?: string | null;
+  preacher?: string | null;
+  includeCommunion?: boolean | null;
+}

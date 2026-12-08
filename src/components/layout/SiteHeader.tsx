@@ -1,12 +1,38 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { Clock, MapPin, Menu, Music2, X } from 'lucide-react';
+import {
+  ChevronDown,
+  Clock,
+  MapPin,
+  Menu,
+  X,
+} from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { Link, usePathname } from '@/i18n/navigation';
 import type { AppLocale } from '@/i18n/routing';
+
+function CanadianFlagIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 16"
+      width="16"
+      height="11"
+      className={className}
+      aria-hidden="true"
+    >
+      <rect width="24" height="16" fill="#FFFFFF" />
+      <rect width="6" height="16" x="0" y="0" fill="#D80621" />
+      <rect width="6" height="16" x="18" y="0" fill="#D80621" />
+      <path
+        fill="#D80621"
+        d="M12 2.4 10.95 4.8l-1.05-.5.45 2.45-1.5-.9-.25.95-1.65-.25.7 1.45-.75.55 2.05 1.35-.35.85 2.15-.25-.1 2.5h.7l-.1-2.5 2.15.25-.35-.85 2.05-1.35-.75-.55.7-1.45-1.65.25-.25-.95-1.5.9.45-2.45-1.05.5L12 2.4Z"
+      />
+    </svg>
+  );
+}
 
 function LocalePillSwitcher({ preserveRoute }: { preserveRoute: boolean }) {
   const locale = useLocale() as AppLocale;
@@ -22,8 +48,9 @@ function LocalePillSwitcher({ preserveRoute }: { preserveRoute: boolean }) {
     <div
       role="group"
       aria-label={t('switchLanguageAria')}
-      className="inline-flex shrink-0 items-center rounded-full border border-slate-200/90 bg-slate-100/80 p-0.5 shadow-2xs"
+      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200/90 bg-slate-100/80 py-0.5 pr-0.5 pl-2 shadow-2xs"
     >
+      <CanadianFlagIcon className="h-[11px] w-4 shrink-0 rounded-[2px] ring-1 ring-slate-900/10" />
       <Link
         href={href}
         locale="fr"
@@ -60,8 +87,9 @@ function StaticLocalePillSwitcher() {
     <div
       role="group"
       aria-label={t('switchLanguageAria')}
-      className="inline-flex shrink-0 items-center rounded-full border border-slate-200/90 bg-slate-100/80 p-0.5 shadow-2xs"
+      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200/90 bg-slate-100/80 py-0.5 pr-0.5 pl-2 shadow-2xs"
     >
+      <CanadianFlagIcon className="h-[11px] w-4 shrink-0 rounded-[2px] ring-1 ring-slate-900/10" />
       <Link
         href="/"
         locale="fr"
@@ -88,12 +116,118 @@ function StaticLocalePillSwitcher() {
   );
 }
 
+function DesktopWorshipDropdown({ activePath }: { activePath?: string }) {
+  const t = useTranslations('nav');
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const isWorshipPlanActive = Boolean(activePath?.startsWith('/plan-adoration'));
+  const isProgramActive = Boolean(activePath?.startsWith('/programme'));
+  const isCulteActive = isWorshipPlanActive || isProgramActive;
+
+  useEffect(() => {
+    if (!open) return;
+
+    function handleMouseDown(event: MouseEvent) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setOpen(false);
+      }
+    }
+
+    document.addEventListener('mousedown', handleMouseDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleMouseDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div
+      ref={containerRef}
+      className="relative"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+    >
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
+          isCulteActive
+            ? 'bg-[#312E81] text-white shadow-xs'
+            : open
+              ? 'bg-indigo-50/80 text-[#312E81]'
+              : 'text-slate-600 hover:bg-indigo-50/70 hover:text-[#312E81]'
+        }`}
+      >
+        <span>{t('worshipMenu')}</span>
+        <ChevronDown
+          className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${
+            open ? 'rotate-180' : ''
+          }`}
+          aria-hidden="true"
+        />
+      </button>
+
+      {/* Hover bridge + floating editorial dropdown card */}
+      <div
+        className={`absolute top-full left-1/2 z-50 w-64 min-w-[240px] -translate-x-1/2 pt-2 transition-all duration-150 ${
+          open
+            ? 'pointer-events-auto translate-y-0 opacity-100'
+            : 'pointer-events-none -translate-y-1 opacity-0'
+        }`}
+      >
+        <div
+          role="menu"
+          className="space-y-0.5 rounded-2xl border border-slate-200/80 bg-white/95 p-2 shadow-xl shadow-slate-900/10 backdrop-blur-md"
+        >
+          <Link
+            href="/plan-adoration"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className={`block rounded-xl px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors ${
+              isWorshipPlanActive
+                ? 'bg-indigo-50 text-indigo-900'
+                : 'text-slate-800 hover:bg-indigo-50 hover:text-indigo-900'
+            }`}
+          >
+            {t('worshipPlan')}
+          </Link>
+
+          <Link
+            href="/programme"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className={`block rounded-xl px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors ${
+              isProgramActive
+                ? 'bg-indigo-50 text-indigo-900'
+                : 'text-slate-800 hover:bg-indigo-50 hover:text-indigo-900'
+            }`}
+          >
+            {t('sundayProgram')}
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function DesktopNavItems({ activePath }: { activePath?: string }) {
   const t = useTranslations('nav');
   const isHomeActive = activePath === '/';
   const isServicesActive = Boolean(activePath?.startsWith('/nos-services'));
   const isVisitActive = Boolean(activePath?.startsWith('/nous-visiter'));
-  const isWorshipActive = Boolean(activePath?.startsWith('/plan-adoration'));
 
   return (
     <div className="hidden items-center gap-1 md:flex">
@@ -107,6 +241,7 @@ function DesktopNavItems({ activePath }: { activePath?: string }) {
       >
         {t('home')}
       </Link>
+
       <Link
         href="/nos-services"
         className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
@@ -118,6 +253,9 @@ function DesktopNavItems({ activePath }: { activePath?: string }) {
         <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>{t('services')}</span>
       </Link>
+
+      <DesktopWorshipDropdown activePath={activePath} />
+
       <Link
         href="/nous-visiter"
         className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
@@ -128,17 +266,6 @@ function DesktopNavItems({ activePath }: { activePath?: string }) {
       >
         <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>{t('visit')}</span>
-      </Link>
-      <Link
-        href="/plan-adoration"
-        className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
-          isWorshipActive
-            ? 'bg-[#312E81] text-white shadow-xs'
-            : 'text-slate-600 hover:bg-indigo-50/70 hover:text-[#312E81]'
-        }`}
-      >
-        <Music2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span>{t('worshipPlan')}</span>
       </Link>
     </div>
   );
@@ -157,55 +284,93 @@ function MobileMenuLinks({
   onNavigate: () => void;
 }) {
   const t = useTranslations('nav');
-  const links = [
-    { href: '/', label: t('home'), active: activePath === '/', icon: null },
-    {
-      href: '/nos-services',
-      label: t('services'),
-      active: Boolean(activePath?.startsWith('/nos-services')),
-      icon: Clock,
-    },
-    {
-      href: '/nous-visiter',
-      label: t('visit'),
-      active: Boolean(activePath?.startsWith('/nous-visiter')),
-      icon: MapPin,
-    },
-    {
-      href: '/plan-adoration',
-      label: t('worshipPlan'),
-      active: Boolean(activePath?.startsWith('/plan-adoration')),
-      icon: Music2,
-    },
-  ] as const;
+  const isHomeActive = activePath === '/';
+  const isServicesActive = Boolean(activePath?.startsWith('/nos-services'));
+  const isWorshipPlanActive = Boolean(activePath?.startsWith('/plan-adoration'));
+  const isProgramActive = Boolean(activePath?.startsWith('/programme'));
+  const isVisitActive = Boolean(activePath?.startsWith('/nous-visiter'));
 
   return (
     <div className="space-y-1 px-4 py-3">
-      {links.map((item) => {
-        const Icon = item.icon;
-        return (
+      <Link
+        href="/"
+        onClick={onNavigate}
+        className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${
+          isHomeActive
+            ? 'bg-[#312E81] text-white'
+            : 'text-slate-700 hover:bg-indigo-50/60 hover:text-[#312E81]'
+        }`}
+      >
+        <span>{t('home')}</span>
+      </Link>
+
+      <Link
+        href="/nos-services"
+        onClick={onNavigate}
+        className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${
+          isServicesActive
+            ? 'bg-[#312E81] text-white'
+            : 'text-slate-700 hover:bg-indigo-50/60 hover:text-[#312E81]'
+        }`}
+      >
+        <Clock
+          className={`h-4 w-4 shrink-0 ${
+            isServicesActive ? 'text-amber-300' : 'text-[#312E81]/70'
+          }`}
+          aria-hidden="true"
+        />
+        <span>{t('services')}</span>
+      </Link>
+
+      {/* Indented Mobile "Culte" Section */}
+      <div className="pt-1.5 pb-1">
+        <p className="px-3.5 pb-1 text-[11px] font-bold tracking-[0.16em] text-slate-400 uppercase">
+          {t('worshipMenu')}
+        </p>
+        <div className="ml-3.5 space-y-1 border-l-2 border-indigo-100 pl-3">
           <Link
-            key={item.href}
-            href={item.href}
+            href="/plan-adoration"
             onClick={onNavigate}
-            className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${
-              item.active
+            className={`block rounded-xl px-3 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors ${
+              isWorshipPlanActive
                 ? 'bg-[#312E81] text-white'
                 : 'text-slate-700 hover:bg-indigo-50/60 hover:text-[#312E81]'
             }`}
           >
-            {Icon && (
-              <Icon
-                className={`h-4 w-4 shrink-0 ${
-                  item.active ? 'text-amber-300' : 'text-[#312E81]/70'
-                }`}
-                aria-hidden="true"
-              />
-            )}
-            <span>{item.label}</span>
+            {t('worshipPlan')}
           </Link>
-        );
-      })}
+
+          <Link
+            href="/programme"
+            onClick={onNavigate}
+            className={`block rounded-xl px-3 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors ${
+              isProgramActive
+                ? 'bg-[#312E81] text-white'
+                : 'text-slate-700 hover:bg-indigo-50/60 hover:text-[#312E81]'
+            }`}
+          >
+            {t('sundayProgram')}
+          </Link>
+        </div>
+      </div>
+
+      <Link
+        href="/nous-visiter"
+        onClick={onNavigate}
+        className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${
+          isVisitActive
+            ? 'bg-[#312E81] text-white'
+            : 'text-slate-700 hover:bg-indigo-50/60 hover:text-[#312E81]'
+        }`}
+      >
+        <MapPin
+          className={`h-4 w-4 shrink-0 ${
+            isVisitActive ? 'text-amber-300' : 'text-[#312E81]/70'
+          }`}
+          aria-hidden="true"
+        />
+        <span>{t('visit')}</span>
+      </Link>
     </div>
   );
 }
@@ -221,7 +386,7 @@ export function SiteHeader() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/90 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/90 backdrop-blur-md print:hidden">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
         <Link
           href="/"

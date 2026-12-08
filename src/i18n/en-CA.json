@@ -9,14 +9,20 @@
     "visitTitle": "Plan Your Visit | EDPD",
     "visitDescription": "Sunday worship times, Drummondville address, GPS directions, and practical tips for your first visit to the Church of God of Prophecy of Drummondville.",
     "servicesTitle": "Our Services | EDPD",
-    "servicesDescription": "Weekly services and gatherings at the Church of God of Prophecy of Drummondville: Sunday worship with Sunday School, Monday evening online prayer, and Saturday youth service."
+    "servicesDescription": "Weekly services and gatherings at the Church of God of Prophecy of Drummondville: Sunday worship with Sunday School, Monday evening online prayer, and Saturday youth service.",
+    "programTitle": "Sunday Program | EDPD",
+    "programDescription": "Official Sunday service order and schedule for the Church of God of Prophecy of Drummondville."
   },
   "nav": {
     "churchShort": "EDPD",
     "churchFull": "Church of God of Prophecy of Drummondville",
     "home": "Home",
     "services": "Our Services",
+    "worshipMenu": "Worship",
     "worshipPlan": "Worship Plan",
+    "worshipPlanDesc": "Songs, scriptures & attire",
+    "sundayProgram": "Sunday Program",
+    "sundayProgramDesc": "Service schedule & PDF",
     "bibleStudies": "Bible Studies",
     "bibleStudiesShort": "Studies",
     "visit": "Visit Us",
@@ -30,6 +36,7 @@
   "footer": {
     "affiliation": "Affiliated with the Church of God of Prophecy of Canada (COGOP Canada)",
     "location": "Drummondville, Quebec",
+    "programLink": "Sunday Program",
     "studioLink": "Ministry Admin (Studio)"
   },
   "home": {
@@ -314,5 +321,25 @@
     "visitCtaTitle": "Need our address or GPS directions?",
     "visitCtaDescription": "View the interactive map, free on-site parking details, and practical tips to plan your visit in Drummondville.",
     "visitCtaButton": "Plan Your Visit"
+  },
+  "program": {
+    "churchHeader": "Church of God of Prophecy of Drummondville",
+    "eyebrow": "Official Sunday Service Program",
+    "downloadPdf": "Download PDF",
+    "generatingPdf": "Generating PDF…",
+    "print": "Print",
+    "recentArchives": "Recent Sundays",
+    "latestLabel": "Latest",
+    "viewLatest": "Back to latest program",
+    "yearTheme": "Theme of the Year",
+    "subject": "Subject",
+    "readingText": "Scripture Reading",
+    "baseText": "Base Text",
+    "preacher": "Messenger",
+    "serviceScheduleTitle": "Order of Service",
+    "communionScheduleTitle": "Holy Communion",
+    "emptyTitle": "No Sunday program published yet",
+    "emptyDescription": "As soon as the Sunday program is created and published in Sanity Studio, it will automatically appear here with instant PDF download.",
+    "openStudio": "Open Sanity Studio"
   }
 }

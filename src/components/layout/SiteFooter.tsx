@@ -163,6 +163,12 @@ export function SiteFooter({ siteSettings }: SiteFooterProps) {
             >
               {nav('worshipPlan')}
             </Link>
+            <Link
+              href="/programme"
+              className="text-slate-400 transition hover:text-white"
+            >
+              {t('programLink')}
+            </Link>
             <NextLink
               href="/studio"
               className="text-slate-400 transition hover:text-amber-400"

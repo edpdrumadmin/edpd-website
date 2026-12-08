@@ -14,6 +14,7 @@ import {
   Users,
   Video,
 } from 'lucide-react';
+import { GoToLogo } from '@/components/services/GoToLogo';
 import { HeroBackgroundSlideshow } from '@/components/services/HeroBackgroundSlideshow';
 import { OnlineAccessBox } from '@/components/services/OnlineAccessBox';
 import { Link } from '@/i18n/navigation';
@@ -440,6 +441,16 @@ export default async function ServicesPage({
                         />
                         <span>{formatLabel}</span>
                       </span>
+
+                      {showOnlineAccess &&
+                        (!service.onlinePlatform ||
+                          service.onlinePlatform === 'gotomeeting') && (
+                          <GoToLogo
+                            variant="light"
+                            size="sm"
+                            className="rounded-full border border-slate-200/80 bg-white px-2.5 py-0.5 shadow-2xs"
+                          />
+                        )}
 
                       <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#312E81]">
                         <Clock

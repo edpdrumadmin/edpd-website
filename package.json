@@ -12,6 +12,7 @@
     "@portabletext/react": "^7.0.1",
     "@sanity/image-url": "^2.2.0",
     "@sanity/vision": "^6.27.0",
+    "jspdf": "^4.2.1",
     "lucide-react": "^1.88.0",
     "next": "16.5.1",
     "next-intl": "^4.16.4",
