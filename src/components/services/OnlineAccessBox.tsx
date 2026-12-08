@@ -14,6 +14,7 @@ interface OnlineAccessBoxProps {
   iosAppUrl?: string | null;
   androidAppUrl?: string | null;
   variant?: 'light' | 'dark';
+  compact?: boolean;
 }
 
 const DEFAULT_APP_LINKS: Record<
@@ -75,6 +76,7 @@ export function OnlineAccessBox({
   iosAppUrl,
   androidAppUrl,
   variant = 'light',
+  compact = false,
 }: OnlineAccessBoxProps) {
   const t = useTranslations('services');
   const [copiedField, setCopiedField] = useState<CopyField | null>(null);
@@ -133,6 +135,190 @@ export function OnlineAccessBox({
   }
 
   const isDark = variant === 'dark';
+
+  /* Condensed horizontal mode for modern list rows */
+  if (compact) {
+    const chipClass = isDark
+      ? 'inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs text-white transition hover:bg-white/20'
+      : 'inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs text-slate-800 transition hover:border-indigo-200 hover:bg-indigo-50/40';
+
+    const appPillClass = isDark
+      ? 'inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/20'
+      : 'inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-900 hover:text-white';
+
+    return (
+      <div className="flex flex-col items-start gap-2.5 lg:items-end">
+        {/* Inline copyable credentials chips */}
+        {hasCredentials && (
+          <div className="flex flex-wrap items-center gap-1.5 lg:justify-end">
+            {cleanId && (
+              <button
+                type="button"
+                onClick={() => handleCopy('id', cleanId)}
+                title={`${t('meetingIdLabel')} — ${t('copyValue')}`}
+                className={chipClass}
+              >
+                <span
+                  className={
+                    isDark
+                      ? 'text-[10px] font-bold tracking-wider text-indigo-200 uppercase'
+                      : 'text-[10px] font-bold tracking-wider text-slate-500 uppercase'
+                  }
+                >
+                  ID
+                </span>
+                <span className="font-mono font-bold">{cleanId}</span>
+                {copiedField === 'id' ? (
+                  <Check
+                    className="h-3.5 w-3.5 text-emerald-600"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Copy
+                    className={
+                      isDark
+                        ? 'h-3 w-3 text-indigo-200'
+                        : 'h-3 w-3 text-slate-400'
+                    }
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            )}
+
+            {cleanCode && (
+              <button
+                type="button"
+                onClick={() => handleCopy('code', cleanCode)}
+                title={`${t('accessCodeLabel')} — ${t('copyValue')}`}
+                className={chipClass}
+              >
+                <span
+                  className={
+                    isDark
+                      ? 'text-[10px] font-bold tracking-wider text-indigo-200 uppercase'
+                      : 'text-[10px] font-bold tracking-wider text-slate-500 uppercase'
+                  }
+                >
+                  Code
+                </span>
+                <span className="font-mono font-bold">{cleanCode}</span>
+                {copiedField === 'code' ? (
+                  <Check
+                    className="h-3.5 w-3.5 text-emerald-600"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Copy
+                    className={
+                      isDark
+                        ? 'h-3 w-3 text-indigo-200'
+                        : 'h-3 w-3 text-slate-400'
+                    }
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            )}
+
+            {cleanPhone && (
+              <div className={chipClass}>
+                <Phone
+                  className={
+                    isDark
+                      ? 'h-3 w-3 text-amber-300'
+                      : 'h-3 w-3 text-[#312E81]'
+                  }
+                  aria-hidden="true"
+                />
+                {telHref ? (
+                  <a
+                    href={telHref}
+                    className="font-mono font-bold underline-offset-2 hover:underline"
+                  >
+                    {cleanPhone}
+                  </a>
+                ) : (
+                  <span className="font-mono font-bold">{cleanPhone}</span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleCopy('phone', cleanPhone)}
+                  aria-label={`${t('copyValue')} ${cleanPhone}`}
+                  className="ml-0.5 inline-flex items-center"
+                >
+                  {copiedField === 'phone' ? (
+                    <Check
+                      className="h-3.5 w-3.5 text-emerald-600"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Copy
+                      className={
+                        isDark
+                          ? 'h-3 w-3 text-indigo-200'
+                          : 'h-3 w-3 text-slate-400'
+                      }
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Single-line Join CTA + compact App Store / Google Play buttons */}
+        <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+          {cleanUrl && (
+            <a
+              href={cleanUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={
+                isDark
+                  ? 'inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-bold text-[#312E81] shadow-sm transition hover:-translate-y-0.5 hover:bg-indigo-50'
+                  : 'inline-flex items-center gap-2 rounded-full bg-[#312E81] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:-translate-y-0.5 hover:bg-[#3730A3]'
+              }
+            >
+              <Video className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{joinLabel}</span>
+              <ExternalLink
+                className="h-3 w-3 shrink-0 opacity-80"
+                aria-hidden="true"
+              />
+            </a>
+          )}
+
+          {resolvedIosUrl && (
+            <a
+              href={resolvedIosUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={t('appStore')}
+              className={appPillClass}
+            >
+              <AppleIcon className="h-3.5 w-3.5 shrink-0" />
+              <span>{t('appStore')}</span>
+            </a>
+          )}
+
+          {resolvedAndroidUrl && (
+            <a
+              href={resolvedAndroidUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={t('googlePlay')}
+              className={appPillClass}
+            >
+              <GooglePlayIcon className="h-3.5 w-3.5 shrink-0" />
+              <span>{t('googlePlay')}</span>
+            </a>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   const copyBtnClass = (active: boolean) =>
     `inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${

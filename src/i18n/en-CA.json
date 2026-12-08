@@ -48,8 +48,26 @@
     "parkingCardTitle": "Free On-Site Parking & Welcome",
     "parkingCardDescription": "Free parking right on site, with our greeting team ready to welcome and guide you from the moment you arrive.",
     "parkingCardCta": "Get directions",
-    "primaryCta": "Plan your visit",
+    "primaryCta": "Visit Us This Sunday",
     "secondaryCta": "Worship Plan",
+    "pastors": {
+      "defaultEyebrow": "Our Pastors",
+      "defaultTitle": "A Welcome Word from Our Pastors",
+      "defaultNames": "Pastoral Team — EDPD Drummondville",
+      "defaultBio": "Whether you are exploring faith for the first time or looking for a warm church family in Drummondville, our doors are wide open. Every Sunday we gather to worship God with joy, grow in His Word, and encourage one another.\n\nWe look forward to welcoming you and your family this Sunday."
+    },
+    "servicesSection": {
+      "eyebrow": "Weekly Gatherings",
+      "title": "Our Services",
+      "subtitle": "Meaningful gatherings to worship together, pray, and grow in faith throughout the week.",
+      "cta": "Explore all services"
+    },
+    "finalCta": {
+      "eyebrow": "EDPD • Drummondville",
+      "title": "Come As You Are",
+      "subtitle": "We would love to welcome you this Sunday starting at 9:30 AM. Find our address, free on-site parking, and everything you need for a relaxed first visit.",
+      "button": "Visit Us This Sunday"
+    },
     "slider": {
       "prevSlide": "Previous slide",
       "nextSlide": "Next slide",
@@ -218,7 +236,17 @@
     "mapSectionTitle": "How to Find Us",
     "addressLabel": "Address",
     "scheduleLabel": "Service Times",
-    "accessNoteLabel": "Parking & Entrance",
+    "parkingInfoLabel": "Free Parking",
+    "parkingInfoDescription": "Ample free on-site parking available directly in front of the church.",
+    "accessNoteLabel": "Access & Entrance",
+    "practicalHighlights": {
+      "parkingTitle": "Free on-site parking",
+      "parkingDescription": "Available right on site as soon as you arrive.",
+      "kidsTitle": "Children's Service (ages 2 to 13)",
+      "kidsDescription": "Cared for and engaged throughout the celebration.",
+      "welcomeTitle": "Warm welcome from 9:15 AM",
+      "welcomeDescription": "Our greeting team welcomes you before the service begins at 9:30 AM."
+    },
     "openInMaps": "Open in Maps",
     "shareAddress": "Share Address",
     "addressCopied": "Address copied!",
@@ -273,10 +301,10 @@
       "prayerSchedule": "Monday Evening • 7:00 PM – 9:00 PM",
       "prayerLocation": "GoToMeeting • Online",
       "prayerDescription": "A focused evening of prayer and spiritual encouragement from home as we commit the week ahead to the Lord together.",
-      "youthTitle": "Youth Service",
+      "youthTitle": "Fasting & Prayer Service",
       "youthSchedule": "Every Saturday • 9:00 AM – 12:00 PM",
-      "youthLocation": "Youth • In-person",
-      "youthDescription": "A welcoming, energetic gathering for youth to grow in faith, explore Scripture, and build lasting community.",
+      "youthLocation": "In-person • Drummondville",
+      "youthDescription": "A dedicated Saturday morning of fasting, intercession, and seeking God together to strengthen faith and lift up families.",
       "homePrayerTitle": "In-Home Prayer",
       "homePrayerSchedule": "Weekdays • Hosted in local homes",
       "homePrayerLocation": "Drummondville — host homes",

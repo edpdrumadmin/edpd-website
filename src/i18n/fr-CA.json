@@ -50,6 +50,24 @@
     "parkingCardCta": "Voir l'itinéraire",
     "primaryCta": "Nous visiter ce dimanche",
     "secondaryCta": "Plan d'adoration",
+    "pastors": {
+      "defaultEyebrow": "Nos Pasteurs",
+      "defaultTitle": "Un mot de bienvenue de nos pasteurs",
+      "defaultNames": "Équipe pastorale — EDPD Drummondville",
+      "defaultBio": "Que vous découvriez la foi chrétienne ou que vous cherchiez une famille spirituelle à Drummondville, notre porte vous est grande ouverte. Chaque dimanche, nous nous réunissons pour adorer Dieu dans la joie, grandir dans Sa Parole et nous soutenir mutuellement.\n\nNous avons hâte de vous accueillir chaleureusement ce dimanche, vous et votre famille."
+    },
+    "servicesSection": {
+      "eyebrow": "Rendez-vous de la semaine",
+      "title": "Nos Services",
+      "subtitle": "Des moments pensés pour adorer ensemble, prier et grandir dans la foi toute la semaine.",
+      "cta": "Voir tous nos services"
+    },
+    "finalCta": {
+      "eyebrow": "EDPD • Drummondville",
+      "title": "Venez tel que vous êtes",
+      "subtitle": "Nous serions heureux de vous accueillir ce dimanche dès 09h30. Retrouvez notre adresse, le stationnement gratuit sur place et tout ce qu'il faut savoir pour votre première visite.",
+      "button": "Nous visiter ce dimanche"
+    },
     "slider": {
       "prevSlide": "Diapositive précédente",
       "nextSlide": "Diapositive suivante",
@@ -218,7 +236,17 @@
     "mapSectionTitle": "Comment nous trouver",
     "addressLabel": "Adresse",
     "scheduleLabel": "Horaire des cultes",
-    "accessNoteLabel": "Accès & Stationnement",
+    "parkingInfoLabel": "Stationnement gratuit",
+    "parkingInfoDescription": "Grand stationnement gratuit disponible directement sur place devant l'église.",
+    "accessNoteLabel": "Accès & Précisions",
+    "practicalHighlights": {
+      "parkingTitle": "Stationnement gratuit sur place",
+      "parkingDescription": "Dès votre arrivée, directement devant l'église.",
+      "kidsTitle": "Culte des enfants (2 à 13 ans)",
+      "kidsDescription": "Pris en charge pendant toute la célébration.",
+      "welcomeTitle": "Accueil chaleureux dès 09h15",
+      "welcomeDescription": "Notre équipe vous accueille avant le début du culte à 09h30."
+    },
     "openInMaps": "Ouvrir dans Maps",
     "shareAddress": "Partager l'adresse",
     "addressCopied": "Adresse copiée !",
@@ -273,10 +301,10 @@
       "prayerSchedule": "Lundi soir • 19h00 – 21h00",
       "prayerLocation": "GoToMeeting • En ligne",
       "prayerDescription": "Un rendez-vous d'intercession et d'encouragement spirituel depuis la maison pour confier la semaine au Seigneur ensemble.",
-      "youthTitle": "Service de jeunesse",
+      "youthTitle": "Service de jeûne",
       "youthSchedule": "Tous les samedis • 09h00 – 12h00",
-      "youthLocation": "Jeunesse • En présentiel",
-      "youthDescription": "Un espace dynamique dédié aux jeunes pour approfondir la foi, échanger autour de la Parole et bâtir des amitiés solides.",
+      "youthLocation": "En présentiel • Drummondville",
+      "youthDescription": "Un temps consacré à la prière, au jeûne et à la recherche de Dieu ensemble pour fortifier la foi et intercéder pour les familles.",
       "homePrayerTitle": "Prière à domicile",
       "homePrayerSchedule": "En semaine • Selon le foyer hôte",
       "homePrayerLocation": "Drummondville — dans les foyers",

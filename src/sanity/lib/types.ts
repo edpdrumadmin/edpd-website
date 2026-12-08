@@ -202,9 +202,18 @@ export interface HomeHeroSlide {
   ctaHref?: string | null;
 }
 
+export interface PastorsSectionData {
+  photo?: SanityHeroImage | null;
+  eyebrow?: string | null;
+  names?: string | null;
+  title?: string | null;
+  bio?: string | null;
+}
+
 export interface HomePageData {
   _id?: string;
   heroSlides?: HomeHeroSlide[] | null;
+  pastorsSection?: PastorsSectionData | null;
 }
 
 export interface VisitPageData {

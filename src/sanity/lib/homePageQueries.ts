@@ -25,6 +25,22 @@ export const HOME_PAGE_QUERY = defineQuery(`
       "subtitle": coalesce(subtitle[$locale], subtitle.fr),
       "ctaLabel": coalesce(ctaLabel[$locale], ctaLabel.fr),
       ctaHref
+    },
+    pastorsSection {
+      photo {
+        asset-> {
+          _id,
+          url,
+          mimeType,
+          extension
+        },
+        hotspot,
+        crop
+      },
+      "eyebrow": coalesce(eyebrow[$locale], eyebrow.fr),
+      names,
+      "title": coalesce(title[$locale], title.fr),
+      "bio": coalesce(bio[$locale], bio.fr)
     }
   }
 `);

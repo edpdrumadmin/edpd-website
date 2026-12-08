@@ -3,15 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import {
-  ArrowRight,
-  Baby,
-  Car,
-  ChevronLeft,
-  ChevronRight,
-  MapPin,
-  Music2,
-} from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 
 export interface HeroSlideItem {
@@ -66,9 +58,12 @@ export function HeroSlider({ slides }: HeroSliderProps) {
       return;
     }
 
-    const timer = window.setInterval(goToNext, AUTOPLAY_INTERVAL_MS);
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % slideCount);
+    }, AUTOPLAY_INTERVAL_MS);
+
     return () => window.clearInterval(timer);
-  }, [slideCount, isPaused, goToNext]);
+  }, [slideCount, isPaused]);
 
   function handleTouchStart(event: React.TouchEvent<HTMLElement>) {
     setIsPaused(true);
@@ -110,11 +105,6 @@ export function HeroSlider({ slides }: HeroSliderProps) {
     return null;
   }
 
-  const primaryHref = activeSlide.ctaHref?.trim() || '/nous-visiter';
-  const primaryLabel = activeSlide.ctaLabel?.trim() || t('primaryCta');
-  const isExternalCta = /^https?:\/\//i.test(primaryHref);
-  const showSecondaryWorshipBtn = primaryHref !== '/plan-adoration';
-
   return (
     <section
       aria-roledescription="carousel"
@@ -125,7 +115,7 @@ export function HeroSlider({ slides }: HeroSliderProps) {
       onBlur={() => setIsPaused(false)}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="relative flex min-h-[72vh] w-full items-center overflow-hidden bg-[#1E1B4B] text-white lg:min-h-[80vh]"
+      className="relative flex min-h-[76vh] w-full items-center overflow-hidden bg-[#1E1B4B] text-white lg:min-h-[84vh]"
     >
       {/* Background slides layer (crossfade + hotspot object-position + Ken Burns / GIF) */}
       <div className="absolute inset-0" aria-hidden="true">
@@ -167,7 +157,7 @@ export function HeroSlider({ slides }: HeroSliderProps) {
         })}
 
         {/* Editorial dark veil for reliable text contrast */}
-        <div className="absolute inset-0 z-20 bg-gradient-to-tr from-slate-950/90 via-slate-950/60 to-indigo-950/45" />
+        <div className="absolute inset-0 z-20 bg-gradient-to-t from-slate-950/90 via-slate-950/55 to-slate-950/35" />
       </div>
 
       {/* Desktop prev/next frosted arrows */}
@@ -177,7 +167,7 @@ export function HeroSlider({ slides }: HeroSliderProps) {
             type="button"
             onClick={goToPrev}
             aria-label={t('slider.prevSlide')}
-            className="absolute top-1/2 left-5 z-30 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white backdrop-blur-md transition hover:scale-105 hover:bg-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-white lg:flex"
+            className="absolute top-1/2 left-6 z-30 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-md transition hover:scale-105 hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white lg:flex"
           >
             <ChevronLeft className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -186,109 +176,51 @@ export function HeroSlider({ slides }: HeroSliderProps) {
             type="button"
             onClick={goToNext}
             aria-label={t('slider.nextSlide')}
-            className="absolute top-1/2 right-5 z-30 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white backdrop-blur-md transition hover:scale-105 hover:bg-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-white lg:flex"
+            className="absolute top-1/2 right-6 z-30 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-md transition hover:scale-105 hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white lg:flex"
           >
             <ChevronRight className="h-5 w-5" aria-hidden="true" />
           </button>
         </>
       )}
 
-      {/* Foreground Content */}
-      <div className="relative z-30 mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:px-16 lg:py-24">
+      {/* Uncluttered Editorial Foreground Content */}
+      <div className="relative z-30 mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 lg:px-16 lg:py-28">
         <div className="max-w-3xl">
-          {/* Active Slide Badge */}
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/12 px-3.5 py-1 text-[11px] font-bold tracking-[0.2em] text-amber-200 uppercase backdrop-blur-md">
-            <span
-              className="h-1.5 w-1.5 rounded-full bg-[#DC2626]"
-              aria-hidden="true"
-            />
-            <span>{activeSlide.badge || t('badge')}</span>
-          </div>
+          {/* Discreet typographic eyebrow */}
+          <p className="text-xs font-bold tracking-[0.24em] text-amber-300 uppercase">
+            {activeSlide.badge || t('badge')}
+          </p>
 
-          {/* Active Slide Title & Subtitle */}
+          {/* Large editorial display headline */}
           <h1
             key={`title-${activeSlide.id}`}
-            className="mt-4 text-3xl leading-[1.06] font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl"
+            className="mt-4 text-4xl leading-[1.03] font-extrabold tracking-tight text-white sm:text-6xl lg:text-7xl"
           >
             {activeSlide.title}
           </h1>
 
+          {/* Short editorial subtitle */}
           {activeSlide.subtitle && (
             <p
               key={`subtitle-${activeSlide.id}`}
-              className="mt-4 max-w-2xl text-base leading-relaxed text-slate-100/90 sm:text-lg"
+              className="mt-6 max-w-2xl text-base leading-relaxed text-slate-100/90 sm:text-lg lg:text-xl"
             >
               {activeSlide.subtitle}
             </p>
           )}
 
-          {/* Always-visible 2 Luminous Highlight Pills */}
-          <div className="mt-6 flex flex-wrap gap-2.5">
-            <span className="inline-flex items-center gap-2 rounded-full border border-amber-300/40 bg-amber-300/18 px-4 py-2 text-xs font-semibold text-amber-100 shadow-xs backdrop-blur-md sm:text-sm">
-              <Baby
-                className="h-4 w-4 shrink-0 text-amber-300"
+          {/* Single prominent primary pill CTA */}
+          <div className="mt-10">
+            <Link
+              href="/nous-visiter"
+              className="group inline-flex items-center justify-center gap-2.5 rounded-full bg-white px-7 py-4 text-sm font-bold text-[#312E81] shadow-xl shadow-slate-950/30 transition-all duration-200 hover:-translate-y-0.5 hover:bg-indigo-50 active:scale-[0.98] sm:px-8 sm:text-base"
+            >
+              <span>{t('primaryCta')}</span>
+              <ArrowRight
+                className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1"
                 aria-hidden="true"
               />
-              <span>{t('kidsPill')}</span>
-            </span>
-
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/14 px-4 py-2 text-xs font-semibold text-white shadow-xs backdrop-blur-md sm:text-sm">
-              <Car
-                className="h-4 w-4 shrink-0 text-amber-300"
-                aria-hidden="true"
-              />
-              <span>{t('parkingPill')}</span>
-            </span>
-          </div>
-
-          {/* Pill Action Buttons */}
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            {isExternalCta ? (
-              <a
-                href={primaryHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-brand-primary group"
-              >
-                <span>{primaryLabel}</span>
-                <ArrowRight
-                  className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1"
-                  aria-hidden="true"
-                />
-              </a>
-            ) : (
-              <Link
-                href={primaryHref}
-                className="group inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-semibold text-[#312E81] shadow-lg shadow-slate-950/25 transition-all duration-200 hover:-translate-y-0.5 hover:bg-indigo-50 active:scale-[0.98]"
-              >
-                <MapPin
-                  className="h-4 w-4 shrink-0 text-[#DC2626]"
-                  aria-hidden="true"
-                />
-                <span>{primaryLabel}</span>
-                <ArrowRight
-                  className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1"
-                  aria-hidden="true"
-                />
-              </Link>
-            )}
-
-            {showSecondaryWorshipBtn && (
-              <Link
-                href="/plan-adoration"
-                className="btn-brand-hero-glass group"
-              >
-                <Music2
-                  className="h-4 w-4 shrink-0 text-amber-300"
-                  aria-hidden="true"
-                />
-                <span>{t('secondaryCta')}</span>
-                <ArrowRight
-                  className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1"
-                  aria-hidden="true"
-                />
-              </Link>
-            )}
+            </Link>
           </div>
         </div>
       </div>
@@ -296,7 +228,7 @@ export function HeroSlider({ slides }: HeroSliderProps) {
       {/* Bottom Progress Indicators */}
       {slideCount > 1 && (
         <div
-          className="absolute right-0 bottom-5 left-0 z-30 flex items-center justify-center gap-2 px-4 sm:bottom-7"
+          className="absolute right-0 bottom-6 left-0 z-30 flex items-center justify-center gap-2.5 px-4 sm:bottom-8"
           role="tablist"
           aria-label="Diapositives"
         >
@@ -310,10 +242,10 @@ export function HeroSlider({ slides }: HeroSliderProps) {
                 aria-selected={isActive}
                 aria-label={t('slider.goToSlide', { number: index + 1 })}
                 onClick={() => setActiveIndex(index)}
-                className={`h-2 rounded-full transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                className={`h-1.5 rounded-full transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                   isActive
-                    ? 'w-10 bg-amber-300 shadow-xs'
-                    : 'w-2.5 bg-white/40 hover:bg-white/70'
+                    ? 'w-12 bg-amber-300'
+                    : 'w-3 bg-white/35 hover:bg-white/65'
                 }`}
               />
             );

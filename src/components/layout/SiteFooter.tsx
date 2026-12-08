@@ -11,7 +11,7 @@ export function SiteFooter() {
 
   return (
     <footer className="mt-auto border-t border-slate-800 bg-slate-950 text-slate-300">
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-12">
+      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-14">
         <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
           <div className="max-w-md space-y-3">
             <Link
@@ -39,22 +39,16 @@ export function SiteFooter() {
               {nav('services')}
             </Link>
             <Link
-              href="/plan-adoration"
-              className="text-slate-300 transition hover:text-white"
-            >
-              {nav('worshipPlan')}
-            </Link>
-            <Link
-              href="/etudes-bibliques"
-              className="text-slate-300 transition hover:text-white"
-            >
-              {nav('bibleStudies')}
-            </Link>
-            <Link
               href="/nous-visiter"
               className="text-slate-300 transition hover:text-white"
             >
               {nav('visit')}
+            </Link>
+            <Link
+              href="/plan-adoration"
+              className="text-slate-300 transition hover:text-white"
+            >
+              {nav('worshipPlan')}
             </Link>
             <NextLink
               href="/studio"

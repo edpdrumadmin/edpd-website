@@ -4,13 +4,18 @@ export const homePageType = defineType({
   name: 'homePage',
   title: "Page d'accueil",
   type: 'document',
+  groups: [
+    { name: 'slider', title: 'Slider Hero', default: true },
+    { name: 'pastors', title: 'Nos Pasteurs' },
+  ],
   fields: [
     defineField({
       name: 'heroSlides',
       title: 'Diapositives du Slider Hero',
       type: 'array',
+      group: 'slider',
       description:
-        'Ajoute et réordonne les photos du carrousel principal (Pasteurs, Chœur d’adoration, Culte des enfants, etc.). Utilise le point focal (Hotspot) sur chaque photo pour préserver les visages.',
+        'Ajoute et réordonne les photos du carrousel principal (Pasteurs, Chœur d’adoration, Assemblée, etc.). Utilise le point focal (Hotspot) sur chaque photo pour préserver les visages.',
       of: [
         defineArrayMember({
           name: 'slideItem',
@@ -29,10 +34,10 @@ export const homePageType = defineType({
             }),
             defineField({
               name: 'badge',
-              title: 'Badge / Sur-titre',
+              title: 'Sur-titre discret',
               type: 'object',
               description:
-                'Ex. « Équipe pastorale », « Louange & Adoration », « Culte des enfants • 2 à 13 ans »',
+                'Ex. « Bienvenue à Drummondville », « Louange & Adoration »',
               fields: [
                 defineField({
                   name: 'fr',
@@ -94,13 +99,13 @@ export const homePageType = defineType({
                   name: 'fr',
                   title: 'Français (fr-CA)',
                   type: 'string',
-                  description: 'Ex. « Nous visiter », « Voir le plan d’adoration »',
+                  description: 'Par défaut : « Nous visiter ce dimanche »',
                 }),
                 defineField({
                   name: 'en',
                   title: 'Anglais (en-CA, optionnel)',
                   type: 'string',
-                  description: 'Ex. « Plan your visit », « View worship plan »',
+                  description: 'Par défaut : « Visit Us This Sunday »',
                 }),
               ],
             }),
@@ -108,8 +113,7 @@ export const homePageType = defineType({
               name: 'ctaHref',
               title: 'Lien du bouton (optionnel)',
               type: 'string',
-              description:
-                'Ex. « /nous-visiter », « /plan-adoration », « /nos-services », « /etudes-bibliques »',
+              description: 'Par défaut : « /nous-visiter »',
             }),
           ],
           preview: {
@@ -129,20 +133,108 @@ export const homePageType = defineType({
         }),
       ],
     }),
+    defineField({
+      name: 'pastorsSection',
+      title: 'Section Nos Pasteurs',
+      type: 'object',
+      group: 'pastors',
+      description:
+        "Présentation et mot de bienvenue de l'équipe pastorale affichés sous le slider d'accueil.",
+      fields: [
+        defineField({
+          name: 'photo',
+          title: 'Photo des pasteurs',
+          type: 'image',
+          options: {
+            hotspot: true,
+          },
+          description:
+            'Photo portrait chaleureuse des pasteurs (utilise le Hotspot pour centrer les visages).',
+        }),
+        defineField({
+          name: 'eyebrow',
+          title: 'Sur-titre',
+          type: 'object',
+          fields: [
+            defineField({
+              name: 'fr',
+              title: 'Français (fr-CA)',
+              type: 'string',
+              initialValue: 'Nos Pasteurs',
+            }),
+            defineField({
+              name: 'en',
+              title: 'Anglais (en-CA)',
+              type: 'string',
+              initialValue: 'Our Pastors',
+            }),
+          ],
+        }),
+        defineField({
+          name: 'names',
+          title: 'Noms des pasteurs',
+          type: 'string',
+          description: 'Ex. « Pasteur Niber Goin & Pasteure ... »',
+        }),
+        defineField({
+          name: 'title',
+          title: 'Titre de la section',
+          type: 'object',
+          fields: [
+            defineField({
+              name: 'fr',
+              title: 'Français (fr-CA)',
+              type: 'string',
+              initialValue: 'Un mot de bienvenue de nos pasteurs',
+            }),
+            defineField({
+              name: 'en',
+              title: 'Anglais (en-CA)',
+              type: 'string',
+              initialValue: 'A Welcome Word from Our Pastors',
+            }),
+          ],
+        }),
+        defineField({
+          name: 'bio',
+          title: "Message d'accueil / Biographie",
+          type: 'object',
+          fields: [
+            defineField({
+              name: 'fr',
+              title: 'Français (fr-CA)',
+              type: 'text',
+              rows: 5,
+            }),
+            defineField({
+              name: 'en',
+              title: 'Anglais (en-CA, optionnel)',
+              type: 'text',
+              rows: 5,
+            }),
+          ],
+        }),
+      ],
+    }),
   ],
   preview: {
     select: {
       slides: 'heroSlides',
+      pastorNames: 'pastorsSection.names',
       media: 'heroSlides.0.image',
     },
-    prepare({ slides, media }) {
+    prepare({ slides, pastorNames, media }) {
       const count = Array.isArray(slides) ? slides.length : 0;
+      const parts = [
+        count > 0
+          ? `${count} diapositive${count > 1 ? 's' : ''}`
+          : 'Slider par défaut',
+        pastorNames || '',
+      ].filter(Boolean);
+
       return {
         title: "Page d'accueil",
-        subtitle:
-          count > 0
-            ? `${count} diapositive${count > 1 ? 's' : ''} dans le slider`
-            : 'Diapositives par défaut actives',
+        subtitle: parts.join(' • '),
         media,
       };
     },

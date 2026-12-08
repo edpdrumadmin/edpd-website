@@ -3,7 +3,7 @@
 import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { BookOpen, Clock, MapPin, Menu, Music2, X } from 'lucide-react';
+import { Clock, MapPin, Menu, Music2, X } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { Link, usePathname } from '@/i18n/navigation';
 import type { AppLocale } from '@/i18n/routing';
@@ -92,17 +92,14 @@ function DesktopNavItems({ activePath }: { activePath?: string }) {
   const t = useTranslations('nav');
   const isHomeActive = activePath === '/';
   const isServicesActive = Boolean(activePath?.startsWith('/nos-services'));
-  const isWorshipActive = Boolean(activePath?.startsWith('/plan-adoration'));
-  const isBibleStudiesActive = Boolean(
-    activePath?.startsWith('/etudes-bibliques'),
-  );
   const isVisitActive = Boolean(activePath?.startsWith('/nous-visiter'));
+  const isWorshipActive = Boolean(activePath?.startsWith('/plan-adoration'));
 
   return (
-    <div className="hidden items-center gap-1 lg:flex">
+    <div className="hidden items-center gap-1 md:flex">
       <Link
         href="/"
-        className={`rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
+        className={`rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
           isHomeActive
             ? 'bg-[#312E81] text-white shadow-xs'
             : 'text-slate-600 hover:bg-indigo-50/70 hover:text-[#312E81]'
@@ -112,7 +109,7 @@ function DesktopNavItems({ activePath }: { activePath?: string }) {
       </Link>
       <Link
         href="/nos-services"
-        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
+        className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
           isServicesActive
             ? 'bg-[#312E81] text-white shadow-xs'
             : 'text-slate-600 hover:bg-indigo-50/70 hover:text-[#312E81]'
@@ -122,30 +119,8 @@ function DesktopNavItems({ activePath }: { activePath?: string }) {
         <span>{t('services')}</span>
       </Link>
       <Link
-        href="/plan-adoration"
-        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
-          isWorshipActive
-            ? 'bg-[#312E81] text-white shadow-xs'
-            : 'text-slate-600 hover:bg-indigo-50/70 hover:text-[#312E81]'
-        }`}
-      >
-        <Music2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span>{t('worshipPlan')}</span>
-      </Link>
-      <Link
-        href="/etudes-bibliques"
-        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
-          isBibleStudiesActive
-            ? 'bg-[#312E81] text-white shadow-xs'
-            : 'text-slate-600 hover:bg-indigo-50/70 hover:text-[#312E81]'
-        }`}
-      >
-        <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span>{t('bibleStudies')}</span>
-      </Link>
-      <Link
         href="/nous-visiter"
-        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
+        className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
           isVisitActive
             ? 'bg-[#312E81] text-white shadow-xs'
             : 'text-slate-600 hover:bg-indigo-50/70 hover:text-[#312E81]'
@@ -153,6 +128,17 @@ function DesktopNavItems({ activePath }: { activePath?: string }) {
       >
         <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>{t('visit')}</span>
+      </Link>
+      <Link
+        href="/plan-adoration"
+        className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
+          isWorshipActive
+            ? 'bg-[#312E81] text-white shadow-xs'
+            : 'text-slate-600 hover:bg-indigo-50/70 hover:text-[#312E81]'
+        }`}
+      >
+        <Music2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span>{t('worshipPlan')}</span>
       </Link>
     </div>
   );
@@ -180,22 +166,16 @@ function MobileMenuLinks({
       icon: Clock,
     },
     {
-      href: '/plan-adoration',
-      label: t('worshipPlan'),
-      active: Boolean(activePath?.startsWith('/plan-adoration')),
-      icon: Music2,
-    },
-    {
-      href: '/etudes-bibliques',
-      label: t('bibleStudies'),
-      active: Boolean(activePath?.startsWith('/etudes-bibliques')),
-      icon: BookOpen,
-    },
-    {
       href: '/nous-visiter',
       label: t('visit'),
       active: Boolean(activePath?.startsWith('/nous-visiter')),
       icon: MapPin,
+    },
+    {
+      href: '/plan-adoration',
+      label: t('worshipPlan'),
+      active: Boolean(activePath?.startsWith('/plan-adoration')),
+      icon: Music2,
     },
   ] as const;
 
@@ -268,7 +248,7 @@ export function SiteHeader() {
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-expanded={mobileMenuOpen}
             aria-label={mobileMenuOpen ? t('menuClose') : t('menuOpen')}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50/50 hover:text-[#312E81] lg:hidden"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50/50 hover:text-[#312E81] md:hidden"
           >
             {mobileMenuOpen ? (
               <X className="h-4 w-4" aria-hidden="true" />
@@ -280,7 +260,7 @@ export function SiteHeader() {
       </div>
 
       {mobileMenuOpen && (
-        <div className="border-t border-slate-200/70 bg-white shadow-sm lg:hidden">
+        <div className="border-t border-slate-200/70 bg-white shadow-sm md:hidden">
           <Suspense
             fallback={
               <MobileMenuLinks onNavigate={() => setMobileMenuOpen(false)} />

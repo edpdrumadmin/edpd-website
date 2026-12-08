@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
   ArrowRight,
-  Baby,
   Car,
   Check,
   Clock,
@@ -83,47 +82,52 @@ export function MapAndDirections({
   }
 
   return (
-    <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
-      <div className="flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs sm:p-7 lg:col-span-5">
-        <div className="space-y-5">
-          <div className="flex items-start gap-3.5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-indigo-50 text-[#312E81] ring-1 ring-indigo-100">
-              <MapPin className="h-5 w-5" aria-hidden="true" />
-            </span>
+    <div className="grid grid-cols-1 items-stretch gap-10 lg:grid-cols-12 lg:gap-12">
+      {/* Left: Open Editorial Practical Info (zero nested boxes) */}
+      <div className="flex flex-col justify-between lg:col-span-5">
+        <div className="divide-y divide-slate-200/80 border-t border-slate-200/80">
+          {/* Address */}
+          <div className="flex items-start gap-4 py-6">
+            <MapPin
+              className="mt-0.5 h-5 w-5 shrink-0 text-[#312E81]"
+              aria-hidden="true"
+            />
             <div className="min-w-0">
-              <p className="text-[11px] font-bold tracking-[0.16em] text-slate-500 uppercase">
+              <p className="text-[11px] font-bold tracking-[0.18em] text-slate-500 uppercase">
                 {t('addressLabel')}
               </p>
               {venueName && (
-                <p className="mt-1 break-words text-base font-bold text-slate-900">
+                <p className="mt-1.5 text-base font-extrabold tracking-tight break-words text-slate-950">
                   {venueName}
                 </p>
               )}
-              <p className="mt-0.5 break-words text-sm leading-relaxed text-slate-700">
+              <p className="mt-1 text-sm leading-relaxed break-words text-slate-600 sm:text-base">
                 {address}
               </p>
             </div>
           </div>
 
+          {/* Service Times */}
           {serviceTimes.length > 0 && (
-            <div className="flex items-start gap-3.5 border-t border-slate-100 pt-5">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-[#D97706] ring-1 ring-amber-200/70">
-                <Clock className="h-5 w-5" aria-hidden="true" />
-              </span>
+            <div className="flex items-start gap-4 py-6">
+              <Clock
+                className="mt-0.5 h-5 w-5 shrink-0 text-[#D97706]"
+                aria-hidden="true"
+              />
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-bold tracking-[0.16em] text-slate-500 uppercase">
+                <p className="text-[11px] font-bold tracking-[0.18em] text-slate-500 uppercase">
                   {t('scheduleLabel')}
                 </p>
-                <ul className="mt-2 space-y-2">
+                <ul className="mt-2.5 space-y-2">
                   {serviceTimes.map((slot, index) => (
                     <li
                       key={slot._key || `${slot.day}-${slot.time}-${index}`}
-                      className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm"
+                      className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 text-sm sm:text-[15px]"
                     >
-                      <span className="font-semibold text-slate-900">
+                      <span className="font-bold text-slate-900">
                         {slot.label}
                       </span>
-                      <span className="text-slate-600">
+                      <span className="font-medium text-slate-600">
                         {[slot.day, slot.time].filter(Boolean).join(' • ')}
                       </span>
                     </li>
@@ -133,60 +137,43 @@ export function MapAndDirections({
             </div>
           )}
 
-          {/* Practical highlights: Parking & Children's Service 2-13 */}
-          <div className="grid grid-cols-1 gap-2.5 border-t border-slate-100 pt-5">
-            <div className="flex items-start gap-3 rounded-2xl border border-amber-200/80 bg-amber-50/70 p-3.5">
-              <Baby
-                className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309]"
-                aria-hidden="true"
-              />
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-slate-900">
-                  {t('kidsCardTitle')}
-                </p>
-                <p className="mt-0.5 text-xs leading-relaxed text-slate-700">
-                  {t('kidsCardNote')}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/90 p-3.5">
-              <Car
-                className="mt-0.5 h-4 w-4 shrink-0 text-[#312E81]"
-                aria-hidden="true"
-              />
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-slate-900">
-                  {t('parkingCardTitle')}
-                </p>
-                <p className="mt-0.5 text-xs leading-relaxed text-slate-600">
-                  {t('parkingCardNote')}
-                </p>
-              </div>
+          {/* Free Parking */}
+          <div className="flex items-start gap-4 py-6">
+            <Car
+              className="mt-0.5 h-5 w-5 shrink-0 text-[#312E81]"
+              aria-hidden="true"
+            />
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold tracking-[0.18em] text-slate-500 uppercase">
+                {t('parkingInfoLabel')}
+              </p>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-600 sm:text-[15px]">
+                {t('parkingInfoDescription')}
+              </p>
             </div>
           </div>
 
+          {/* Access & Entrance Note */}
           {accessNote && (
-            <div className="rounded-2xl border border-indigo-100/80 bg-indigo-50/40 p-4">
-              <div className="flex items-start gap-2.5">
-                <Info
-                  className="mt-0.5 h-4 w-4 shrink-0 text-[#312E81]"
-                  aria-hidden="true"
-                />
-                <div className="min-w-0">
-                  <p className="text-[11px] font-bold tracking-[0.14em] text-[#312E81] uppercase">
-                    {t('accessNoteLabel')}
-                  </p>
-                  <p className="mt-1 whitespace-pre-line break-words text-sm leading-relaxed text-slate-600">
-                    {accessNote}
-                  </p>
-                </div>
+            <div className="flex items-start gap-4 py-6">
+              <Info
+                className="mt-0.5 h-5 w-5 shrink-0 text-[#312E81]"
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold tracking-[0.18em] text-slate-500 uppercase">
+                  {t('accessNoteLabel')}
+                </p>
+                <p className="mt-1.5 text-sm leading-relaxed break-words whitespace-pre-line text-slate-600 sm:text-[15px]">
+                  {accessNote}
+                </p>
               </div>
             </div>
           )}
         </div>
 
-        <div className="mt-6 flex flex-col gap-3 border-t border-slate-100 pt-5 sm:flex-row">
+        {/* Clean Pill Actions */}
+        <div className="mt-4 flex flex-col gap-3 border-t border-slate-200/80 pt-6 sm:flex-row">
           <a
             href={mapsUrl}
             target="_blank"
@@ -211,17 +198,24 @@ export function MapAndDirections({
             }
           >
             {copied ? (
-              <Check className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+              <Check
+                className="h-4 w-4 shrink-0 text-emerald-600"
+                aria-hidden="true"
+              />
             ) : (
-              <Share2 className="h-4 w-4 shrink-0 text-[#312E81]" aria-hidden="true" />
+              <Share2
+                className="h-4 w-4 shrink-0 text-[#312E81]"
+                aria-hidden="true"
+              />
             )}
             <span>{copied ? t('addressCopied') : t('shareAddress')}</span>
           </button>
         </div>
       </div>
 
+      {/* Right: Interactive Google Map */}
       <div className="lg:col-span-7">
-        <div className="h-[320px] w-full overflow-hidden rounded-3xl border border-slate-200/80 bg-slate-100 shadow-xs sm:h-[380px] lg:h-full lg:min-h-[420px]">
+        <div className="h-[340px] w-full overflow-hidden rounded-3xl border border-slate-200/80 bg-slate-100 shadow-sm sm:h-[400px] lg:h-full lg:min-h-[440px]">
           <iframe
             src={embedUrl}
             title={t('mapIframeTitle', { address })}
