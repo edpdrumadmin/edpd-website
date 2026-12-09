@@ -105,6 +105,13 @@ export function HeroSlider({ slides }: HeroSliderProps) {
     return null;
   }
 
+  const ctaHref =
+    activeSlide.ctaHref?.trim() || '/nous-visiter#acces-itineraire';
+  const ctaLabel = activeSlide.ctaLabel?.trim() || t('primaryCta');
+  const isExternalCta = /^https?:\/\//i.test(ctaHref);
+  const ctaClassName =
+    'group inline-flex items-center justify-center gap-2.5 rounded-full bg-white px-7 py-4 text-sm font-bold text-[#312E81] shadow-xl shadow-slate-950/30 transition-all duration-200 hover:-translate-y-0.5 hover:bg-indigo-50 active:scale-[0.98] sm:px-8 sm:text-base';
+
   return (
     <section
       aria-roledescription="carousel"
@@ -209,18 +216,30 @@ export function HeroSlider({ slides }: HeroSliderProps) {
             </p>
           )}
 
-          {/* Single prominent primary pill CTA */}
+          {/* Single prominent primary pill CTA (custom slide CTA or default Visit Us fallback) */}
           <div className="mt-10">
-            <Link
-              href="/nous-visiter#acces-itineraire"
-              className="group inline-flex items-center justify-center gap-2.5 rounded-full bg-white px-7 py-4 text-sm font-bold text-[#312E81] shadow-xl shadow-slate-950/30 transition-all duration-200 hover:-translate-y-0.5 hover:bg-indigo-50 active:scale-[0.98] sm:px-8 sm:text-base"
-            >
-              <span>{t('primaryCta')}</span>
-              <ArrowRight
-                className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1"
-                aria-hidden="true"
-              />
-            </Link>
+            {isExternalCta ? (
+              <a
+                href={ctaHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={ctaClassName}
+              >
+                <span>{ctaLabel}</span>
+                <ArrowRight
+                  className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1"
+                  aria-hidden="true"
+                />
+              </a>
+            ) : (
+              <Link href={ctaHref} className={ctaClassName}>
+                <span>{ctaLabel}</span>
+                <ArrowRight
+                  className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1"
+                  aria-hidden="true"
+                />
+              </Link>
+            )}
           </div>
         </div>
       </div>

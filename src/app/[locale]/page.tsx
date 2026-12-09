@@ -60,6 +60,8 @@ export default async function HomePage({
         badge: slide.badge?.trim() || t('badge'),
         title: slide.title?.trim() || t('title'),
         subtitle: slide.subtitle?.trim() || null,
+        ctaLabel: slide.ctaLabel?.trim() || null,
+        ctaHref: slide.ctaHref?.trim() || null,
         imageUrl: media?.url ?? null,
         isGif: media?.isGif ?? false,
         objectPosition: media?.objectPosition ?? 'center',
