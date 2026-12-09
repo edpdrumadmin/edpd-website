@@ -374,6 +374,7 @@
   },
   "donation": {
     "eyebrow": "EDPD • Drummondville",
+    "compactTitle": "Faire un don",
     "defaultTitle": "Soutenir l'œuvre de Dieu",
     "defaultSubtitle": "Votre générosité permet à l'Église de Dieu de la Prophétie de Drummondville d'annoncer l'Évangile, d'accompagner les familles et de bâtir un avenir durable pour notre communauté.",
     "defaultBibleVerse": "« Que chacun donne comme il l'a résolu en son cœur, sans tristesse ni contrainte ; car Dieu aime celui qui donne avec joie. » — 2 Corinthiens 9:7",
@@ -393,6 +394,7 @@
     "interacTitle": "Don par Virement Interac",
     "interacEmailLabel": "Destinataire Interac",
     "defaultInteracInstructions": "Précisez le type de don (Dîme, Offrande ou Projet Local) dans le message du virement ainsi que votre nom complet et votre courriel pour le reçu officiel.",
+    "showStepsToggle": "Voir les étapes du virement",
     "interacStepsTitle": "Comment procéder en 3 étapes simples",
     "interacStep1": "Ouvrez l'application mobile ou le site web de votre institution bancaire et choisissez « Virement Interac ».",
     "interacStep2": "Ajoutez le destinataire avec l'adresse courriel {email}.",
@@ -406,6 +408,7 @@
     "cardCta": "Donner par carte de crédit",
     "cardProviderNote": "Portail sécurisé propulsé par {provider}",
     "taxReceiptTitle": "Reçus officiels pour fins d'impôt",
+    "taxReceiptCompactNote": "Reçu officiel pour impôts émis en fin d'année. Précisez votre nom complet et la destination (Dîme, Offrande ou Projet Local) dans le message du virement.",
     "defaultTaxReceiptNote": "L'Église de Dieu de la Prophétie de Drummondville est un organisme de bienfaisance enregistré. Un reçu officiel pour fins d'impôt est émis en début d'année pour l'ensemble de vos dons admissibles de l'année précédente. Pensez à inscrire votre nom complet lors de votre premier virement."
   }
 }

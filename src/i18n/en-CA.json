@@ -374,6 +374,7 @@
   },
   "donation": {
     "eyebrow": "EDPD • Drummondville",
+    "compactTitle": "Give",
     "defaultTitle": "Supporting God's Work",
     "defaultSubtitle": "Your generosity empowers the Church of God of Prophecy of Drummondville to share the Gospel, care for families, and build a lasting home for our community.",
     "defaultBibleVerse": "“Each of you should give what you have decided in your heart to give, not reluctantly or under compulsion, for God loves a cheerful giver.” — 2 Corinthians 9:7",
@@ -393,6 +394,7 @@
     "interacTitle": "Give by Interac e-Transfer",
     "interacEmailLabel": "Interac Recipient",
     "defaultInteracInstructions": "Please specify the gift designation (Tithe, Offering, or Projet Local) in the transfer message along with your full name and email for your official tax receipt.",
+    "showStepsToggle": "See transfer steps",
     "interacStepsTitle": "How to give in 3 simple steps",
     "interacStep1": "Open your banking app or online banking portal and select “Interac e-Transfer”.",
     "interacStep2": "Add the recipient using the email address {email}.",
@@ -406,6 +408,7 @@
     "cardCta": "Give by Credit Card",
     "cardProviderNote": "Secure portal powered by {provider}",
     "taxReceiptTitle": "Official Charitable Tax Receipts",
+    "taxReceiptCompactNote": "Official tax receipt issued at year-end. Please include your full name and designation (Tithe, Offering, or Projet Local) in the transfer message.",
     "defaultTaxReceiptNote": "The Church of God of Prophecy of Drummondville is a registered charitable organization. Official charitable tax receipts are issued early each year for all eligible donations made during the previous year. Please include your full name with your first transfer."
   }
 }
