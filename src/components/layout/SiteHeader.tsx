@@ -455,6 +455,14 @@ export function SiteHeader({
             <DynamicDesktopNavItems isMemberVerified={isMemberVerified} />
           </Suspense>
 
+          <Link
+            href="/don"
+            onClick={() => setMobileMenuOpen(false)}
+            className="inline-flex shrink-0 items-center justify-center rounded-full bg-indigo-950 px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-white shadow-sm transition-colors hover:bg-indigo-900 sm:px-4 sm:py-2 sm:text-sm"
+          >
+            {t('give')}
+          </Link>
+
           <Suspense fallback={<StaticLocalePillSwitcher />}>
             <LocalePillSwitcher preserveRoute />
           </Suspense>

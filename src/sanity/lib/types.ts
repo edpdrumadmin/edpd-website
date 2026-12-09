@@ -316,3 +316,26 @@ export interface SundayProgramSummary {
   preacher?: string | null;
   includeCommunion?: boolean | null;
 }
+
+export type CardDonationProvider = 'zeffy' | 'stripe' | 'tithely' | 'custom';
+
+export interface DonationPageData {
+  _id?: string;
+  title?: string | null;
+  subtitle?: string | null;
+  bibleVerse?: string | null;
+  interacEnabled?: boolean | null;
+  interacEmail?: string | null;
+  interacInstructions?: string | null;
+  buildingProjectEnabled?: boolean | null;
+  buildingProjectTitle?: string | null;
+  buildingProjectDescription?: string | null;
+  buildingInteracMemo?: string | null;
+  buildingGoalAmount?: number | null;
+  buildingRaisedAmount?: number | null;
+  showBuildingProgress?: boolean | null;
+  cardDonationEnabled?: boolean | null;
+  cardDonationProvider?: CardDonationProvider | string | null;
+  cardDonationUrl?: string | null;
+  taxReceiptNote?: string | null;
+}

@@ -178,6 +178,18 @@ export function SiteFooter({ siteSettings, prayerService }: SiteFooterProps) {
               {nav('visit')}
             </Link>
             <Link
+              href="/don"
+              className="text-amber-300 transition hover:text-amber-200"
+            >
+              {nav('give')}
+            </Link>
+            <Link
+              href="/don#projet-local"
+              className="text-slate-300 transition hover:text-white"
+            >
+              {t('buildingProjectLink')}
+            </Link>
+            <Link
               href="/plan-adoration"
               className="text-slate-300 transition hover:text-white"
             >

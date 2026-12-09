@@ -1,4 +1,4 @@
-import { CalendarCheck } from 'lucide-react';
+import { CalendarCheck, HeartHandshake } from 'lucide-react';
 import type { StructureResolver } from 'sanity/structure';
 
 const MANAGED_DOCUMENT_TYPES = [
@@ -11,6 +11,7 @@ const MANAGED_DOCUMENT_TYPES = [
   'homePage',
   'visitPage',
   'servicesPage',
+  'donationPage',
   'siteSettings',
 ];
 
@@ -83,6 +84,16 @@ export const structure: StructureResolver = (S) =>
                     .schemaType('visitPage')
                     .documentId('visitPage')
                     .title('Page Nous visiter'),
+                ),
+              S.listItem()
+                .title('Page Dons')
+                .id('donationPage')
+                .icon(HeartHandshake)
+                .child(
+                  S.document()
+                    .schemaType('donationPage')
+                    .documentId('donationPage')
+                    .title('Page Dons'),
                 ),
             ]),
         ),
