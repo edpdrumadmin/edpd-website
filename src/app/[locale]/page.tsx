@@ -1,8 +1,10 @@
 import Image from 'next/image';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { ArrowRight, MapPin } from 'lucide-react';
+import { ArrowRight, Baby, Car, MapPin, Phone } from 'lucide-react';
 import { HeroSlider, type HeroSlideItem } from '@/components/home/HeroSlider';
+import { GoToLogo } from '@/components/services/GoToLogo';
+import { CopyValueButton } from '@/components/ui/CopyValueButton';
 import { Link } from '@/i18n/navigation';
 import { routing, type AppLocale } from '@/i18n/routing';
 import { resolveHeroMedia } from '@/sanity/lib/heroImageHelper';
@@ -18,6 +20,12 @@ interface HomeServiceSummary {
   schedule: string;
   subSchedule?: string | null;
   description?: string | null;
+  isSunday?: boolean;
+  isOnline?: boolean;
+  onlinePlatform?: string | null;
+  meetingId?: string | null;
+  accessCode?: string | null;
+  dialInPhone?: string | null;
 }
 
 export default async function HomePage({
@@ -116,6 +124,22 @@ export default async function HomePage({
           schedule: item.schedule,
           subSchedule: item.subSchedule || null,
           description: item.description || null,
+          isSunday:
+            Boolean(item.highlight) ||
+            /dimanche|sunday/i.test(`${item.title} ${item.schedule}`),
+          isOnline:
+            item.format === 'online' ||
+            item.format === 'hybrid' ||
+            Boolean(
+              item.meetingId?.trim() ||
+                item.accessCode?.trim() ||
+                item.dialInPhone?.trim() ||
+                item.meetingUrl?.trim(),
+            ),
+          onlinePlatform: item.onlinePlatform || null,
+          meetingId: item.meetingId?.trim() || null,
+          accessCode: item.accessCode?.trim() || null,
+          dialInPhone: item.dialInPhone?.trim() || null,
         }))
       : [
           {
@@ -125,6 +149,7 @@ export default async function HomePage({
             schedule: tServices('defaults.sundaySchedule'),
             subSchedule: tServices('defaults.sundaySubSchedule'),
             description: tServices('defaults.sundayDescription'),
+            isSunday: true,
           },
           {
             id: 'default-monday',
@@ -133,6 +158,8 @@ export default async function HomePage({
             schedule: tServices('defaults.prayerSchedule'),
             subSchedule: null,
             description: tServices('defaults.prayerDescription'),
+            isOnline: true,
+            onlinePlatform: 'gotomeeting',
           },
           {
             id: 'default-saturday',
@@ -144,11 +171,13 @@ export default async function HomePage({
           },
         ];
 
-  /* 4. Final CTA Address */
+  /* 4. Final CTA Address & Sunday Parking Note */
   const churchAddress =
     visitData?.address?.trim() ||
     siteSettings?.address?.trim() ||
     'Drummondville, QC, Canada';
+  const sundayParkingNote =
+    siteSettings?.parkingNote?.trim() || t('parkingPill');
 
   return (
     <div className="min-h-full bg-white">
@@ -284,6 +313,85 @@ export default async function HomePage({
                     </p>
                   )}
 
+                  {service.isSunday && (
+                    <div className="mt-2 space-y-1.5">
+                      <p className="flex items-start gap-1.5 text-xs font-medium text-slate-700">
+                        <Baby
+                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D97706]"
+                          aria-hidden="true"
+                        />
+                        <span>{t('servicesSection.kidsServiceNote')}</span>
+                      </p>
+                      <p className="flex items-start gap-1.5 text-xs font-medium text-slate-700">
+                        <Car
+                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#312E81]"
+                          aria-hidden="true"
+                        />
+                        <span>{sundayParkingNote}</span>
+                      </p>
+                    </div>
+                  )}
+
+                  {service.isOnline && (
+                    <div className="mt-3 space-y-1.5 text-xs text-slate-600">
+                      {(!service.onlinePlatform ||
+                        service.onlinePlatform === 'gotomeeting') && (
+                        <div>
+                          <GoToLogo variant="light" size="sm" />
+                        </div>
+                      )}
+                      {(service.meetingId || service.accessCode) && (
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                          {service.meetingId && (
+                            <span className="inline-flex items-center gap-1">
+                              <span className="text-slate-500">ID :</span>
+                              <span className="font-mono font-bold text-slate-900">
+                                {service.meetingId}
+                              </span>
+                              <CopyValueButton
+                                value={service.meetingId}
+                                variant="light"
+                              />
+                            </span>
+                          )}
+                          {service.accessCode && (
+                            <span className="inline-flex items-center gap-1">
+                              <span className="text-slate-500">Code :</span>
+                              <span className="font-mono font-bold text-slate-900">
+                                {service.accessCode}
+                              </span>
+                              <CopyValueButton
+                                value={service.accessCode}
+                                variant="light"
+                              />
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      {service.dialInPhone && (
+                        <div className="flex flex-wrap items-center gap-1">
+                          <Phone
+                            className="h-3.5 w-3.5 shrink-0 text-[#312E81]"
+                            aria-hidden="true"
+                          />
+                          <span className="text-slate-500">
+                            {tServices('dialInShortLabel')}
+                          </span>
+                          <a
+                            href={`tel:${service.dialInPhone.replace(/[^\d+]/g, '')}`}
+                            className="font-mono font-bold text-slate-900 underline-offset-2 transition hover:text-[#312E81] hover:underline"
+                          >
+                            {service.dialInPhone}
+                          </a>
+                          <CopyValueButton
+                            value={service.dialInPhone}
+                            variant="light"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {service.description && (
                     <p className="mt-3.5 text-sm leading-relaxed text-slate-600">
                       {service.description}
@@ -330,7 +438,7 @@ export default async function HomePage({
 
           <div className="mt-9">
             <Link
-              href="/nous-visiter"
+              href="/nous-visiter#acces-itineraire"
               className="group inline-flex items-center justify-center gap-2.5 rounded-full bg-white px-8 py-4 text-sm font-bold text-[#312E81] shadow-xl shadow-slate-950/30 transition-all duration-200 hover:-translate-y-0.5 hover:bg-indigo-50 active:scale-[0.98] sm:text-base"
             >
               <span>{t('finalCta.button')}</span>

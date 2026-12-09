@@ -251,9 +251,11 @@ export const servicesPageType = defineType({
             }),
             defineField({
               name: 'dialInPhone',
-              title: 'Numéro de téléphone pour appel audio (optionnel)',
+              title:
+                'Numéro de téléphone GoTo Meeting (optionnel — ex. +1 (647) 497-9391)',
               type: 'string',
-              description: 'Ex. « +1 647-497-9373 »',
+              description:
+                'Numéro d’appel audio affiché sur l’accueil, Nos Services et le pied de page.',
               hidden: isNotOnlineFormat,
             }),
             defineField({

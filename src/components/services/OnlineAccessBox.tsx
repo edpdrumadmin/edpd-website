@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Check, Copy, ExternalLink, Phone, Video } from 'lucide-react';
 import { GoToLogo } from '@/components/services/GoToLogo';
+import { CopyValueButton } from '@/components/ui/CopyValueButton';
 import type { OnlinePlatform } from '@/sanity/lib/types';
 
 interface OnlineAccessBoxProps {
@@ -141,10 +142,6 @@ export function OnlineAccessBox({
 
   /* Condensed horizontal mode for modern list rows */
   if (compact) {
-    const chipClass = isDark
-      ? 'inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs text-white transition hover:bg-white/20'
-      : 'inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs text-slate-800 transition hover:border-indigo-200 hover:bg-indigo-50/40';
-
     const appPillClass = isDark
       ? 'inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/20'
       : 'inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-900 hover:text-white';
@@ -155,122 +152,103 @@ export function OnlineAccessBox({
           <GoToLogo variant={isDark ? 'dark' : 'light'} size="sm" />
         )}
 
-        {/* Inline copyable credentials chips */}
+        {/* Inline copyable credentials */}
         {hasCredentials && (
-          <div className="flex flex-wrap items-center gap-1.5 lg:justify-end">
-            {cleanId && (
-              <button
-                type="button"
-                onClick={() => handleCopy('id', cleanId)}
-                title={`${t('meetingIdLabel')} — ${t('copyValue')}`}
-                className={chipClass}
-              >
-                <span
-                  className={
-                    isDark
-                      ? 'text-[10px] font-bold tracking-wider text-indigo-200 uppercase'
-                      : 'text-[10px] font-bold tracking-wider text-slate-500 uppercase'
-                  }
-                >
-                  ID
-                </span>
-                <span className="font-mono font-bold">{cleanId}</span>
-                {copiedField === 'id' ? (
-                  <Check
-                    className="h-3.5 w-3.5 text-emerald-600"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <Copy
-                    className={
-                      isDark
-                        ? 'h-3 w-3 text-indigo-200'
-                        : 'h-3 w-3 text-slate-400'
-                    }
-                    aria-hidden="true"
-                  />
+          <div className="flex flex-col items-start gap-1.5 text-xs lg:items-end">
+            {(cleanId || cleanCode) && (
+              <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 lg:justify-end">
+                {cleanId && (
+                  <span
+                    className={`inline-flex items-center gap-1 ${
+                      isDark ? 'text-indigo-100' : 'text-slate-700'
+                    }`}
+                  >
+                    <span
+                      className={isDark ? 'text-indigo-200' : 'text-slate-500'}
+                    >
+                      ID :
+                    </span>
+                    <span
+                      className={`font-mono font-bold ${
+                        isDark ? 'text-white' : 'text-slate-900'
+                      }`}
+                    >
+                      {cleanId}
+                    </span>
+                    <CopyValueButton
+                      value={cleanId}
+                      variant={isDark ? 'dark' : 'light'}
+                    />
+                  </span>
                 )}
-              </button>
-            )}
 
-            {cleanCode && (
-              <button
-                type="button"
-                onClick={() => handleCopy('code', cleanCode)}
-                title={`${t('accessCodeLabel')} — ${t('copyValue')}`}
-                className={chipClass}
-              >
-                <span
-                  className={
-                    isDark
-                      ? 'text-[10px] font-bold tracking-wider text-indigo-200 uppercase'
-                      : 'text-[10px] font-bold tracking-wider text-slate-500 uppercase'
-                  }
-                >
-                  Code
-                </span>
-                <span className="font-mono font-bold">{cleanCode}</span>
-                {copiedField === 'code' ? (
-                  <Check
-                    className="h-3.5 w-3.5 text-emerald-600"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <Copy
-                    className={
-                      isDark
-                        ? 'h-3 w-3 text-indigo-200'
-                        : 'h-3 w-3 text-slate-400'
-                    }
-                    aria-hidden="true"
-                  />
+                {cleanCode && (
+                  <span
+                    className={`inline-flex items-center gap-1 ${
+                      isDark ? 'text-indigo-100' : 'text-slate-700'
+                    }`}
+                  >
+                    <span
+                      className={isDark ? 'text-indigo-200' : 'text-slate-500'}
+                    >
+                      Code :
+                    </span>
+                    <span
+                      className={`font-mono font-bold ${
+                        isDark ? 'text-white' : 'text-slate-900'
+                      }`}
+                    >
+                      {cleanCode}
+                    </span>
+                    <CopyValueButton
+                      value={cleanCode}
+                      variant={isDark ? 'dark' : 'light'}
+                    />
+                  </span>
                 )}
-              </button>
+              </div>
             )}
 
             {cleanPhone && (
-              <div className={chipClass}>
+              <span
+                className={`inline-flex items-center gap-1 ${
+                  isDark ? 'text-indigo-100' : 'text-slate-700'
+                }`}
+              >
                 <Phone
                   className={
                     isDark
-                      ? 'h-3 w-3 text-amber-300'
-                      : 'h-3 w-3 text-[#312E81]'
+                      ? 'h-3.5 w-3.5 shrink-0 text-amber-300'
+                      : 'h-3.5 w-3.5 shrink-0 text-[#312E81]'
                   }
                   aria-hidden="true"
                 />
+                <span className={isDark ? 'text-indigo-200' : 'text-slate-500'}>
+                  {t('dialInShortLabel')}
+                </span>
                 {telHref ? (
                   <a
                     href={telHref}
-                    className="font-mono font-bold underline-offset-2 hover:underline"
+                    className={`font-mono font-bold underline-offset-2 hover:underline ${
+                      isDark ? 'text-white' : 'text-slate-900'
+                    }`}
                   >
                     {cleanPhone}
                   </a>
                 ) : (
-                  <span className="font-mono font-bold">{cleanPhone}</span>
+                  <span
+                    className={`font-mono font-bold ${
+                      isDark ? 'text-white' : 'text-slate-900'
+                    }`}
+                  >
+                    {cleanPhone}
+                  </span>
                 )}
-                <button
-                  type="button"
-                  onClick={() => handleCopy('phone', cleanPhone)}
-                  aria-label={`${t('copyValue')} ${cleanPhone}`}
-                  className="ml-0.5 inline-flex items-center"
-                >
-                  {copiedField === 'phone' ? (
-                    <Check
-                      className="h-3.5 w-3.5 text-emerald-600"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <Copy
-                      className={
-                        isDark
-                          ? 'h-3 w-3 text-indigo-200'
-                          : 'h-3 w-3 text-slate-400'
-                      }
-                      aria-hidden="true"
-                    />
-                  )}
-                </button>
-              </div>
+                <CopyValueButton
+                  value={cleanPhone}
+                  variant={isDark ? 'dark' : 'light'}
+                />
+              </span>
             )}
           </div>
         )}

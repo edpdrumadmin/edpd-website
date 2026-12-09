@@ -39,7 +39,11 @@
     "affiliation": "Affiliated with the Church of God of Prophecy of Canada (COGOP Canada)",
     "location": "Drummondville, Quebec",
     "programLink": "Sunday Program",
-    "studioLink": "Ministry Admin (Studio)"
+    "studioLink": "Ministry Admin (Studio)",
+    "sundayServiceLabel": "Sunday Worship",
+    "parkingDefault": "Free on-site parking",
+    "joinMeeting": "Join",
+    "onlineDetailsLink": "View online access"
   },
   "home": {
     "badge": "EDPD • Drummondville",
@@ -69,7 +73,9 @@
       "eyebrow": "Weekly Gatherings",
       "title": "Our Services",
       "subtitle": "Meaningful gatherings to worship together, pray, and grow in faith throughout the week.",
-      "cta": "Explore all services"
+      "cta": "Explore all services",
+      "copyOnServices": "1-click copy",
+      "kidsServiceNote": "Children's church (ages 2 to 13) provided during the service"
     },
     "finalCta": {
       "eyebrow": "EDPD • Drummondville",
@@ -247,12 +253,14 @@
     "scheduleLabel": "Service Times",
     "parkingInfoLabel": "Free Parking",
     "parkingInfoDescription": "Ample free on-site parking available directly in front of the church.",
+    "kidsInfoLabel": "Children's Church (ages 2 to 13)",
+    "kidsInfoDescription": "Children's church (ages 2 to 13) provided during the service.",
     "accessNoteLabel": "Access & Entrance",
     "practicalHighlights": {
       "parkingTitle": "Free on-site parking",
       "parkingDescription": "Available right on site as soon as you arrive.",
-      "kidsTitle": "Children's Service (ages 2 to 13)",
-      "kidsDescription": "Cared for and engaged throughout the celebration.",
+      "kidsTitle": "Children's Church (ages 2 to 13)",
+      "kidsDescription": "Children's church (ages 2 to 13) provided during the service.",
       "welcomeTitle": "Warm welcome from 9:15 AM",
       "welcomeDescription": "Our greeting team welcomes you before the service begins at 9:30 AM."
     },
@@ -291,6 +299,7 @@
     "meetingIdLabel": "Meeting ID",
     "accessCodeLabel": "Access Code",
     "dialInLabel": "Audio dial-in (phone)",
+    "dialInShortLabel": "Phone:",
     "copyValue": "Copy",
     "copiedValue": "Copied!",
     "noAppYet": "Don't have the app?",

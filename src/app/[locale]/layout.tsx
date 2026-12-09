@@ -13,6 +13,7 @@ import {
   MEMBER_ACCESS_COOKIE_NAME,
   MEMBER_ACCESS_COOKIE_VALUE,
 } from '@/lib/memberAuth';
+import { getServicesPage } from '@/sanity/lib/servicesPageQueries';
 import { getSiteSettings } from '@/sanity/lib/siteSettingsQueries';
 import '../globals.css';
 
@@ -96,16 +97,28 @@ export default async function LocaleLayout({
   }
 
   setRequestLocale(locale);
-  const [messages, siteSettings] = await Promise.all([
+  const [messages, siteSettings, servicesPage] = await Promise.all([
     getMessages({ locale }),
     getSiteSettings(locale),
+    getServicesPage(locale),
   ]);
   const htmlLang = locale === 'en' ? 'en-CA' : 'fr-CA';
+
+  const onlineServices = (servicesPage?.services ?? []).filter(
+    (item) => item.format === 'online' || item.format === 'hybrid',
+  );
+  const prayerService =
+    onlineServices.find((item) =>
+      /pri[eè]re|prayer/i.test(item.title || ''),
+    ) ??
+    onlineServices[0] ??
+    null;
 
   return (
     <html
       lang={htmlLang}
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      data-scroll-behavior="smooth"
+      className={`${geistSans.variable} ${geistMono.variable} h-full scroll-smooth antialiased`}
     >
       <body className="flex min-h-full flex-col bg-[#F8FAFC] text-slate-900">
         <NextIntlClientProvider locale={locale} messages={messages}>
@@ -114,7 +127,10 @@ export default async function LocaleLayout({
             <MemberAwareSiteHeader />
           </Suspense>
           <main className="flex-1">{children}</main>
-          <SiteFooter siteSettings={siteSettings} />
+          <SiteFooter
+            siteSettings={siteSettings}
+            prayerService={prayerService}
+          />
         </NextIntlClientProvider>
       </body>
     </html>

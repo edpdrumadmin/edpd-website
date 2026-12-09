@@ -39,7 +39,11 @@
     "affiliation": "Affiliée à l'Église de Dieu de la Prophétie du Canada (COGOP Canada)",
     "location": "Drummondville, Québec",
     "programLink": "Programme du dimanche",
-    "studioLink": "Espace responsables (Studio)"
+    "studioLink": "Espace responsables (Studio)",
+    "sundayServiceLabel": "Culte du dimanche",
+    "parkingDefault": "Stationnement gratuit sur place",
+    "joinMeeting": "Rejoindre",
+    "onlineDetailsLink": "Voir les accès en ligne"
   },
   "home": {
     "badge": "EDPD • Drummondville",
@@ -69,7 +73,9 @@
       "eyebrow": "Rendez-vous de la semaine",
       "title": "Nos Services",
       "subtitle": "Des moments pensés pour adorer ensemble, prier et grandir dans la foi toute la semaine.",
-      "cta": "Voir tous nos services"
+      "cta": "Voir tous nos services",
+      "copyOnServices": "Copier en 1 clic",
+      "kidsServiceNote": "Culte des enfants (2 à 13 ans) pris en charge pendant le service"
     },
     "finalCta": {
       "eyebrow": "EDPD • Drummondville",
@@ -247,12 +253,14 @@
     "scheduleLabel": "Horaire des cultes",
     "parkingInfoLabel": "Stationnement gratuit",
     "parkingInfoDescription": "Grand stationnement gratuit disponible directement sur place devant l'église.",
+    "kidsInfoLabel": "Culte des enfants (2 à 13 ans)",
+    "kidsInfoDescription": "Culte des enfants (2 à 13 ans) pris en charge pendant le service.",
     "accessNoteLabel": "Accès & Précisions",
     "practicalHighlights": {
       "parkingTitle": "Stationnement gratuit sur place",
       "parkingDescription": "Dès votre arrivée, directement devant l'église.",
       "kidsTitle": "Culte des enfants (2 à 13 ans)",
-      "kidsDescription": "Pris en charge pendant toute la célébration.",
+      "kidsDescription": "Culte des enfants (2 à 13 ans) pris en charge pendant le service.",
       "welcomeTitle": "Accueil chaleureux dès 09h15",
       "welcomeDescription": "Notre équipe vous accueille avant le début du culte à 09h30."
     },
@@ -291,6 +299,7 @@
     "meetingIdLabel": "Numéro de réunion",
     "accessCodeLabel": "Code d'accès",
     "dialInLabel": "Appel audio (téléphone)",
+    "dialInShortLabel": "Tél. :",
     "copyValue": "Copier",
     "copiedValue": "Copié !",
     "noAppYet": "Pas encore l'application ?",

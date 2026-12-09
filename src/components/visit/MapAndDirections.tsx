@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
   ArrowRight,
+  Baby,
   Car,
   Check,
   Clock,
@@ -21,6 +22,8 @@ interface MapAndDirectionsProps {
   address: string;
   accessNote?: string | null;
   parkingNote?: string | null;
+  kidsInfoLabel?: string | null;
+  kidsInfoDescription?: string | null;
   phone?: string | null;
   email?: string | null;
   serviceTimes: VisitServiceTime[];
@@ -33,6 +36,8 @@ export function MapAndDirections({
   address,
   accessNote,
   parkingNote,
+  kidsInfoLabel,
+  kidsInfoDescription,
   phone,
   email,
   serviceTimes,
@@ -168,6 +173,28 @@ export function MapAndDirections({
               </p>
             </div>
           </div>
+
+          {/* Children's Church (Ages 2 to 13) */}
+          {(kidsInfoLabel || kidsInfoDescription) && (
+            <div className="flex items-start gap-4 py-6">
+              <Baby
+                className="mt-0.5 h-5 w-5 shrink-0 text-[#D97706]"
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                {kidsInfoLabel && (
+                  <p className="text-[11px] font-bold tracking-[0.18em] text-slate-500 uppercase">
+                    {kidsInfoLabel}
+                  </p>
+                )}
+                {kidsInfoDescription && (
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600 sm:text-[15px]">
+                    {kidsInfoDescription}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Direct Contact (from Site Settings when configured) */}
           {(cleanPhone || cleanEmail) && (

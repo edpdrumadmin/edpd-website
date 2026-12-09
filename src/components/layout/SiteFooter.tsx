@@ -1,13 +1,16 @@
 import NextLink from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { Car, Clock, Mail, MapPin, Phone } from 'lucide-react';
+import { ArrowUpRight, Car, Clock, Mail, MapPin, Phone } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
+import { GoToLogo } from '@/components/services/GoToLogo';
+import { CopyValueButton } from '@/components/ui/CopyValueButton';
 import { Link } from '@/i18n/navigation';
 import type { AppLocale } from '@/i18n/routing';
-import type { SiteSettingsData } from '@/sanity/lib/types';
+import type { ServiceItem, SiteSettingsData } from '@/sanity/lib/types';
 
 interface SiteFooterProps {
   siteSettings?: SiteSettingsData | null;
+  prayerService?: ServiceItem | null;
 }
 
 function FacebookIcon({ className }: { className?: string }) {
@@ -55,10 +58,11 @@ function InstagramIcon({ className }: { className?: string }) {
   );
 }
 
-export function SiteFooter({ siteSettings }: SiteFooterProps) {
+export function SiteFooter({ siteSettings, prayerService }: SiteFooterProps) {
   const locale = useLocale() as AppLocale;
   const t = useTranslations('footer');
   const nav = useTranslations('nav');
+  const tServices = useTranslations('services');
 
   const churchName = siteSettings?.churchName?.trim() || nav('churchFull');
   const tagline =
@@ -74,16 +78,32 @@ export function SiteFooter({ siteSettings }: SiteFooterProps) {
   const phone = siteSettings?.phone?.trim() || null;
   const telHref = phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : null;
   const email = siteSettings?.email?.trim() || null;
-  const sundaySchedule = siteSettings?.sundaySchedule?.trim() || null;
-  const parkingNote = siteSettings?.parkingNote?.trim() || null;
+  const sundaySchedule =
+    siteSettings?.sundaySchedule?.trim() ||
+    tServices('defaults.sundaySchedule');
+  const parkingNote =
+    siteSettings?.parkingNote?.trim() || t('parkingDefault');
+
+  const prayerTitle =
+    prayerService?.title?.trim() || tServices('defaults.prayerTitle');
+  const prayerSchedule =
+    prayerService?.schedule?.trim() || tServices('defaults.prayerSchedule');
+  const prayerMeetingId = prayerService?.meetingId?.trim() || null;
+  const prayerAccessCode = prayerService?.accessCode?.trim() || null;
+  const prayerDialInPhone = prayerService?.dialInPhone?.trim() || null;
+  const prayerDialInHref = prayerDialInPhone
+    ? `tel:${prayerDialInPhone.replace(/[^\d+]/g, '')}`
+    : null;
+  const prayerMeetingUrl = prayerService?.meetingUrl?.trim() || null;
+  const showGoToLogo =
+    !prayerService?.onlinePlatform ||
+    prayerService.onlinePlatform === 'gotomeeting';
 
   const facebookUrl = siteSettings?.socialLinks?.facebook?.trim() || null;
   const youtubeUrl = siteSettings?.socialLinks?.youtube?.trim() || null;
   const instagramUrl = siteSettings?.socialLinks?.instagram?.trim() || null;
 
-  const hasContactDetails = Boolean(
-    address || phone || email || sundaySchedule || parkingNote,
-  );
+  const hasContactDetails = Boolean(address || phone || email);
   const hasSocialLinks = Boolean(facebookUrl || youtubeUrl || instagramUrl);
 
   return (
@@ -204,26 +224,6 @@ export function SiteFooter({ siteSettings }: SiteFooterProps) {
                 </span>
               ))}
 
-            {sundaySchedule && (
-              <span className="inline-flex items-center gap-1.5">
-                <Clock
-                  className="h-3.5 w-3.5 shrink-0 text-amber-400"
-                  aria-hidden="true"
-                />
-                <span>{sundaySchedule}</span>
-              </span>
-            )}
-
-            {parkingNote && (
-              <span className="inline-flex items-center gap-1.5">
-                <Car
-                  className="h-3.5 w-3.5 shrink-0 text-amber-400"
-                  aria-hidden="true"
-                />
-                <span>{parkingNote}</span>
-              </span>
-            )}
-
             {phone &&
               (telHref ? (
                 <a
@@ -260,6 +260,120 @@ export function SiteFooter({ siteSettings }: SiteFooterProps) {
             )}
           </div>
         )}
+
+        {/* Schedules Strip: Sunday Worship (+ Free Parking) & Online Prayer (+ GoTo Meeting Dial-in) */}
+        <div className="mt-8 grid grid-cols-1 gap-6 border-t border-slate-800/80 pt-6 text-xs text-slate-400 md:grid-cols-2">
+          {/* Sunday Worship + Free Parking */}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-slate-200">
+                <Clock
+                  className="h-3.5 w-3.5 shrink-0 text-amber-400"
+                  aria-hidden="true"
+                />
+                <span>{t('sundayServiceLabel')}</span>
+              </span>
+              <span className="text-slate-600" aria-hidden="true">
+                •
+              </span>
+              <span className="text-slate-300">{sundaySchedule}</span>
+            </div>
+
+            <p className="inline-flex items-center gap-1.5 text-slate-400">
+              <Car
+                className="h-3.5 w-3.5 shrink-0 text-amber-400"
+                aria-hidden="true"
+              />
+              <span>{parkingNote}</span>
+            </p>
+          </div>
+
+          {/* Prayer Service + GoTo Meeting Info */}
+          <div className="space-y-2 md:text-right">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 md:justify-end">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-slate-200">
+                <Clock
+                  className="h-3.5 w-3.5 shrink-0 text-amber-400"
+                  aria-hidden="true"
+                />
+                <span>{prayerTitle}</span>
+              </span>
+              <span className="text-slate-600" aria-hidden="true">
+                •
+              </span>
+              <span className="text-slate-300">{prayerSchedule}</span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 md:justify-end">
+              {showGoToLogo && <GoToLogo variant="dark" size="sm" />}
+
+              {prayerMeetingId && (
+                <span className="inline-flex items-center gap-1 text-xs text-slate-300">
+                  <span className="text-slate-500">ID :</span>
+                  <span className="font-mono font-semibold text-white">
+                    {prayerMeetingId}
+                  </span>
+                  <CopyValueButton value={prayerMeetingId} variant="dark" />
+                </span>
+              )}
+
+              {prayerAccessCode && (
+                <span className="inline-flex items-center gap-1 text-xs text-slate-300">
+                  <span className="text-slate-500">Code :</span>
+                  <span className="font-mono font-semibold text-white">
+                    {prayerAccessCode}
+                  </span>
+                  <CopyValueButton value={prayerAccessCode} variant="dark" />
+                </span>
+              )}
+
+              {prayerMeetingUrl ? (
+                <a
+                  href={prayerMeetingUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold text-amber-300 transition hover:text-amber-200"
+                >
+                  <span>{t('joinMeeting')}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              ) : (
+                <Link
+                  href="/nos-services"
+                  className="inline-flex items-center gap-1 font-semibold text-amber-300 transition hover:text-amber-200"
+                >
+                  <span>{t('onlineDetailsLink')}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              )}
+            </div>
+
+            {prayerDialInPhone && (
+              <div className="flex flex-wrap items-center gap-1 text-xs text-slate-300 md:justify-end">
+                <Phone
+                  className="h-3.5 w-3.5 shrink-0 text-amber-400"
+                  aria-hidden="true"
+                />
+                <span className="text-slate-500">
+                  {tServices('dialInShortLabel')}
+                </span>
+                {prayerDialInHref ? (
+                  <a
+                    href={prayerDialInHref}
+                    className="font-mono font-semibold text-white underline-offset-2 transition hover:text-amber-200 hover:underline"
+                  >
+                    {prayerDialInPhone}
+                  </a>
+                ) : (
+                  <span className="font-mono font-semibold text-white">
+                    {prayerDialInPhone}
+                  </span>
+                )}
+                <CopyValueButton value={prayerDialInPhone} variant="dark" />
+              </div>
+            )}
+          </div>
+        </div>
 
         <div className="mt-8 flex flex-col gap-2 border-t border-slate-800/80 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <p>{churchName}</p>

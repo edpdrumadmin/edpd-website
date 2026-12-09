@@ -185,7 +185,7 @@ export default async function VisitPage({
 
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
               <a
-                href="#carte-acces"
+                href="#acces-itineraire"
                 className="group inline-flex items-center justify-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-bold text-[#312E81] shadow-xl shadow-slate-950/25 transition-all duration-200 hover:-translate-y-0.5 hover:bg-indigo-50 active:scale-[0.98]"
               >
                 <span>{t('heroCtaLocation')}</span>
@@ -211,10 +211,11 @@ export default async function VisitPage({
 
       {/* Open Location & Map Section */}
       <section
-        id="carte-acces"
+        id="acces-itineraire"
         aria-labelledby="map-section-heading"
-        className="scroll-mt-20 bg-white py-16 lg:py-24"
+        className="scroll-mt-24 bg-white py-16 lg:py-24"
       >
+        <span id="carte-acces" className="scroll-mt-24" aria-hidden="true" />
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="mb-10 max-w-2xl">
             <p className="text-xs font-bold tracking-[0.22em] text-[#312E81] uppercase">
@@ -233,6 +234,8 @@ export default async function VisitPage({
             address={address}
             accessNote={accessNote}
             parkingNote={parkingNote}
+            kidsInfoLabel={t('kidsInfoLabel')}
+            kidsInfoDescription={t('kidsInfoDescription')}
             phone={siteSettings?.phone}
             email={siteSettings?.email}
             serviceTimes={serviceTimes}
