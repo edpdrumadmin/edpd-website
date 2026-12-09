@@ -14,7 +14,7 @@ export function BrandLogo({ variant = 'light', locale }: BrandLogoProps) {
       : 'Église de Dieu de la Prophétie';
 
   return (
-    <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
+    <div className="flex shrink-0 items-center gap-2 sm:gap-3">
       <Image
         src="/images/emblem.png"
         alt="EDPD"
@@ -22,20 +22,20 @@ export function BrandLogo({ variant = 'light', locale }: BrandLogoProps) {
         height={2048}
         sizes="44px"
         priority={variant === 'light'}
-        className="h-10 w-auto shrink-0 object-contain sm:h-11"
+        className="h-8 w-auto shrink-0 object-contain sm:h-11"
       />
 
       {/* Mobile wordmark */}
       <div className="flex flex-col sm:hidden">
         <span
-          className={`text-lg leading-none font-black tracking-tight ${
+          className={`text-base leading-none font-black tracking-tight sm:text-xl ${
             isDark ? 'text-white' : 'text-slate-950'
           }`}
         >
           EDPD
         </span>
         <span
-          className={`mt-0.5 text-[11px] leading-none font-semibold tracking-[0.16em] uppercase ${
+          className={`mt-0.5 text-[9.5px] leading-none font-semibold tracking-[0.1em] uppercase ${
             isDark ? 'text-amber-400' : 'text-[#DC2626]'
           }`}
         >
