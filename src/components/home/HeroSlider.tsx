@@ -1,10 +1,18 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
+import type { SlideVisibility } from '@/sanity/lib/types';
 
 export interface HeroSlideItem {
   id: string;
@@ -13,9 +21,13 @@ export interface HeroSlideItem {
   subtitle?: string | null;
   ctaLabel?: string | null;
   ctaHref?: string | null;
+  visibility?: SlideVisibility;
   imageUrl?: string | null;
   isGif?: boolean;
   objectPosition?: string;
+  mobileImageUrl?: string | null;
+  mobileIsGif?: boolean;
+  mobileObjectPosition?: string;
   fallbackGradient?: string;
 }
 
@@ -25,6 +37,7 @@ interface HeroSliderProps {
 
 const AUTOPLAY_INTERVAL_MS = 6000;
 const SWIPE_THRESHOLD_PX = 45;
+const MOBILE_MEDIA_QUERY = '(max-width: 767px)';
 
 const DEFAULT_FALLBACK_GRADIENTS = [
   'from-[#1E1B4B] via-[#312E81] to-[#3730A3]',
@@ -32,16 +45,52 @@ const DEFAULT_FALLBACK_GRADIENTS = [
   'from-[#1E1B4B] via-[#4338CA] to-[#92400E]',
 ] as const;
 
+function subscribeToMobileQuery(callback: () => void) {
+  if (typeof window === 'undefined' || !window.matchMedia) {
+    return () => {};
+  }
+
+  const mql = window.matchMedia(MOBILE_MEDIA_QUERY);
+  mql.addEventListener('change', callback);
+  return () => mql.removeEventListener('change', callback);
+}
+
+function getMobileSnapshot() {
+  if (typeof window === 'undefined' || !window.matchMedia) {
+    return false;
+  }
+  return window.matchMedia(MOBILE_MEDIA_QUERY).matches;
+}
+
+function getServerMobileSnapshot() {
+  return false;
+}
+
 export function HeroSlider({ slides }: HeroSliderProps) {
   const t = useTranslations('home');
+  const isMobile = useSyncExternalStore(
+    subscribeToMobileQuery,
+    getMobileSnapshot,
+    getServerMobileSnapshot,
+  );
+
+  const visibleSlides = useMemo(() => {
+    const filtered = slides.filter((slide) => {
+      const visibility = slide.visibility ?? 'all';
+      if (visibility === 'all') return true;
+      return isMobile ? visibility === 'mobile' : visibility === 'desktop';
+    });
+    return filtered.length > 0 ? filtered : slides;
+  }, [slides, isMobile]);
+
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const touchStartXRef = useRef<number | null>(null);
   const touchStartYRef = useRef<number | null>(null);
 
-  const slideCount = slides.length;
+  const slideCount = visibleSlides.length;
   const safeIndex = slideCount > 0 ? activeIndex % slideCount : 0;
-  const activeSlide = slides[safeIndex];
+  const activeSlide = visibleSlides[safeIndex];
 
   const goToNext = useCallback(() => {
     if (slideCount <= 1) return;
@@ -124,13 +173,28 @@ export function HeroSlider({ slides }: HeroSliderProps) {
       onTouchEnd={handleTouchEnd}
       className="relative flex min-h-[76vh] w-full items-center overflow-hidden bg-[#1E1B4B] text-white lg:min-h-[84vh]"
     >
-      {/* Background slides layer (crossfade + hotspot object-position + Ken Burns / GIF) */}
+      {/* Background slides layer (crossfade + responsive desktop/mobile image + hotspot + Ken Burns / GIF) */}
       <div className="absolute inset-0" aria-hidden="true">
-        {slides.map((slide, index) => {
+        {visibleSlides.map((slide, index) => {
           const isActive = index === safeIndex;
           const gradient =
             slide.fallbackGradient ||
             DEFAULT_FALLBACK_GRADIENTS[index % DEFAULT_FALLBACK_GRADIENTS.length];
+
+          const useMobileImage = Boolean(isMobile && slide.mobileImageUrl);
+          const resolvedUrl = useMobileImage
+            ? slide.mobileImageUrl
+            : slide.imageUrl || slide.mobileImageUrl;
+          const resolvedIsGif = useMobileImage
+            ? Boolean(slide.mobileIsGif)
+            : slide.imageUrl
+              ? Boolean(slide.isGif)
+              : Boolean(slide.mobileIsGif);
+          const resolvedPosition = useMobileImage
+            ? slide.mobileObjectPosition || 'center'
+            : slide.imageUrl
+              ? slide.objectPosition || 'center'
+              : slide.mobileObjectPosition || 'center';
 
           return (
             <div
@@ -139,19 +203,19 @@ export function HeroSlider({ slides }: HeroSliderProps) {
                 isActive ? 'z-10 opacity-100' : 'z-0 opacity-0'
               }`}
             >
-              {slide.imageUrl ? (
+              {resolvedUrl ? (
                 <Image
-                  src={slide.imageUrl}
+                  src={resolvedUrl}
                   alt={slide.title}
                   fill
                   priority={index === 0}
-                  unoptimized={Boolean(slide.isGif)}
+                  unoptimized={resolvedIsGif}
                   sizes="100vw"
                   className={`object-cover ${
-                    !slide.isGif && isActive ? 'animate-ken-burns' : ''
+                    !resolvedIsGif && isActive ? 'animate-ken-burns' : ''
                   }`}
                   style={{
-                    objectPosition: slide.objectPosition || 'center',
+                    objectPosition: resolvedPosition,
                   }}
                 />
               ) : (
@@ -251,7 +315,7 @@ export function HeroSlider({ slides }: HeroSliderProps) {
           role="tablist"
           aria-label="Diapositives"
         >
-          {slides.map((slide, index) => {
+          {visibleSlides.map((slide, index) => {
             const isActive = index === safeIndex;
             return (
               <button

@@ -20,6 +20,17 @@ export const HOME_PAGE_QUERY = defineQuery(`
         hotspot,
         crop
       },
+      mobileImage {
+        asset-> {
+          _id,
+          url,
+          mimeType,
+          extension
+        },
+        hotspot,
+        crop
+      },
+      "visibility": coalesce(visibility, "all"),
       "badge": coalesce(badge[$locale], badge.fr),
       "title": coalesce(title[$locale], title.fr),
       "subtitle": coalesce(subtitle[$locale], subtitle.fr),

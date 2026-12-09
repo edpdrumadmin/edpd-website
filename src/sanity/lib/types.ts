@@ -192,9 +192,13 @@ export interface SanityHeroImage extends SanityImageLike {
     | null;
 }
 
+export type SlideVisibility = 'all' | 'desktop' | 'mobile';
+
 export interface HomeHeroSlide {
   _key?: string;
   image?: SanityHeroImage | null;
+  mobileImage?: SanityHeroImage | null;
+  visibility?: SlideVisibility | string | null;
   badge?: string | null;
   title?: string | null;
   subtitle?: string | null;

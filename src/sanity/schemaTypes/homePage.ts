@@ -24,13 +24,49 @@ export const homePageType = defineType({
           fields: [
             defineField({
               name: 'image',
-              title: 'Photo de la diapositive',
+              title: 'Photo principale (PC / par défaut)',
               type: 'image',
               options: {
                 hotspot: true,
               },
               validation: (rule) =>
-                rule.required().error('La photo de la diapositive est requise.'),
+                rule.custom((value, context) => {
+                  const parent = context.parent as
+                    | { visibility?: string; mobileImage?: unknown }
+                    | undefined;
+                  if (
+                    !value &&
+                    !(parent?.visibility === 'mobile' && parent?.mobileImage)
+                  ) {
+                    return 'La photo principale est requise (sauf si une photo mobile est fournie pour une diapositive mobile uniquement).';
+                  }
+                  return true;
+                }),
+            }),
+            defineField({
+              name: 'mobileImage',
+              title:
+                'Photo spécifique pour mobile (optionnel — format vertical recommandé)',
+              type: 'image',
+              options: {
+                hotspot: true,
+              },
+              description:
+                'Affichée uniquement sur les écrans mobiles (< 768px). Si vide, la photo principale est utilisée.',
+            }),
+            defineField({
+              name: 'visibility',
+              title: 'Affichage par appareil',
+              type: 'string',
+              options: {
+                list: [
+                  { title: 'Afficher sur PC et Mobile', value: 'all' },
+                  { title: 'Ordinateur (PC) uniquement', value: 'desktop' },
+                  { title: 'Mobile uniquement', value: 'mobile' },
+                ],
+                layout: 'dropdown',
+              },
+              initialValue: 'all',
             }),
             defineField({
               name: 'badge',
@@ -120,13 +156,22 @@ export const homePageType = defineType({
             select: {
               title: 'title.fr',
               badge: 'badge.fr',
+              visibility: 'visibility',
               media: 'image',
+              mobileMedia: 'mobileImage',
             },
-            prepare({ title, badge, media }) {
+            prepare({ title, badge, visibility, media, mobileMedia }) {
+              const visLabel =
+                visibility === 'desktop'
+                  ? 'PC uniquement'
+                  : visibility === 'mobile'
+                    ? 'Mobile uniquement'
+                    : '';
+              const subtitle = [visLabel, badge].filter(Boolean).join(' • ');
               return {
                 title: title || 'Diapositive sans titre',
-                subtitle: badge || '',
-                media,
+                subtitle,
+                media: media || mobileMedia,
               };
             },
           },

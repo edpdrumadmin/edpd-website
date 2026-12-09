@@ -55,6 +55,12 @@ export default async function HomePage({
     .filter((slide) => Boolean(slide?.title?.trim()))
     .map((slide, index) => {
       const media = resolveHeroMedia(slide.image);
+      const mobileMedia = resolveHeroMedia(slide.mobileImage);
+      const visibility =
+        slide.visibility === 'desktop' || slide.visibility === 'mobile'
+          ? slide.visibility
+          : 'all';
+
       return {
         id: slide._key || `sanity-slide-${index}`,
         badge: slide.badge?.trim() || t('badge'),
@@ -62,9 +68,13 @@ export default async function HomePage({
         subtitle: slide.subtitle?.trim() || null,
         ctaLabel: slide.ctaLabel?.trim() || null,
         ctaHref: slide.ctaHref?.trim() || null,
+        visibility,
         imageUrl: media?.url ?? null,
         isGif: media?.isGif ?? false,
         objectPosition: media?.objectPosition ?? 'center',
+        mobileImageUrl: mobileMedia?.url ?? null,
+        mobileIsGif: mobileMedia?.isGif ?? false,
+        mobileObjectPosition: mobileMedia?.objectPosition ?? 'center',
       };
     });
 
