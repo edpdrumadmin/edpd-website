@@ -343,3 +343,36 @@ export interface DonationPageData {
   cardDonationUrl?: string | null;
   taxReceiptNote?: string | null;
 }
+
+export interface PublicSong {
+  _id: string;
+  title: string;
+  language: SongLanguage;
+  hymnBook?: HymnBook | null;
+  hymnNumber?: string | null;
+  lyrics?: string | null;
+}
+
+export interface PublicSongEntry {
+  _key?: string;
+  song?: PublicSong | null;
+}
+
+export interface PublicSongBlock {
+  _key: string;
+  momentLabel: string;
+  songs?: PublicSongEntry[] | null;
+}
+
+export interface PublicChantsPlan {
+  _id: string;
+  date: string;
+  title?: string | null;
+  songBlocks?: PublicSongBlock[] | null;
+}
+
+export interface PublicChantsArchiveItem {
+  _id: string;
+  date: string;
+  title?: string | null;
+}

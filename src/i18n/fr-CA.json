@@ -15,7 +15,9 @@
     "memberAccessTitle": "Accès membres | EDPD",
     "memberAccessDescription": "Espace réservé aux membres de l'Église de Dieu de la Prophétie de Drummondville.",
     "donationTitle": "Faire un don | EDPD",
-    "donationDescription": "Soutenez l'œuvre de Dieu et le projet d'achat de notre local à Drummondville par Virement Interac."
+    "donationDescription": "Soutenez l'œuvre de Dieu et le projet d'achat de notre local à Drummondville par Virement Interac.",
+    "chantsTitle": "Chants du dimanche | EDPD",
+    "chantsDescription": "Paroles et références des chants du culte dominical de l'Église de Dieu de la Prophétie de Drummondville."
   },
   "nav": {
     "churchShort": "EDPD",
@@ -30,6 +32,8 @@
     "bibleStudies": "Études bibliques",
     "bibleStudiesShort": "Études",
     "visit": "Nous visiter",
+    "chantsShort": "Chants",
+    "chantsFull": "Chants du dimanche",
     "give": "Faire un don",
     "giveShort": "Don",
     "menuOpen": "Ouvrir le menu",
@@ -413,5 +417,17 @@
     "taxReceiptTitle": "Reçus officiels pour fins d'impôt",
     "taxReceiptCompactNote": "Reçu officiel pour impôts émis en fin d'année. Précisez votre nom complet et la destination (Dîme, Offrande ou Projet Local) dans le message du virement.",
     "defaultTaxReceiptNote": "L'Église de Dieu de la Prophétie de Drummondville est un organisme de bienfaisance enregistré. Un reçu officiel pour fins d'impôt est émis en début d'année pour l'ensemble de vos dons admissibles de l'année précédente. Pensez à inscrire votre nom complet lors de votre premier virement."
+  },
+  "chants": {
+    "eyebrow": "Recueil du culte • EDPD",
+    "title": "Chants du dimanche",
+    "subtitle": "Touchez un chant pour afficher ses paroles en grand format et suivre la louange en toute simplicité.",
+    "recentSundays": "Dimanches récents",
+    "latestLabel": "Actuel",
+    "viewLatest": "Revenir au dimanche en cours",
+    "songCount": "{count, plural, =0 {Aucun chant} =1 {1 chant} other {# chants}}",
+    "readLyricsAria": "Lire les paroles de {title}",
+    "emptyTitle": "Aucun chant publié pour ce dimanche",
+    "emptyDescription": "Les chants du culte apparaîtront automatiquement ici dès qu'ils seront publiés pour le prochain dimanche."
   }
 }

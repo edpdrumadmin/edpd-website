@@ -15,7 +15,9 @@
     "memberAccessTitle": "Members Area | EDPD",
     "memberAccessDescription": "Protected members area for the Church of God of Prophecy of Drummondville.",
     "donationTitle": "Give | EDPD",
-    "donationDescription": "Support God's work and our church building project in Drummondville via Interac e-Transfer."
+    "donationDescription": "Support God's work and our church building project in Drummondville via Interac e-Transfer.",
+    "chantsTitle": "Sunday Songs | EDPD",
+    "chantsDescription": "Lyrics and hymn references for Sunday worship at the Church of God of Prophecy of Drummondville."
   },
   "nav": {
     "churchShort": "EDPD",
@@ -30,6 +32,8 @@
     "bibleStudies": "Bible Studies",
     "bibleStudiesShort": "Studies",
     "visit": "Visit Us",
+    "chantsShort": "Songs",
+    "chantsFull": "Sunday Songs",
     "give": "Give",
     "giveShort": "Give",
     "menuOpen": "Open menu",
@@ -413,5 +417,17 @@
     "taxReceiptTitle": "Official Charitable Tax Receipts",
     "taxReceiptCompactNote": "Official tax receipt issued at year-end. Please include your full name and designation (Tithe, Offering, or Projet Local) in the transfer message.",
     "defaultTaxReceiptNote": "The Church of God of Prophecy of Drummondville is a registered charitable organization. Official charitable tax receipts are issued early each year for all eligible donations made during the previous year. Please include your full name with your first transfer."
+  },
+  "chants": {
+    "eyebrow": "Worship Songbook • EDPD",
+    "title": "Sunday Songs",
+    "subtitle": "Tap any song to read its lyrics in large print and sing along smoothly during worship.",
+    "recentSundays": "Recent Sundays",
+    "latestLabel": "Current",
+    "viewLatest": "Back to current Sunday",
+    "songCount": "{count, plural, =0 {No songs} =1 {1 song} other {# songs}}",
+    "readLyricsAria": "Read lyrics for {title}",
+    "emptyTitle": "No Sunday songs published yet",
+    "emptyDescription": "Sunday worship songs will appear here automatically as soon as they are published for the upcoming service."
   }
 }

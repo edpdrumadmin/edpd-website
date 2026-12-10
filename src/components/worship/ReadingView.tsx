@@ -245,7 +245,11 @@ export function ReadingView({
         onTouchEnd={handleTouchEnd}
         className="flex-1 overflow-y-auto"
       >
-        <article className="mx-auto max-w-2xl px-5 py-7 sm:px-8 sm:py-10">
+        <article
+          className={`mx-auto max-w-2xl px-5 pt-7 sm:px-8 sm:pt-10 ${
+            showSongNavBar ? 'pb-32 sm:pb-28' : 'pb-12 sm:pb-14'
+          }`}
+        >
           {isSong ? (
             <>
               {/* Refined Section + Hymnal Reference + Tonality Subheader */}

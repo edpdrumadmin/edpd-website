@@ -4,6 +4,7 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import {
+  BookOpen,
   ChevronDown,
   Clock,
   Lock,
@@ -56,7 +57,7 @@ function LocalePillSwitcher({ preserveRoute }: { preserveRoute: boolean }) {
         href={href}
         locale="fr"
         aria-current={locale === 'fr' ? 'true' : undefined}
-        className={`rounded-full px-2 py-1 text-xs font-semibold transition-all duration-200 sm:px-2.5 ${
+        className={`rounded-full px-1.5 py-1 text-xs font-semibold transition-all duration-200 sm:px-2.5 ${
           locale === 'fr'
             ? 'bg-[#312E81] text-white shadow-xs'
             : 'text-slate-600 hover:text-[#312E81]'
@@ -68,7 +69,7 @@ function LocalePillSwitcher({ preserveRoute }: { preserveRoute: boolean }) {
         href={href}
         locale="en"
         aria-current={locale === 'en' ? 'true' : undefined}
-        className={`rounded-full px-2 py-1 text-xs font-semibold transition-all duration-200 sm:px-2.5 ${
+        className={`rounded-full px-1.5 py-1 text-xs font-semibold transition-all duration-200 sm:px-2.5 ${
           locale === 'en'
             ? 'bg-[#312E81] text-white shadow-xs'
             : 'text-slate-600 hover:text-[#312E81]'
@@ -94,7 +95,7 @@ function StaticLocalePillSwitcher() {
       <Link
         href="/"
         locale="fr"
-        className={`rounded-full px-2 py-1 text-xs font-semibold transition-all duration-200 sm:px-2.5 ${
+        className={`rounded-full px-1.5 py-1 text-xs font-semibold transition-all duration-200 sm:px-2.5 ${
           locale === 'fr'
             ? 'bg-[#312E81] text-white shadow-xs'
             : 'text-slate-600 hover:text-[#312E81]'
@@ -105,7 +106,7 @@ function StaticLocalePillSwitcher() {
       <Link
         href="/"
         locale="en"
-        className={`rounded-full px-2 py-1 text-xs font-semibold transition-all duration-200 sm:px-2.5 ${
+        className={`rounded-full px-1.5 py-1 text-xs font-semibold transition-all duration-200 sm:px-2.5 ${
           locale === 'en'
             ? 'bg-[#312E81] text-white shadow-xs'
             : 'text-slate-600 hover:text-[#312E81]'
@@ -316,6 +317,7 @@ function MobileMenuLinks({
   const t = useTranslations('nav');
   const isHomeActive = activePath === '/';
   const isServicesActive = Boolean(activePath?.startsWith('/nos-services'));
+  const isChantsActive = Boolean(activePath?.startsWith('/chants'));
   const isWorshipPlanActive = Boolean(activePath?.startsWith('/plan-adoration'));
   const isProgramActive = Boolean(activePath?.startsWith('/programme'));
   const isVisitActive = Boolean(activePath?.startsWith('/nous-visiter'));
@@ -350,6 +352,24 @@ function MobileMenuLinks({
           aria-hidden="true"
         />
         <span>{t('services')}</span>
+      </Link>
+
+      <Link
+        href="/chants"
+        onClick={onNavigate}
+        className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${
+          isChantsActive
+            ? 'bg-[#312E81] text-white'
+            : 'text-slate-700 hover:bg-indigo-50/60 hover:text-[#312E81]'
+        }`}
+      >
+        <BookOpen
+          className={`h-4 w-4 shrink-0 ${
+            isChantsActive ? 'text-amber-300' : 'text-[#312E81]/70'
+          }`}
+          aria-hidden="true"
+        />
+        <span>{t('chantsFull')}</span>
       </Link>
 
       {/* Indented Mobile "Culte" Section */}
@@ -436,7 +456,7 @@ export function SiteHeader({
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/90 backdrop-blur-md print:hidden">
-      <div className="mx-auto flex min-w-0 max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
+      <div className="mx-auto flex min-w-0 max-w-6xl items-center justify-between gap-1.5 px-2.5 py-2.5 sm:gap-2 sm:px-6">
         <Link
           href="/"
           onClick={() => setMobileMenuOpen(false)}
@@ -447,13 +467,26 @@ export function SiteHeader({
 
         <nav
           aria-label="Navigation principale"
-          className="flex shrink-0 items-center gap-1.5 sm:gap-3"
+          className="flex shrink-0 items-center gap-1 sm:gap-2.5"
         >
           <Suspense
             fallback={<DesktopNavItems isMemberVerified={isMemberVerified} />}
           >
             <DynamicDesktopNavItems isMemberVerified={isMemberVerified} />
           </Suspense>
+
+          <Link
+            href="/chants"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-label={t('chantsFull')}
+            title={t('chantsFull')}
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 p-1.5 text-slate-700 transition-colors hover:border-indigo-200 hover:bg-slate-100 hover:text-[#312E81] sm:px-3 sm:py-1.5 sm:text-sm sm:font-semibold"
+          >
+            <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="hidden whitespace-nowrap sm:inline">
+              {t('chantsShort')}
+            </span>
+          </Link>
 
           <Link
             href="/don"

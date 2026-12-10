@@ -178,6 +178,12 @@ export function SiteFooter({ siteSettings, prayerService }: SiteFooterProps) {
               {nav('visit')}
             </Link>
             <Link
+              href="/chants"
+              className="text-slate-300 transition hover:text-white"
+            >
+              {nav('chantsFull')}
+            </Link>
+            <Link
               href="/don"
               className="text-amber-300 transition hover:text-amber-200"
             >

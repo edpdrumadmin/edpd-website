@@ -28,12 +28,16 @@ function parseRouteInfo(pathname: string) {
     strippedPath === '/acces-membre' ||
     strippedPath.startsWith('/acces-membre/');
 
+  // Public congregation songs page: open without member code, but noindex for lyrics copyright
+  const isPublicNoIndexPage =
+    strippedPath === '/chants' || strippedPath.startsWith('/chants/');
+
   const canonicalTargetPath = isEnglish ? `/en${strippedPath}` : strippedPath;
 
   return {
     isEnglish,
     isProtected,
-    isNoIndex: isProtected || isUnlockPage,
+    isNoIndex: isProtected || isUnlockPage || isPublicNoIndexPage,
     canonicalTargetPath,
   };
 }
