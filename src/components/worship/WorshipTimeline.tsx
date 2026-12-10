@@ -16,7 +16,11 @@ import type {
   SongBlock,
 } from '@/sanity/lib/types';
 import { formatSongReference, parseMomentLabel } from './formatters';
-import { ReadingView, type ReadingViewItem } from './ReadingView';
+import {
+  ReadingView,
+  type ReadableSongItem,
+  type ReadingViewItem,
+} from './ReadingView';
 
 interface WorshipTimelineProps {
   items: OrderOfServiceItem[];
@@ -81,6 +85,17 @@ export function WorshipTimeline({ items, theme }: WorshipTimelineProps) {
     setActiveReading(null);
   }, []);
 
+  const handleSelectSongIndex = useCallback((nextIndex: number) => {
+    setActiveReading((current) => {
+      if (!current || current.kind !== 'song') return current;
+      const clamped = Math.max(0, Math.min(nextIndex, current.songs.length - 1));
+      return {
+        ...current,
+        currentIndex: clamped,
+      };
+    });
+  }, []);
+
   useEffect(() => {
     function handlePopState() {
       if (pushedHistoryRef.current) {
@@ -124,8 +139,13 @@ export function WorshipTimeline({ items, theme }: WorshipTimelineProps) {
                 block={item}
                 bannerHex={bannerHex}
                 fallbackAccent={theme.accent}
-                onOpenLyrics={(song, effectiveKey) =>
-                  openReading({ kind: 'song', song, effectiveKey })
+                onOpenLyrics={(sectionTitle, songs, currentIndex) =>
+                  openReading({
+                    kind: 'song',
+                    sectionTitle,
+                    songs,
+                    currentIndex,
+                  })
                 }
               />
             );
@@ -158,6 +178,7 @@ export function WorshipTimeline({ items, theme }: WorshipTimelineProps) {
         item={activeReading}
         accentColor={theme.accent}
         onBack={closeReading}
+        onSelectSongIndex={handleSelectSongIndex}
       />
     </section>
   );
@@ -167,7 +188,11 @@ interface SongBlockSectionProps {
   block: SongBlock;
   bannerHex: string;
   fallbackAccent: string;
-  onOpenLyrics: (song: Song, effectiveKey?: string | null) => void;
+  onOpenLyrics: (
+    sectionTitle: string,
+    songs: ReadableSongItem[],
+    currentIndex: number,
+  ) => void;
 }
 
 function SongBlockSection({
@@ -181,6 +206,18 @@ function SongBlockSection({
   const entries = (block.songs ?? []).filter(
     (entry): entry is typeof entry & { song: Song } => Boolean(entry?.song),
   );
+  const readableSongs: ReadableSongItem[] = [];
+  const readableIndexByEntryIndex = new Map<number, number>();
+  entries.forEach((entry, idx) => {
+    if (entry.song.lyrics?.trim()) {
+      readableIndexByEntryIndex.set(idx, readableSongs.length);
+      readableSongs.push({
+        song: entry.song,
+        effectiveKey:
+          entry.customKey || entry.song.defaultKey || block.blockKey,
+      });
+    }
+  });
   const { cardStyle, bannerStyle, accentHex } = getSectionBannerStyles(
     bannerHex,
     fallbackAccent,
@@ -209,8 +246,7 @@ function SongBlockSection({
         {entries.map((entry, idx) => {
           const { song, customKey } = entry;
           const reference = formatSongReference(song);
-          const effectiveKey = customKey || song.defaultKey || block.blockKey;
-          const hasLyrics = Boolean(song.lyrics?.trim());
+          const readableIndex = readableIndexByEntryIndex.get(idx);
           const compactKey = customKey || song.defaultKey;
           const hasRightMeta = Boolean(reference || compactKey);
 
@@ -220,10 +256,12 @@ function SongBlockSection({
               className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5"
             >
               <div className="min-w-0 flex-1">
-                {hasLyrics ? (
+                {readableIndex !== undefined ? (
                   <button
                     type="button"
-                    onClick={() => onOpenLyrics(song, effectiveKey)}
+                    onClick={() =>
+                      onOpenLyrics(title, readableSongs, readableIndex)
+                    }
                     aria-label={t('lyricsAria', { title: song.title })}
                     className="group inline-flex max-w-full cursor-pointer items-center gap-1.5 text-left text-[15px] font-semibold leading-snug text-slate-900 no-underline transition-colors hover:text-[var(--plan-accent)] focus:outline-none focus-visible:text-[var(--plan-accent)]"
                   >

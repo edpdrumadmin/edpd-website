@@ -147,6 +147,9 @@
     "lyricsDrawerTitle": "Paroles du chant",
     "lyricsClose": "Fermer",
     "back": "Retour",
+    "prevSong": "Précédent",
+    "nextSong": "Suivant",
+    "songCounter": "Chant {current} / {total}",
     "lyricsDecreaseFont": "Réduire la taille du texte",
     "lyricsIncreaseFont": "Augmenter la taille du texte",
     "liturgy": {
