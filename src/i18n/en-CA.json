@@ -71,7 +71,13 @@
     "parkingCardDescription": "Free parking right on site, with our greeting team ready to welcome and guide you from the moment you arrive.",
     "parkingCardCta": "Get directions",
     "primaryCta": "Visit Us This Sunday",
-    "secondaryCta": "Worship Plan",
+    "secondaryCta": "Our Services",
+    "welcomeBar": {
+      "directions": "Directions",
+      "schedule": "Sunday · 10:00 AM",
+      "kids": "Children's Church (2–13 yrs)",
+      "parking": "Free parking"
+    },
     "pastors": {
       "defaultEyebrow": "Our Pastors",
       "defaultTitle": "A Welcome Word from Our Pastors",

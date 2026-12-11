@@ -22,50 +22,46 @@ export function BrandLogo({ variant = 'light', locale }: BrandLogoProps) {
         height={2048}
         sizes="44px"
         priority={variant === 'light'}
-        className="h-8 w-auto shrink-0 object-contain sm:h-11"
+        className="h-8 w-auto shrink-0 object-contain sm:h-10"
       />
 
       {/* Mobile wordmark */}
       <div className="flex flex-col sm:hidden">
         <span
-          className={`text-base leading-none font-black tracking-tight sm:text-xl ${
+          className={`font-serif text-base leading-none font-bold tracking-tight ${
             isDark ? 'text-white' : 'text-slate-950'
           }`}
         >
           EDPD
         </span>
         <span
-          className={`mt-0.5 text-[9.5px] leading-none font-semibold tracking-[0.1em] uppercase ${
-            isDark ? 'text-amber-400' : 'text-[#DC2626]'
+          className={`mt-0.5 text-[9.5px] leading-none font-medium tracking-[0.14em] uppercase ${
+            isDark ? 'text-amber-300' : 'text-amber-700'
           }`}
         >
           Drummondville
         </span>
       </div>
 
-      {/* Desktop wordmark */}
+      {/* Desktop wordmark (pure editorial typography, zero pill badge) */}
       <div className="hidden sm:flex sm:flex-col">
-        <div className="flex items-center gap-2">
-          <span
-            className={`rounded-md px-2 py-0.5 text-xs font-extrabold tracking-wider ${
-              isDark
-                ? 'bg-white/15 text-amber-300'
-                : 'bg-[#312E81] text-white'
-            }`}
-          >
+        <div className="flex items-center gap-1.5 text-[10px] leading-none font-medium tracking-[0.2em] uppercase">
+          <span className={isDark ? 'text-amber-300' : 'text-amber-700'}>
             EDPD
           </span>
           <span
-            className={`text-xs font-semibold tracking-[0.14em] uppercase ${
-              isDark ? 'text-amber-400' : 'text-[#DC2626]'
-            }`}
+            aria-hidden="true"
+            className={isDark ? 'text-white/30' : 'text-stone-300'}
           >
+            ·
+          </span>
+          <span className={isDark ? 'text-slate-300' : 'text-slate-500'}>
             Drummondville
           </span>
         </div>
         <span
-          className={`mt-0.5 text-sm leading-tight font-bold tracking-tight lg:text-base ${
-            isDark ? 'text-white' : 'text-slate-900'
+          className={`mt-1 font-serif text-sm leading-tight font-semibold tracking-tight lg:text-base ${
+            isDark ? 'text-white' : 'text-slate-950'
           }`}
         >
           {churchName}

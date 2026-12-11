@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ChevronRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import {
   formatSongReference,
   parseMomentLabel,
@@ -18,7 +18,7 @@ interface CongregationSongsListProps {
   songBlocks: PublicSongBlock[];
 }
 
-const ACCENT_COLOR = '#312E81';
+const ACCENT_COLOR = '#1E1B4B';
 
 export function CongregationSongsList({
   songBlocks,
@@ -84,9 +84,13 @@ export function CongregationSongsList({
 
   return (
     <>
-      <ol className="space-y-4">
-        {songBlocks.map((block) => {
-          const { title: sectionTitle } = parseMomentLabel(block.momentLabel);
+      <ol className="space-y-12">
+        {songBlocks.map((block, blockIndex) => {
+          const { number, title: sectionTitle } = parseMomentLabel(
+            block.momentLabel,
+          );
+          const displayNumber =
+            number || String(blockIndex + 1).padStart(2, '0');
           const entries = (block.songs ?? []).filter(
             (entry): entry is typeof entry & { song: PublicSong } =>
               Boolean(entry?.song),
@@ -112,22 +116,23 @@ export function CongregationSongsList({
           });
 
           return (
-            <li
-              key={block._key}
-              className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs"
-            >
-              {/* Clean Editorial Section Header (no musical keys) */}
-              <div className="flex items-center justify-between gap-3 border-b border-indigo-100/80 bg-gradient-to-r from-[#1E1B4B] to-[#312E81] px-4 py-2.5 text-white sm:px-5">
-                <h2 className="min-w-0 text-xs font-bold tracking-[0.14em] break-words uppercase">
-                  {sectionTitle}
+            <li key={block._key}>
+              {/* Classic Hymnal Table-of-Contents Section Heading */}
+              <div className="flex items-baseline justify-between gap-4 border-b border-stone-300 pb-3">
+                <h2 className="flex items-center gap-2.5 text-[11px] font-medium tracking-[0.22em] text-amber-700 uppercase">
+                  <span>{displayNumber}</span>
+                  <span aria-hidden="true" className="text-stone-300">
+                    ·
+                  </span>
+                  <span className="text-slate-900">{sectionTitle}</span>
                 </h2>
-                <span className="shrink-0 text-[11px] font-semibold whitespace-nowrap text-indigo-200">
+                <span className="shrink-0 text-[11px] font-medium tracking-[0.16em] text-slate-400 uppercase">
                   {t('songCount', { count: entries.length })}
                 </span>
               </div>
 
-              {/* Clean Song List (Title + Hymn Book Reference only) */}
-              <ul className="divide-y divide-slate-100">
+              {/* Pure Typographic Hymnal Song List */}
+              <ul className="divide-y divide-stone-200/80">
                 {entries.map((entry, idx) => {
                   const { song } = entry;
                   const reference = formatSongReference(song);
@@ -136,41 +141,50 @@ export function CongregationSongsList({
                   return (
                     <li
                       key={entry._key || `${song._id}-${idx}`}
-                      className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5"
+                      className="py-4"
                     >
-                      <div className="min-w-0 flex-1">
-                        {readableIndex !== undefined ? (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              openLyrics(
-                                sectionTitle,
-                                readableSongs,
-                                readableIndex,
-                              )
-                            }
-                            aria-label={t('readLyricsAria', {
-                              title: song.title,
-                            })}
-                            className="group inline-flex max-w-full cursor-pointer items-center gap-1.5 text-left text-[15px] leading-snug font-semibold text-slate-900 no-underline transition-colors hover:text-[#312E81] focus:outline-none focus-visible:text-[#312E81]"
-                          >
-                            <span className="break-words">{song.title}</span>
-                            <ChevronRight
-                              className="h-4 w-4 shrink-0 text-[#312E81] transition-transform group-hover:translate-x-0.5"
-                              aria-hidden="true"
-                            />
-                          </button>
-                        ) : (
-                          <p className="text-[15px] leading-snug font-semibold break-words text-slate-900">
+                      {readableIndex !== undefined ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openLyrics(
+                              sectionTitle,
+                              readableSongs,
+                              readableIndex,
+                            )
+                          }
+                          aria-label={t('readLyricsAria', {
+                            title: song.title,
+                          })}
+                          className="group flex w-full cursor-pointer items-center justify-between gap-4 text-left focus:outline-none"
+                        >
+                          <div className="min-w-0 flex-1">
+                            {reference && (
+                              <span className="block text-[11px] font-medium tracking-[0.18em] text-amber-700 uppercase">
+                                {reference}
+                              </span>
+                            )}
+                            <span className="mt-0.5 block font-serif text-lg leading-snug font-medium tracking-tight break-words text-slate-900 transition-colors group-hover:text-[#1E1B4B] sm:text-xl">
+                              {song.title}
+                            </span>
+                          </div>
+
+                          <ArrowRight
+                            className="h-4 w-4 shrink-0 text-stone-400 transition-all duration-200 group-hover:translate-x-1 group-hover:text-[#1E1B4B]"
+                            aria-hidden="true"
+                          />
+                        </button>
+                      ) : (
+                        <div className="min-w-0">
+                          {reference && (
+                            <span className="block text-[11px] font-medium tracking-[0.18em] text-amber-700 uppercase">
+                              {reference}
+                            </span>
+                          )}
+                          <p className="mt-0.5 font-serif text-lg leading-snug font-medium tracking-tight break-words text-slate-900 sm:text-xl">
                             {song.title}
                           </p>
-                        )}
-                      </div>
-
-                      {reference && (
-                        <span className="shrink-0 rounded-full border border-slate-200/80 bg-slate-50 px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-slate-600">
-                          {reference}
-                        </span>
+                        </div>
                       )}
                     </li>
                   );

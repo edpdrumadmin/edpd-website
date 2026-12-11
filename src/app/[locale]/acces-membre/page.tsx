@@ -36,8 +36,8 @@ export async function generateMetadata({
 function FormSkeleton() {
   return (
     <div className="mt-7 space-y-4">
-      <div className="h-12 w-full animate-pulse rounded-2xl bg-slate-100" />
-      <div className="h-12 w-full animate-pulse rounded-full bg-indigo-100" />
+      <div className="h-12 w-full animate-pulse rounded-sm bg-stone-100" />
+      <div className="h-12 w-full animate-pulse rounded-sm bg-stone-200" />
     </div>
   );
 }
@@ -59,27 +59,25 @@ export default async function MemberAccessPage({
   });
 
   return (
-    <div className="flex min-h-[75vh] items-center justify-center bg-[#F8FAFC] px-4 py-14 sm:px-6">
+    <div className="flex min-h-[75vh] items-center justify-center bg-[#FAF8F5] px-4 py-14 sm:px-6">
       <div className="w-full max-w-md">
-        <div className="rounded-3xl border border-slate-200/80 bg-white p-7 shadow-xl shadow-slate-900/5 sm:p-9">
+        <div className="rounded-sm border border-stone-200 bg-white p-7 sm:p-10">
           {/* Official Church Emblem */}
           <div className="flex flex-col items-center text-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50/70 p-2.5 ring-1 ring-indigo-100">
-              <Image
-                src="/images/emblem.png"
-                alt="EDPD"
-                width={48}
-                height={48}
-                priority
-                className="h-12 w-12 object-contain"
-              />
-            </div>
+            <Image
+              src="/images/emblem.png"
+              alt="EDPD"
+              width={56}
+              height={56}
+              priority
+              className="h-14 w-14 object-contain"
+            />
 
-            <p className="mt-5 text-[11px] font-bold tracking-[0.22em] text-[#312E81] uppercase">
+            <p className="mt-5 text-[11px] font-medium tracking-[0.22em] text-amber-700 uppercase">
               {t('eyebrow')}
             </p>
 
-            <h1 className="mt-2 text-2xl leading-tight font-extrabold tracking-tight text-slate-950 sm:text-[26px]">
+            <h1 className="mt-2 font-serif text-2xl leading-tight font-semibold tracking-tight text-slate-950 sm:text-3xl">
               {t('title')}
             </h1>
 
@@ -96,7 +94,7 @@ export default async function MemberAccessPage({
         <div className="mt-6 text-center">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-[#312E81]"
+            className="inline-flex items-center gap-1.5 text-xs font-medium tracking-wide text-slate-500 transition hover:text-slate-950"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{t('backHome')}</span>

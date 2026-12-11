@@ -6,13 +6,9 @@ import {
   ArrowRight,
   BookOpen,
   Clock,
-  Home,
   Lock,
   MapPin,
   MessageCircle,
-  Radio,
-  Users,
-  Video,
 } from 'lucide-react';
 import { GoToLogo } from '@/components/services/GoToLogo';
 import { HeroBackgroundSlideshow } from '@/components/services/HeroBackgroundSlideshow';
@@ -80,32 +76,6 @@ function normalizeServiceFormat(format?: string | null): ServiceFormat {
     return format;
   }
   return 'in_person';
-}
-
-function getFormatVisuals(format: ServiceFormat) {
-  switch (format) {
-    case 'home_prayer':
-      return {
-        icon: Home,
-        badgeClass: 'bg-amber-50 text-amber-900 border border-amber-200/80',
-      };
-    case 'online':
-      return {
-        icon: Video,
-        badgeClass: 'bg-sky-50 text-sky-900 border border-sky-200/80',
-      };
-    case 'hybrid':
-      return {
-        icon: Radio,
-        badgeClass: 'bg-indigo-50 text-[#312E81] border border-indigo-200/80',
-      };
-    case 'in_person':
-    default:
-      return {
-        icon: Users,
-        badgeClass: 'bg-slate-100 text-slate-700 border border-slate-200/80',
-      };
-  }
 }
 
 function normalizeContactHref(raw?: string | null): {
@@ -214,9 +184,9 @@ export default async function ServicesPage({
   const regularServices = services.filter((item) => !item.highlight);
 
   return (
-    <div className="min-h-full bg-[#F8FAFC]">
-      {/* Uncluttered Editorial Full-width Hero Banner */}
-      <section className="relative flex min-h-[42vh] w-full items-center overflow-hidden bg-gradient-to-br from-[#1E1B4B] via-[#312E81] to-[#3730A3] text-white sm:min-h-[48vh]">
+    <div className="min-h-full bg-[#FAF8F5]">
+      {/* Editorial Full-width Cinema Hero */}
+      <section className="relative flex min-h-[40vh] w-full items-center overflow-hidden bg-[#14122E] text-white sm:min-h-[46vh]">
         {heroMedias.length > 1 ? (
           <HeroBackgroundSlideshow images={heroMedias} alt={heroTitle} />
         ) : heroMedias.length === 1 ? (
@@ -236,22 +206,25 @@ export default async function ServicesPage({
           aria-hidden="true"
           className={
             hasHeroMedia
-              ? 'absolute inset-0 z-10 bg-gradient-to-t from-slate-950/88 via-slate-950/55 to-slate-950/40'
-              : 'absolute inset-0 z-10 bg-gradient-to-tr from-slate-950/45 via-transparent to-indigo-950/30'
+              ? 'absolute inset-0 z-10 bg-gradient-to-r from-slate-950/88 via-slate-950/55 to-slate-950/25'
+              : 'absolute inset-0 z-10 bg-gradient-to-br from-[#14122E] via-[#1E1B4B] to-[#312E81]'
           }
         />
 
         <div className="relative z-20 mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:py-22">
           <div className="max-w-3xl">
-            <p className="text-xs font-bold tracking-[0.24em] text-amber-300 uppercase">
-              {t('eyebrow')}
-            </p>
+            <div className="flex items-center gap-3">
+              <span className="h-px w-8 bg-amber-300/70" aria-hidden="true" />
+              <p className="text-[11px] font-medium tracking-[0.22em] text-amber-300 uppercase">
+                {t('eyebrow')}
+              </p>
+            </div>
 
-            <h1 className="mt-4 text-4xl leading-[1.04] font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl">
+            <h1 className="mt-4 font-serif text-4xl leading-[1.06] font-semibold tracking-tight text-white sm:text-5xl lg:text-6xl">
               {heroTitle}
             </h1>
 
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-100/90 sm:text-lg">
+            <p className="mt-5 max-w-2xl text-base leading-relaxed font-light text-slate-100/90 sm:text-lg">
               {heroSubtitle}
             </p>
           </div>
@@ -261,21 +234,24 @@ export default async function ServicesPage({
       {/* Main Content */}
       <section
         aria-labelledby="services-list-heading"
-        className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-20"
+        className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-24"
       >
-        <div className="mb-8">
-          <p className="text-xs font-bold tracking-[0.22em] text-[#312E81] uppercase">
-            {t('sectionEyebrow')}
-          </p>
+        <div className="mb-10">
+          <div className="flex items-center gap-3">
+            <span className="h-px w-8 bg-amber-700/60" aria-hidden="true" />
+            <p className="text-[11px] font-medium tracking-[0.2em] text-amber-700 uppercase">
+              {t('sectionEyebrow')}
+            </p>
+          </div>
           <h2
             id="services-list-heading"
-            className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl"
+            className="mt-3 font-serif text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl"
           >
             {t('sectionTitle')}
           </h2>
         </div>
 
-        {/* Highlighted Sunday Service Banner (Sleek & Compact) */}
+        {/* Highlighted Sunday Service Architectural Band */}
         {highlightedServices.length > 0 && (
           <div className="space-y-4">
             {highlightedServices.map((service, index) => {
@@ -297,58 +273,47 @@ export default async function ServicesPage({
               return (
                 <article
                   key={service._key || `highlight-${service.title}-${index}`}
-                  className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1E1B4B] via-[#312E81] to-[#3730A3] p-6 text-white shadow-sm sm:px-8 sm:py-7"
+                  className="rounded-sm border border-[#1E1B4B] bg-[#14122E] p-6 text-white sm:px-8 sm:py-8"
                 >
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -right-16 -bottom-16 h-56 w-56 rounded-full bg-amber-400/15 blur-3xl"
-                  />
-
-                  <div className="relative grid grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-8">
+                  <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-10">
                     <div className="lg:col-span-7">
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-amber-200">
-                        <span className="tracking-[0.16em] uppercase">
-                          {formatLabel}
-                        </span>
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-medium tracking-[0.2em] text-amber-300 uppercase">
+                        <span>{formatLabel}</span>
                         {service.locationOrPlatform && (
                           <>
-                            <span className="text-white/35" aria-hidden="true">
-                              •
+                            <span className="text-white/30" aria-hidden="true">
+                              ·
                             </span>
-                            <span className="inline-flex items-center gap-1 text-indigo-100/90">
-                              <MapPin
-                                className="h-3.5 w-3.5 text-amber-300"
-                                aria-hidden="true"
-                              />
-                              <span>{service.locationOrPlatform}</span>
+                            <span className="text-slate-300">
+                              {service.locationOrPlatform}
                             </span>
                           </>
                         )}
                       </div>
 
-                      <h3 className="mt-2.5 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                      <h3 className="mt-3 font-serif text-2xl font-semibold tracking-tight text-white sm:text-3xl">
                         {service.title}
                       </h3>
 
                       {service.description && (
-                        <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-indigo-100/90 sm:text-[15px]">
+                        <p className="mt-3 max-w-2xl text-sm leading-relaxed font-light text-slate-200/90 sm:text-[15px]">
                           {service.description}
                         </p>
                       )}
                     </div>
 
-                    <div className="space-y-3 lg:col-span-5">
-                      <div className="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3.5 backdrop-blur-md">
+                    <div className="space-y-3 border-t border-white/15 pt-5 lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+                      <div className="flex items-start gap-3">
                         <Clock
-                          className="h-5 w-5 shrink-0 text-amber-300"
+                          className="mt-0.5 h-4 w-4 shrink-0 text-amber-300"
                           aria-hidden="true"
                         />
                         <div className="min-w-0">
-                          <p className="text-base font-extrabold text-white sm:text-lg">
+                          <p className="text-base font-semibold tracking-wide text-white sm:text-lg">
                             {service.schedule}
                           </p>
                           {service.subSchedule && (
-                            <p className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-amber-200">
+                            <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-amber-200">
                               <BookOpen
                                 className="h-3.5 w-3.5 shrink-0"
                                 aria-hidden="true"
@@ -403,14 +368,12 @@ export default async function ServicesPage({
           </div>
         )}
 
-        {/* Condensed Modern Horizontal List for All Other Weekly Services */}
+        {/* Editorial Horizontal Hairline List for All Other Weekly Services */}
         {regularServices.length > 0 && (
-          <div className="mt-7 divide-y divide-slate-200/80 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xs">
+          <div className="mt-10 divide-y divide-stone-200 border-y border-stone-200 bg-white">
             {regularServices.map((service, index) => {
               const formatKey = normalizeServiceFormat(service.format);
               const formatLabel = t(`format.${formatKey}`);
-              const visuals = getFormatVisuals(formatKey);
-              const FormatIcon = visuals.icon;
               const isHomePrayer = formatKey === 'home_prayer';
               const isOnlineFormat =
                 formatKey === 'online' || formatKey === 'hybrid';
@@ -427,70 +390,60 @@ export default async function ServicesPage({
               return (
                 <article
                   key={service._key || `service-row-${service.title}-${index}`}
-                  className="flex flex-col gap-4 p-5 transition-colors hover:bg-slate-50/60 sm:px-7 sm:py-6 lg:flex-row lg:items-center lg:justify-between lg:gap-8"
+                  className="flex flex-col gap-5 px-5 py-6 transition-colors hover:bg-[#FAF8F5]/70 sm:px-7 lg:flex-row lg:items-center lg:justify-between lg:gap-10"
                 >
-                  {/* Left: Meta + Title + Description */}
+                  {/* Left: Editorial Meta + Serif Title + Description */}
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${visuals.badgeClass}`}
-                      >
-                        <FormatIcon
-                          className="h-3 w-3 shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span>{formatLabel}</span>
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-medium tracking-[0.18em] uppercase">
+                      <span className="text-amber-700">{formatLabel}</span>
+                      <span className="text-stone-300" aria-hidden="true">
+                        ·
                       </span>
+                      <span className="text-[#1E1B4B]">{service.schedule}</span>
+                      {service.locationOrPlatform && (
+                        <>
+                          <span className="text-stone-300" aria-hidden="true">
+                            ·
+                          </span>
+                          <span className="inline-flex items-center gap-1 tracking-normal text-slate-500 normal-case">
+                            <MapPin
+                              className="h-3 w-3 shrink-0 text-slate-400"
+                              aria-hidden="true"
+                            />
+                            <span>{service.locationOrPlatform}</span>
+                          </span>
+                        </>
+                      )}
+                    </div>
+
+                    <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <h3 className="font-serif text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">
+                        {service.title}
+                      </h3>
 
                       {showOnlineAccess &&
                         (!service.onlinePlatform ||
                           service.onlinePlatform === 'gotomeeting') && (
-                          <GoToLogo
-                            variant="light"
-                            size="sm"
-                            className="rounded-full border border-slate-200/80 bg-white px-2.5 py-0.5 shadow-2xs"
-                          />
+                          <GoToLogo variant="light" size="sm" />
                         )}
-
-                      <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#312E81]">
-                        <Clock
-                          className="h-3.5 w-3.5 shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span>{service.schedule}</span>
-                      </span>
-
-                      {service.locationOrPlatform && (
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
-                          <MapPin
-                            className="h-3.5 w-3.5 shrink-0 text-slate-400"
-                            aria-hidden="true"
-                          />
-                          <span>{service.locationOrPlatform}</span>
-                        </span>
-                      )}
                     </div>
 
-                    <h3 className="mt-2 text-lg font-extrabold tracking-tight text-slate-950 sm:text-xl">
-                      {service.title}
-                    </h3>
-
                     {service.subSchedule && (
-                      <p className="mt-1 text-xs font-semibold text-[#B45309]">
+                      <p className="mt-1 text-xs font-medium text-amber-800">
                         {service.subSchedule}
                       </p>
                     )}
 
                     {service.description && (
-                      <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-600">
+                      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">
                         {service.description}
                       </p>
                     )}
 
                     {isHomePrayer && (
-                      <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-amber-800/90">
+                      <p className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-medium text-amber-800">
                         <Lock
-                          className="h-3.5 w-3.5 shrink-0 text-[#B45309]"
+                          className="h-3.5 w-3.5 shrink-0 text-amber-700"
                           aria-hidden="true"
                         />
                         <span>{t('homePrivacyNote')}</span>
@@ -498,7 +451,7 @@ export default async function ServicesPage({
                     )}
                   </div>
 
-                  {/* Right: Compact Actions (Online Credentials + Apps OR Home Prayer Contact) */}
+                  {/* Right: Compact Actions */}
                   {(showOnlineAccess || (isHomePrayer && contactLink)) && (
                     <div className="shrink-0 lg:max-w-md">
                       {showOnlineAccess && (
@@ -525,10 +478,10 @@ export default async function ServicesPage({
                                 ? 'noopener noreferrer'
                                 : undefined
                             }
-                            className="inline-flex items-center gap-2 rounded-full border border-amber-300/80 bg-amber-50/70 px-4 py-2 text-xs font-bold text-amber-950 transition hover:-translate-y-0.5 hover:bg-amber-100/80"
+                            className="btn-brand-secondary px-4 py-2 text-xs"
                           >
                             <MessageCircle
-                              className="h-3.5 w-3.5 text-[#D97706]"
+                              className="h-3.5 w-3.5 text-amber-700"
                               aria-hidden="true"
                             />
                             <span>{t('requestAddress')}</span>
@@ -548,12 +501,15 @@ export default async function ServicesPage({
         )}
 
         {/* Airy Editorial Bottom Visit Strip */}
-        <aside className="mt-14 flex flex-col gap-6 border-t border-slate-200/80 pt-10 sm:flex-row sm:items-center sm:justify-between">
+        <aside className="mt-16 flex flex-col gap-6 border-t border-stone-200 pt-10 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-xl">
-            <p className="text-xs font-bold tracking-[0.2em] text-[#DC2626] uppercase">
-              {t('visitCtaEyebrow')}
-            </p>
-            <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950">
+            <div className="flex items-center gap-3">
+              <span className="h-px w-8 bg-amber-700/60" aria-hidden="true" />
+              <p className="text-[11px] font-medium tracking-[0.2em] text-amber-700 uppercase">
+                {t('visitCtaEyebrow')}
+              </p>
+            </div>
+            <h2 className="mt-3 font-serif text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
               {t('visitCtaTitle')}
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-600 sm:text-base">
@@ -562,7 +518,7 @@ export default async function ServicesPage({
           </div>
 
           <Link
-            href="/nous-visiter"
+            href="/nous-visiter#acces-itineraire"
             className="btn-brand-primary group shrink-0"
           >
             <span>{t('visitCtaButton')}</span>

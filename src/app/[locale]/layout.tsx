@@ -1,6 +1,6 @@
 import { Suspense, type ReactNode } from 'react';
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Geist, Geist_Mono, Playfair_Display } from 'next/font/google';
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
@@ -25,6 +25,13 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: '--font-geist-mono',
   subsets: ['latin'],
+});
+
+const playfairDisplay = Playfair_Display({
+  variable: '--font-playfair',
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  style: ['normal', 'italic'],
 });
 
 export function generateStaticParams() {
@@ -118,9 +125,9 @@ export default async function LocaleLayout({
     <html
       lang={htmlLang}
       data-scroll-behavior="smooth"
-      className={`${geistSans.variable} ${geistMono.variable} h-full scroll-smooth antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${playfairDisplay.variable} h-full scroll-smooth antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-[#F8FAFC] text-slate-900">
+      <body className="flex min-h-full flex-col bg-[#FAF8F5] text-slate-900">
         <NextIntlClientProvider locale={locale} messages={messages}>
           <AnnouncementBanner banner={siteSettings?.announcementBanner} />
           <Suspense fallback={<SiteHeader isMemberVerified={false} />}>

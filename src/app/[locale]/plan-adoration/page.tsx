@@ -130,17 +130,17 @@ export async function generateMetadata({
 function WorshipPlanSkeleton({ label }: { label: string }) {
   return (
     <div
-      className="space-y-4"
+      className="space-y-6"
       role="status"
       aria-live="polite"
       aria-label={label}
     >
-      <div className="h-10 w-60 animate-pulse rounded-xl bg-slate-200/70" />
-      <div className="h-52 animate-pulse rounded-2xl bg-slate-200/70" />
-      <div className="space-y-3">
-        <div className="h-32 animate-pulse rounded-2xl bg-slate-200/60" />
-        <div className="h-20 animate-pulse rounded-2xl bg-slate-200/60" />
-        <div className="h-36 animate-pulse rounded-2xl bg-slate-200/60" />
+      <div className="h-10 w-60 animate-pulse rounded-sm bg-stone-200/70" />
+      <div className="h-52 animate-pulse rounded-sm bg-stone-200/70" />
+      <div className="space-y-4">
+        <div className="h-28 animate-pulse rounded-sm bg-stone-200/60" />
+        <div className="h-20 animate-pulse rounded-sm bg-stone-200/60" />
+        <div className="h-32 animate-pulse rounded-sm bg-stone-200/60" />
       </div>
     </div>
   );
@@ -179,20 +179,20 @@ async function WorshipPlanContent({
           />
         )}
 
-        <section className="rounded-2xl border border-slate-200/80 bg-white px-6 py-12 text-center shadow-xs">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
+        <section className="rounded-sm border border-stone-200 bg-white px-6 py-14 text-center">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-sm border border-stone-200 bg-[#FAF8F5] text-amber-700">
             {isSpecificDateMissing ? (
-              <CalendarX2 className="h-6 w-6" aria-hidden="true" />
+              <CalendarX2 className="h-5 w-5" aria-hidden="true" />
             ) : (
-              <Music2 className="h-6 w-6" aria-hidden="true" />
+              <Music2 className="h-5 w-5" aria-hidden="true" />
             )}
           </div>
 
-          <h1 className="mt-4 text-lg font-bold text-slate-900">
+          <h1 className="mt-5 font-serif text-2xl font-medium tracking-tight text-slate-950">
             {isSpecificDateMissing ? t('empty.notFoundTitle') : t('empty.title')}
           </h1>
 
-          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-600">
+          <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-slate-600">
             {isSpecificDateMissing && requestedDate
               ? t('empty.notFoundDescription', {
                   date: formatWorshipDate(requestedDate, locale, 'long'),
@@ -202,11 +202,11 @@ async function WorshipPlanContent({
                 : t('empty.description')}
           </p>
 
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             {isSpecificDateMissing && (
               <Link
                 href="/plan-adoration"
-                className="inline-flex items-center gap-2 rounded-xl bg-indigo-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-900"
+                className="btn-brand-primary px-5 py-2.5 text-sm"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 <span>{t('archives.viewLatest')}</span>
@@ -215,7 +215,7 @@ async function WorshipPlanContent({
 
             <NextLink
               href="/studio"
-              className="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+              className="btn-brand-secondary px-5 py-2.5 text-sm"
             >
               {t('empty.openStudio')}
             </NextLink>
@@ -232,7 +232,7 @@ async function WorshipPlanContent({
   const theme = resolvePlanThemeColors(plan.dressCode, plan.date);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-8">
       {archives.length > 1 && (
         <SundayArchiveSelector
           archives={archives}
@@ -271,8 +271,8 @@ export default async function WorshipPlanPage({
   const t = await getTranslations({ locale: validLocale, namespace: 'worship' });
 
   return (
-    <div className="min-h-full bg-slate-50">
-      <div className="mx-auto max-w-2xl px-4 py-5 sm:px-6 sm:py-8">
+    <div className="min-h-full bg-[#FDFBF7]">
+      <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
         <Suspense fallback={<WorshipPlanSkeleton label={t('loading')} />}>
           <WorshipPlanContent locale={validLocale} searchParams={searchParams} />
         </Suspense>

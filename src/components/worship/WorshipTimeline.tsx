@@ -2,9 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ChevronRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import {
-  getContrastTextColor,
   hexToRgba,
   isVeryLightColor,
   type PlanThemeColors,
@@ -34,32 +33,8 @@ function resolveBibleVersion(block: LiturgyBlock): string | null {
   return block.bibleVersion?.trim() || null;
 }
 
-function getSectionBannerStyles(bannerHex: string, fallbackAccent: string) {
-  const textColor = getContrastTextColor(bannerHex);
-  const isVeryLight = isVeryLightColor(bannerHex);
-  const borderAccent = isVeryLight ? fallbackAccent : bannerHex;
-
-  return {
-    cardStyle: {
-      borderColor: hexToRgba(borderAccent, 0.24),
-    } satisfies React.CSSProperties,
-    bannerStyle: isVeryLight
-      ? ({
-          backgroundColor:
-            bannerHex.toUpperCase() === '#FFFFFF' ? '#F8FAFC' : bannerHex,
-          color: '#0F172A',
-          borderLeft: `4px solid ${fallbackAccent}`,
-          borderBottom: '1px solid #E2E8F0',
-        } satisfies React.CSSProperties)
-      : ({
-          backgroundColor: bannerHex,
-          color: textColor,
-        } satisfies React.CSSProperties),
-    bodyTintStyle: {
-      backgroundColor: hexToRgba(borderAccent, 0.03),
-    } satisfies React.CSSProperties,
-    accentHex: borderAccent,
-  };
+function resolveSectionAccent(bannerHex: string, fallbackAccent: string): string {
+  return isVeryLightColor(bannerHex) ? fallbackAccent : bannerHex;
 }
 
 export function WorshipTimeline({ items, theme }: WorshipTimelineProps) {
@@ -117,17 +92,20 @@ export function WorshipTimeline({ items, theme }: WorshipTimelineProps) {
   return (
     <section
       aria-labelledby="timeline-heading"
-      className="space-y-3.5"
+      className="space-y-8"
       style={{ '--plan-accent': theme.accent } as React.CSSProperties}
     >
-      <h2
-        id="timeline-heading"
-        className="px-1 text-xs font-semibold tracking-wider text-slate-500 uppercase"
-      >
-        {t('timelineTitle')}
-      </h2>
+      <div className="flex items-center gap-3 border-b border-stone-200 pb-3">
+        <span className="h-px w-7 bg-amber-700/70" aria-hidden="true" />
+        <h2
+          id="timeline-heading"
+          className="text-[11px] font-medium tracking-[0.22em] text-amber-800 uppercase"
+        >
+          {t('timelineTitle')}
+        </h2>
+      </div>
 
-      <ol className="space-y-3.5">
+      <ol className="space-y-9">
         {items.map((item, sectionIndex) => {
           const bannerHex =
             theme.colors[sectionIndex % theme.colors.length] ?? theme.primary;
@@ -218,31 +196,36 @@ function SongBlockSection({
       });
     }
   });
-  const { cardStyle, bannerStyle, accentHex } = getSectionBannerStyles(
-    bannerHex,
-    fallbackAccent,
-  );
+  const accentHex = resolveSectionAccent(bannerHex, fallbackAccent);
 
   return (
-    <li
-      className="overflow-hidden rounded-2xl border bg-white shadow-xs"
-      style={cardStyle}
-    >
+    <li>
       <div
-        className="flex items-baseline justify-between gap-3 px-4 py-2.5 sm:px-5"
-        style={bannerStyle}
+        className="flex items-baseline justify-between gap-4 border-b pb-2.5"
+        style={{ borderBottomColor: hexToRgba(accentHex, 0.35) }}
       >
-        <h3 className="min-w-0 break-words text-xs font-bold tracking-wider uppercase">
-          {title}
-        </h3>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span
+            className="h-3 w-[3px] shrink-0"
+            style={{ backgroundColor: accentHex }}
+            aria-hidden="true"
+          />
+          <h3
+            className="min-w-0 break-words text-[11px] font-semibold tracking-[0.2em] uppercase"
+            style={{ color: accentHex }}
+          >
+            {title}
+          </h3>
+        </div>
+
         {block.blockKey && (
-          <span className="shrink-0 text-xs font-semibold whitespace-nowrap opacity-90">
+          <span className="shrink-0 text-[11px] font-medium tracking-[0.16em] whitespace-nowrap text-slate-600 uppercase">
             {t('keyPrefix')} {block.blockKey}
           </span>
         )}
       </div>
 
-      <ul className="divide-y divide-slate-100">
+      <ul className="divide-y divide-stone-200/80">
         {entries.map((entry, idx) => {
           const { song, customKey } = entry;
           const reference = formatSongReference(song);
@@ -253,7 +236,7 @@ function SongBlockSection({
           return (
             <li
               key={entry._key || `${song._id}-${idx}`}
-              className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5"
+              className="flex items-baseline justify-between gap-4 py-3.5"
             >
               <div className="min-w-0 flex-1">
                 {readableIndex !== undefined ? (
@@ -263,17 +246,17 @@ function SongBlockSection({
                       onOpenLyrics(title, readableSongs, readableIndex)
                     }
                     aria-label={t('lyricsAria', { title: song.title })}
-                    className="group inline-flex max-w-full cursor-pointer items-center gap-1.5 text-left text-[15px] font-semibold leading-snug text-slate-900 no-underline transition-colors hover:text-[var(--plan-accent)] focus:outline-none focus-visible:text-[var(--plan-accent)]"
+                    className="group inline-flex max-w-full cursor-pointer items-center gap-2 text-left font-serif text-[17px] leading-snug font-medium text-slate-900 no-underline transition-colors hover:text-[var(--plan-accent)] focus:outline-none focus-visible:text-[var(--plan-accent)] sm:text-lg"
                   >
                     <span className="break-words">{song.title}</span>
-                    <ChevronRight
-                      className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5"
+                    <ArrowRight
+                      className="h-3.5 w-3.5 shrink-0 opacity-65 transition-all group-hover:translate-x-1 group-hover:opacity-100"
                       style={{ color: accentHex }}
                       aria-hidden="true"
                     />
                   </button>
                 ) : (
-                  <p className="break-words text-[15px] font-semibold leading-snug text-slate-900">
+                  <p className="break-words font-serif text-[17px] leading-snug font-medium text-slate-900 sm:text-lg">
                     {song.title}
                   </p>
                 )}
@@ -282,13 +265,13 @@ function SongBlockSection({
               {hasRightMeta && (
                 <div className="flex shrink-0 items-baseline gap-1.5 whitespace-nowrap">
                   {reference && (
-                    <span className="shrink-0 text-xs font-medium whitespace-nowrap text-slate-500">
+                    <span className="shrink-0 text-[11px] font-medium tracking-[0.14em] whitespace-nowrap text-amber-800 uppercase">
                       {reference}
                     </span>
                   )}
 
                   {compactKey && (
-                    <span className="shrink-0 text-xs font-medium whitespace-nowrap text-slate-400">
+                    <span className="shrink-0 text-[11px] font-semibold tracking-[0.1em] whitespace-nowrap text-slate-500">
                       {reference ? `· ${compactKey}` : compactKey}
                     </span>
                   )}
@@ -324,37 +307,41 @@ function LiturgyBlockSection({
   const bibleVersion = resolveBibleVersion(block);
   const hasScriptureText = Boolean(block.scriptureText?.trim());
   const scriptureRef = block.scriptureReference?.trim();
-  const { cardStyle, bannerStyle, bodyTintStyle, accentHex } =
-    getSectionBannerStyles(bannerHex, fallbackAccent);
+  const accentHex = resolveSectionAccent(bannerHex, fallbackAccent);
 
   const hasBodyContent = Boolean(
     block.person || scriptureRef || hasScriptureText,
   );
 
   return (
-    <li
-      className="overflow-hidden rounded-2xl border bg-white shadow-xs"
-      style={cardStyle}
-    >
+    <li>
       <div
-        className="flex items-baseline justify-between gap-3 px-4 py-2.5 sm:px-5"
-        style={bannerStyle}
+        className="flex items-baseline justify-between gap-4 border-b pb-2.5"
+        style={{ borderBottomColor: hexToRgba(accentHex, 0.35) }}
       >
-        <h3 className="min-w-0 break-words text-xs font-bold tracking-wider uppercase">
-          {stepLabel}
-        </h3>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span
+            className="h-3 w-[3px] shrink-0"
+            style={{ backgroundColor: accentHex }}
+            aria-hidden="true"
+          />
+          <h3
+            className="min-w-0 break-words text-[11px] font-semibold tracking-[0.2em] uppercase"
+            style={{ color: accentHex }}
+          >
+            {stepLabel}
+          </h3>
+        </div>
+
         {bibleVersion && (
-          <span className="shrink-0 text-xs font-semibold whitespace-nowrap opacity-90">
+          <span className="shrink-0 text-[11px] font-medium tracking-[0.16em] whitespace-nowrap text-slate-500 uppercase">
             {bibleVersion}
           </span>
         )}
       </div>
 
       {hasBodyContent && (
-        <div
-          className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-4 py-3 sm:px-5"
-          style={bodyTintStyle}
-        >
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5 border-b border-stone-200/70 py-3.5">
           <div className="min-w-0 flex-1">
             {scriptureRef ? (
               hasScriptureText ? (
@@ -364,17 +351,17 @@ function LiturgyBlockSection({
                     onOpenScripture(block, stepLabel, bibleVersion)
                   }
                   aria-label={t('readPassageAria', { reference: scriptureRef })}
-                  className="group inline-flex max-w-full cursor-pointer items-center gap-1.5 text-left text-[15px] font-semibold leading-snug text-slate-900 no-underline transition-colors hover:text-[var(--plan-accent)] focus:outline-none focus-visible:text-[var(--plan-accent)]"
+                  className="group inline-flex max-w-full cursor-pointer items-center gap-2 text-left font-serif text-[17px] leading-snug font-medium text-slate-900 no-underline transition-colors hover:text-[var(--plan-accent)] focus:outline-none focus-visible:text-[var(--plan-accent)] sm:text-lg"
                 >
                   <span className="break-words">{scriptureRef}</span>
-                  <ChevronRight
-                    className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5"
+                  <ArrowRight
+                    className="h-3.5 w-3.5 shrink-0 opacity-65 transition-all group-hover:translate-x-1 group-hover:opacity-100"
                     style={{ color: accentHex }}
                     aria-hidden="true"
                   />
                 </button>
               ) : (
-                <p className="break-words text-[15px] font-semibold leading-snug text-slate-900">
+                <p className="break-words font-serif text-[17px] leading-snug font-medium text-slate-900 sm:text-lg">
                   {scriptureRef}
                 </p>
               )
@@ -383,24 +370,24 @@ function LiturgyBlockSection({
                 type="button"
                 onClick={() => onOpenScripture(block, stepLabel, bibleVersion)}
                 aria-label={t('readPassageAria', { reference: stepLabel })}
-                className="group inline-flex max-w-full cursor-pointer items-center gap-1.5 text-left text-[15px] font-semibold leading-snug text-slate-900 no-underline transition-colors hover:text-[var(--plan-accent)] focus:outline-none focus-visible:text-[var(--plan-accent)]"
+                className="group inline-flex max-w-full cursor-pointer items-center gap-2 text-left font-serif text-[17px] leading-snug font-medium text-slate-900 no-underline transition-colors hover:text-[var(--plan-accent)] focus:outline-none focus-visible:text-[var(--plan-accent)] sm:text-lg"
               >
                 <span>{t('readPassageButton')}</span>
-                <ChevronRight
-                  className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5"
+                <ArrowRight
+                  className="h-3.5 w-3.5 shrink-0 opacity-65 transition-all group-hover:translate-x-1 group-hover:opacity-100"
                   style={{ color: accentHex }}
                   aria-hidden="true"
                 />
               </button>
             ) : block.person ? (
-              <p className="break-words text-[15px] font-semibold leading-snug text-slate-900">
+              <p className="break-words font-serif text-[17px] leading-snug font-medium text-slate-900 sm:text-lg">
                 {block.person}
               </p>
             ) : null}
           </div>
 
           {block.person && (scriptureRef || hasScriptureText) && (
-            <p className="min-w-0 break-words text-sm font-medium text-slate-600">
+            <p className="min-w-0 break-words text-sm text-slate-600">
               {block.person}
             </p>
           )}

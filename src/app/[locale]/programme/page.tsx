@@ -7,7 +7,6 @@ import {
   ArrowLeft,
   BookOpen,
   CalendarCheck,
-  Clock,
   FileText,
   Sparkles,
   User,
@@ -56,46 +55,35 @@ function ScheduleList({
   items: ProgramScheduleItem[];
   accent: 'indigo' | 'communion';
 }) {
-  const pillClass =
-    accent === 'communion'
-      ? 'bg-rose-50 text-rose-900 border border-rose-200/80'
-      : 'bg-indigo-50 text-[#312E81] border border-indigo-200/70';
-
-  const dotClass =
-    accent === 'communion' ? 'bg-rose-700' : 'bg-[#312E81]';
+  const timeColor =
+    accent === 'communion' ? 'text-rose-800' : 'text-amber-800';
 
   return (
-    <ol className="divide-y divide-slate-200/80">
+    <ol className="divide-y divide-stone-200/80">
       {items.map((item, idx) => (
         <li
           key={item._key || `${item.role}-${idx}`}
-          className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:gap-5"
+          className="flex flex-col gap-1 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-baseline sm:gap-6"
         >
-          {item.timeRange?.trim() ? (
-            <span
-              className={`inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs font-bold ${pillClass}`}
-            >
-              <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
-              <span>{item.timeRange.trim()}</span>
-            </span>
-          ) : (
-            <span
-              className={`mt-2 hidden h-2 w-2 shrink-0 rounded-full sm:inline-block ${dotClass}`}
-              aria-hidden="true"
-            />
-          )}
+          <span
+            className={`w-28 shrink-0 font-mono text-xs font-medium tracking-wide ${
+              item.timeRange?.trim() ? timeColor : 'text-stone-400'
+            }`}
+          >
+            {item.timeRange?.trim() || '—'}
+          </span>
 
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <h3 className="text-base font-extrabold tracking-tight text-slate-950">
+              <h3 className="font-serif text-base font-medium tracking-tight text-slate-950 sm:text-lg">
                 {item.role}
               </h3>
               {item.person?.trim() && (
                 <>
-                  <span className="text-slate-300" aria-hidden="true">
-                    •
+                  <span className="text-stone-300" aria-hidden="true">
+                    ·
                   </span>
-                  <span className="text-sm font-semibold text-slate-700 sm:text-[15px]">
+                  <span className="text-sm font-medium text-slate-700 sm:text-[15px]">
                     {item.person.trim()}
                   </span>
                 </>
@@ -142,17 +130,17 @@ async function SundayProgramContent({
   if (!program) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-20 text-center sm:px-6">
-        <span className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-[#312E81]">
-          <CalendarCheck className="h-7 w-7" aria-hidden="true" />
+        <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-sm border border-stone-200 bg-white text-amber-700">
+          <CalendarCheck className="h-6 w-6" aria-hidden="true" />
         </span>
-        <h1 className="mt-5 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+        <h1 className="mt-5 font-serif text-2xl font-medium tracking-tight text-slate-950 sm:text-3xl">
           {t('emptyTitle')}
         </h1>
         <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
           {t('emptyDescription')}
         </p>
         <div className="mt-7">
-          <NextLink href="/studio" className="btn-brand-primary">
+          <NextLink href="/studio" className="btn-brand-primary px-5 py-2.5 text-sm">
             <FileText className="h-4 w-4" aria-hidden="true" />
             <span>{t('openStudio')}</span>
           </NextLink>
@@ -183,16 +171,16 @@ async function SundayProgramContent({
   );
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14 print:max-w-none print:px-0 print:py-0">
+    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12 print:max-w-none print:px-0 print:py-0">
       {/* Top Action Bar (PDF Download, Print & Recent Archives) */}
-      <div className="mb-8 flex flex-col gap-4 border-b border-slate-200/80 pb-6 sm:flex-row sm:items-center sm:justify-between print:hidden">
+      <div className="mb-8 flex flex-col gap-4 border-b border-stone-200 pb-6 sm:flex-row sm:items-center sm:justify-between print:hidden">
         <ProgramPdfButton program={program} />
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-4">
           {isArchiveView && (
             <Link
               href="/programme"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#312E81] transition hover:underline"
+              className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.16em] text-[#312E81] uppercase transition hover:underline"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t('viewLatest')}</span>
@@ -207,110 +195,115 @@ async function SundayProgramContent({
         </div>
       </div>
 
-      {/* Official Program Document Sheet */}
-      <article className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xs print:rounded-none print:border-0 print:shadow-none">
-        {/* Official Header */}
-        <header className="border-b border-slate-200/80 bg-gradient-to-br from-[#1E1B4B] via-[#312E81] to-[#3730A3] px-6 py-8 text-center text-white sm:px-10 sm:py-10 print:bg-white print:px-0 print:py-4 print:text-slate-950">
-          <p className="text-[11px] font-bold tracking-[0.22em] text-amber-300 uppercase print:text-slate-700">
+      {/* Official Classic Liturgical Bulletin Sheet */}
+      <article className="rounded-sm border border-stone-200 border-t-2 border-t-[#312E81] bg-white print:rounded-none print:border-0">
+        {/* Editorial Header */}
+        <header className="border-b border-stone-200 px-6 py-9 text-center sm:px-12 sm:py-12 print:px-0 print:py-4">
+          <p className="text-[11px] font-medium tracking-[0.24em] text-amber-700 uppercase print:text-slate-700">
             {t('eyebrow')}
           </p>
-          <p className="mt-2 text-sm font-extrabold tracking-[0.06em] text-indigo-100 uppercase sm:text-base print:text-slate-950">
+          <p className="mt-2 text-xs font-semibold tracking-[0.16em] text-slate-600 uppercase sm:text-sm print:text-slate-950">
             {t('churchHeader')}
           </p>
-          <h1 className="mt-3 text-3xl leading-tight font-extrabold tracking-tight text-white sm:text-4xl print:text-2xl print:text-slate-950">
+          <div
+            className="mx-auto my-4 h-px w-16 bg-amber-700/50 print:bg-slate-400"
+            aria-hidden="true"
+          />
+          <h1 className="font-serif text-3xl leading-tight font-medium tracking-tight text-slate-950 sm:text-4xl print:text-2xl">
             {formattedDate}
           </h1>
         </header>
 
-        <div className="space-y-8 p-6 sm:p-10 print:space-y-6 print:px-0 print:py-6">
-          {/* Editorial Metadata Block */}
-          {hasMeta && (
-            <section
-              aria-label={t('eyebrow')}
-              className="rounded-2xl border border-slate-200/80 bg-[#F8FAFC] p-5 sm:p-6 print:rounded-xl print:bg-white"
+        {/* Editorial Metadata Band */}
+        {hasMeta && (
+          <section
+            aria-label={t('eyebrow')}
+            className="border-b border-stone-200 bg-[#FAF8F5] px-6 py-6 sm:px-12 sm:py-8 print:bg-white print:px-0"
+          >
+            {program.yearTheme?.trim() && (
+              <div className="border-b border-stone-200/90 pb-5">
+                <p className="text-[11px] font-medium tracking-[0.2em] text-amber-800 uppercase">
+                  {t('yearTheme')}
+                </p>
+                <p className="mt-1.5 font-serif text-base leading-relaxed text-slate-950 italic sm:text-lg">
+                  {program.yearTheme.trim()}
+                </p>
+              </div>
+            )}
+
+            <dl
+              className={`grid grid-cols-1 gap-5 sm:grid-cols-2 ${
+                program.yearTheme?.trim() ? 'pt-5' : ''
+              }`}
             >
-              {program.yearTheme?.trim() && (
-                <div className="border-b border-slate-200/80 pb-4">
-                  <p className="text-[11px] font-bold tracking-[0.18em] text-[#312E81] uppercase">
-                    {t('yearTheme')}
-                  </p>
-                  <p className="mt-1 text-sm font-extrabold tracking-tight text-slate-950 sm:text-base">
-                    {program.yearTheme.trim()}
-                  </p>
+              {program.subject?.trim() && (
+                <div className="sm:col-span-2">
+                  <dt className="text-[11px] font-medium tracking-[0.18em] text-slate-500 uppercase">
+                    {t('subject')}
+                  </dt>
+                  <dd className="mt-1 font-serif text-lg font-medium tracking-tight text-slate-950 sm:text-xl">
+                    {program.subject.trim()}
+                  </dd>
                 </div>
               )}
 
-              <dl
-                className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${
-                  program.yearTheme?.trim() ? 'pt-4' : ''
-                }`}
-              >
-                {program.subject?.trim() && (
-                  <div className="sm:col-span-2">
-                    <dt className="text-[11px] font-bold tracking-[0.16em] text-slate-500 uppercase">
-                      {t('subject')}
-                    </dt>
-                    <dd className="mt-1 text-base font-extrabold tracking-tight text-slate-950 sm:text-lg">
-                      {program.subject.trim()}
-                    </dd>
-                  </div>
-                )}
+              {program.readingText?.trim() && (
+                <div>
+                  <dt className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-[0.18em] text-slate-500 uppercase">
+                    <BookOpen
+                      className="h-3.5 w-3.5 text-[#312E81]"
+                      aria-hidden="true"
+                    />
+                    <span>{t('readingText')}</span>
+                  </dt>
+                  <dd className="mt-1 text-sm font-medium text-slate-900 sm:text-[15px]">
+                    {program.readingText.trim()}
+                  </dd>
+                </div>
+              )}
 
-                {program.readingText?.trim() && (
-                  <div>
-                    <dt className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[0.16em] text-slate-500 uppercase">
-                      <BookOpen
-                        className="h-3.5 w-3.5 text-[#312E81]"
-                        aria-hidden="true"
-                      />
-                      <span>{t('readingText')}</span>
-                    </dt>
-                    <dd className="mt-1 text-sm font-semibold text-slate-900 sm:text-[15px]">
-                      {program.readingText.trim()}
-                    </dd>
-                  </div>
-                )}
+              {program.baseText?.trim() && (
+                <div>
+                  <dt className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-[0.18em] text-slate-500 uppercase">
+                    <Sparkles
+                      className="h-3.5 w-3.5 text-amber-700"
+                      aria-hidden="true"
+                    />
+                    <span>{t('baseText')}</span>
+                  </dt>
+                  <dd className="mt-1 text-sm font-medium text-slate-900 sm:text-[15px]">
+                    {program.baseText.trim()}
+                  </dd>
+                </div>
+              )}
 
-                {program.baseText?.trim() && (
-                  <div>
-                    <dt className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[0.16em] text-slate-500 uppercase">
-                      <Sparkles
-                        className="h-3.5 w-3.5 text-[#D97706]"
-                        aria-hidden="true"
-                      />
-                      <span>{t('baseText')}</span>
-                    </dt>
-                    <dd className="mt-1 text-sm font-semibold text-slate-900 sm:text-[15px]">
-                      {program.baseText.trim()}
-                    </dd>
-                  </div>
-                )}
+              {program.preacher?.trim() && (
+                <div className="sm:col-span-2">
+                  <dt className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-[0.18em] text-slate-500 uppercase">
+                    <User
+                      className="h-3.5 w-3.5 text-[#DC2626]"
+                      aria-hidden="true"
+                    />
+                    <span>{t('preacher')}</span>
+                  </dt>
+                  <dd className="mt-1 font-serif text-lg font-medium text-slate-950">
+                    {program.preacher.trim()}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </section>
+        )}
 
-                {program.preacher?.trim() && (
-                  <div className="sm:col-span-2">
-                    <dt className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[0.16em] text-slate-500 uppercase">
-                      <User
-                        className="h-3.5 w-3.5 text-[#DC2626]"
-                        aria-hidden="true"
-                      />
-                      <span>{t('preacher')}</span>
-                    </dt>
-                    <dd className="mt-1 text-base font-extrabold text-slate-950">
-                      {program.preacher.trim()}
-                    </dd>
-                  </div>
-                )}
-              </dl>
-            </section>
-          )}
-
+        <div className="space-y-10 px-6 py-8 sm:px-12 sm:py-10 print:space-y-6 print:px-0 print:py-6">
           {/* Service Schedule */}
           {serviceItems.length > 0 && (
             <section aria-labelledby="service-schedule-heading">
-              <div className="mb-5 flex items-center gap-3 border-b-2 border-[#312E81]/15 pb-3">
+              <div className="mb-6 flex items-center gap-3 border-b border-stone-200 pb-3">
+                <span className="h-px w-7 bg-[#312E81]" aria-hidden="true" />
                 <h2
                   id="service-schedule-heading"
-                  className="text-lg font-extrabold tracking-tight text-[#312E81] sm:text-xl"
+                  className="text-[11px] font-semibold tracking-[0.22em] text-[#312E81] uppercase"
                 >
                   {t('serviceScheduleTitle')}
                 </h2>
@@ -324,12 +317,13 @@ async function SundayProgramContent({
           {communionItems.length > 0 && (
             <section
               aria-labelledby="communion-schedule-heading"
-              className="rounded-2xl border border-rose-200/70 bg-rose-50/35 p-5 sm:p-6 print:rounded-xl print:bg-white"
+              className="rounded-sm border border-rose-200/80 bg-[#FDF8F8] p-6 sm:p-8 print:border-stone-200 print:bg-white print:p-0 print:pt-4"
             >
-              <div className="mb-5 flex items-center gap-3 border-b border-rose-200/80 pb-3">
+              <div className="mb-6 flex items-center gap-3 border-b border-rose-200/80 pb-3">
+                <span className="h-px w-7 bg-rose-800" aria-hidden="true" />
                 <h2
                   id="communion-schedule-heading"
-                  className="text-lg font-extrabold tracking-tight text-rose-900 sm:text-xl"
+                  className="text-[11px] font-semibold tracking-[0.22em] text-rose-900 uppercase"
                 >
                   {t('communionScheduleTitle')}
                 </h2>
@@ -346,9 +340,9 @@ async function SundayProgramContent({
 
 function ProgramLoadingFallback() {
   return (
-    <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6">
-      <div className="h-10 w-64 animate-pulse rounded-full bg-slate-200/80" />
-      <div className="mt-8 h-96 w-full animate-pulse rounded-3xl bg-slate-200/60" />
+    <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
+      <div className="h-10 w-64 animate-pulse rounded-sm bg-stone-200/80" />
+      <div className="mt-8 h-96 w-full animate-pulse rounded-sm bg-stone-200/60" />
     </div>
   );
 }
@@ -368,7 +362,7 @@ export default async function SundayProgramPage({
   setRequestLocale(validLocale);
 
   return (
-    <div className="min-h-full bg-[#F8FAFC] print:bg-white">
+    <div className="min-h-full bg-[#FDFBF7] print:bg-white">
       <Suspense fallback={<ProgramLoadingFallback />}>
         <SundayProgramContent
           locale={validLocale}

@@ -104,25 +104,25 @@ export function MapAndDirections({
 
   return (
     <div className="grid grid-cols-1 items-stretch gap-10 lg:grid-cols-12 lg:gap-12">
-      {/* Left: Open Editorial Practical Info (zero nested boxes) */}
+      {/* Left: Open Editorial Practical Info */}
       <div className="flex flex-col justify-between lg:col-span-5">
-        <div className="divide-y divide-slate-200/80 border-t border-slate-200/80">
+        <div className="divide-y divide-stone-200 border-t border-stone-200">
           {/* Address */}
-          <div className="flex items-start gap-4 py-6">
+          <div className="flex items-start gap-4 py-5">
             <MapPin
-              className="mt-0.5 h-5 w-5 shrink-0 text-[#312E81]"
+              className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
               aria-hidden="true"
             />
             <div className="min-w-0">
-              <p className="text-[11px] font-bold tracking-[0.18em] text-slate-500 uppercase">
+              <p className="text-[11px] font-medium tracking-[0.2em] text-amber-700 uppercase">
                 {t('addressLabel')}
               </p>
               {venueName && (
-                <p className="mt-1.5 text-base font-extrabold tracking-tight break-words text-slate-950">
+                <p className="mt-1.5 font-serif text-base font-semibold tracking-tight break-words text-slate-950">
                   {venueName}
                 </p>
               )}
-              <p className="mt-1 text-sm leading-relaxed break-words text-slate-600 sm:text-base">
+              <p className="mt-1 text-sm leading-relaxed break-words text-slate-600 sm:text-[15px]">
                 {address}
               </p>
             </div>
@@ -130,26 +130,26 @@ export function MapAndDirections({
 
           {/* Service Times */}
           {serviceTimes.length > 0 && (
-            <div className="flex items-start gap-4 py-6">
+            <div className="flex items-start gap-4 py-5">
               <Clock
-                className="mt-0.5 h-5 w-5 shrink-0 text-[#D97706]"
+                className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
                 aria-hidden="true"
               />
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-bold tracking-[0.18em] text-slate-500 uppercase">
+                <p className="text-[11px] font-medium tracking-[0.2em] text-amber-700 uppercase">
                   {t('scheduleLabel')}
                 </p>
-                <ul className="mt-2.5 space-y-2">
+                <ul className="mt-2 space-y-1.5">
                   {serviceTimes.map((slot, index) => (
                     <li
                       key={slot._key || `${slot.day}-${slot.time}-${index}`}
                       className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 text-sm sm:text-[15px]"
                     >
-                      <span className="font-bold text-slate-900">
+                      <span className="font-medium text-slate-900">
                         {slot.label}
                       </span>
-                      <span className="font-medium text-slate-600">
-                        {[slot.day, slot.time].filter(Boolean).join(' • ')}
+                      <span className="text-slate-600">
+                        {[slot.day, slot.time].filter(Boolean).join(' · ')}
                       </span>
                     </li>
                   ))}
@@ -159,13 +159,13 @@ export function MapAndDirections({
           )}
 
           {/* Free Parking */}
-          <div className="flex items-start gap-4 py-6">
+          <div className="flex items-start gap-4 py-5">
             <Car
-              className="mt-0.5 h-5 w-5 shrink-0 text-[#312E81]"
+              className="mt-0.5 h-4 w-4 shrink-0 text-[#1E1B4B]"
               aria-hidden="true"
             />
             <div className="min-w-0">
-              <p className="text-[11px] font-bold tracking-[0.18em] text-slate-500 uppercase">
+              <p className="text-[11px] font-medium tracking-[0.2em] text-slate-500 uppercase">
                 {t('parkingInfoLabel')}
               </p>
               <p className="mt-1.5 text-sm leading-relaxed text-slate-600 sm:text-[15px]">
@@ -176,14 +176,14 @@ export function MapAndDirections({
 
           {/* Children's Church (Ages 2 to 13) */}
           {(kidsInfoLabel || kidsInfoDescription) && (
-            <div className="flex items-start gap-4 py-6">
+            <div className="flex items-start gap-4 py-5">
               <Baby
-                className="mt-0.5 h-5 w-5 shrink-0 text-[#D97706]"
+                className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
                 aria-hidden="true"
               />
               <div className="min-w-0">
                 {kidsInfoLabel && (
-                  <p className="text-[11px] font-bold tracking-[0.18em] text-slate-500 uppercase">
+                  <p className="text-[11px] font-medium tracking-[0.2em] text-slate-500 uppercase">
                     {kidsInfoLabel}
                   </p>
                 )}
@@ -196,15 +196,15 @@ export function MapAndDirections({
             </div>
           )}
 
-          {/* Direct Contact (from Site Settings when configured) */}
+          {/* Direct Contact */}
           {(cleanPhone || cleanEmail) && (
-            <div className="flex items-start gap-4 py-6">
+            <div className="flex items-start gap-4 py-5">
               <Phone
-                className="mt-0.5 h-5 w-5 shrink-0 text-[#312E81]"
+                className="mt-0.5 h-4 w-4 shrink-0 text-[#1E1B4B]"
                 aria-hidden="true"
               />
               <div className="min-w-0 space-y-1.5">
-                <p className="text-[11px] font-bold tracking-[0.18em] text-slate-500 uppercase">
+                <p className="text-[11px] font-medium tracking-[0.2em] text-slate-500 uppercase">
                   Contact
                 </p>
                 <div className="flex flex-col gap-1 text-sm sm:text-[15px]">
@@ -212,21 +212,24 @@ export function MapAndDirections({
                     (telHref ? (
                       <a
                         href={telHref}
-                        className="inline-flex items-center gap-2 font-semibold text-slate-900 underline-offset-4 transition hover:text-[#312E81] hover:underline"
+                        className="inline-flex items-center gap-2 font-medium text-slate-900 underline-offset-4 transition hover:text-[#1E1B4B] hover:underline"
                       >
                         <span>{cleanPhone}</span>
                       </a>
                     ) : (
-                      <span className="font-semibold text-slate-900">
+                      <span className="font-medium text-slate-900">
                         {cleanPhone}
                       </span>
                     ))}
                   {cleanEmail && (
                     <a
                       href={`mailto:${cleanEmail}`}
-                      className="inline-flex items-center gap-2 text-slate-600 underline-offset-4 transition hover:text-[#312E81] hover:underline"
+                      className="inline-flex items-center gap-2 text-slate-600 underline-offset-4 transition hover:text-[#1E1B4B] hover:underline"
                     >
-                      <Mail className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+                      <Mail
+                        className="h-3.5 w-3.5 shrink-0 text-slate-400"
+                        aria-hidden="true"
+                      />
                       <span>{cleanEmail}</span>
                     </a>
                   )}
@@ -237,13 +240,13 @@ export function MapAndDirections({
 
           {/* Access & Entrance Note */}
           {accessNote && (
-            <div className="flex items-start gap-4 py-6">
+            <div className="flex items-start gap-4 py-5">
               <Info
-                className="mt-0.5 h-5 w-5 shrink-0 text-[#312E81]"
+                className="mt-0.5 h-4 w-4 shrink-0 text-[#1E1B4B]"
                 aria-hidden="true"
               />
               <div className="min-w-0">
-                <p className="text-[11px] font-bold tracking-[0.18em] text-slate-500 uppercase">
+                <p className="text-[11px] font-medium tracking-[0.2em] text-slate-500 uppercase">
                   {t('accessNoteLabel')}
                 </p>
                 <p className="mt-1.5 text-sm leading-relaxed break-words whitespace-pre-line text-slate-600 sm:text-[15px]">
@@ -254,8 +257,8 @@ export function MapAndDirections({
           )}
         </div>
 
-        {/* Clean Pill Actions */}
-        <div className="mt-4 flex flex-col gap-3 border-t border-slate-200/80 pt-6 sm:flex-row">
+        {/* Crisp Architectural Actions */}
+        <div className="mt-4 flex flex-col gap-3 border-t border-stone-200 pt-6 sm:flex-row">
           <a
             href={mapsUrl}
             target="_blank"
@@ -275,18 +278,18 @@ export function MapAndDirections({
             onClick={handleShareAddress}
             className={
               copied
-                ? 'inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-5 py-3.5 text-sm font-semibold text-emerald-800 shadow-xs transition-all duration-200'
-                : 'btn-brand-secondary flex-1 px-5'
+                ? 'inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-sm border border-emerald-300 bg-emerald-50 px-5 py-3 text-sm font-medium text-emerald-800 transition-colors'
+                : 'btn-brand-secondary flex-1 cursor-pointer px-5'
             }
           >
             {copied ? (
               <Check
-                className="h-4 w-4 shrink-0 text-emerald-600"
+                className="h-4 w-4 shrink-0 text-emerald-700"
                 aria-hidden="true"
               />
             ) : (
               <Share2
-                className="h-4 w-4 shrink-0 text-[#312E81]"
+                className="h-4 w-4 shrink-0 text-[#1E1B4B]"
                 aria-hidden="true"
               />
             )}
@@ -297,7 +300,7 @@ export function MapAndDirections({
 
       {/* Right: Interactive Google Map */}
       <div className="lg:col-span-7">
-        <div className="h-[340px] w-full overflow-hidden rounded-3xl border border-slate-200/80 bg-slate-100 shadow-sm sm:h-[400px] lg:h-full lg:min-h-[440px]">
+        <div className="h-[340px] w-full overflow-hidden rounded-sm border border-stone-200 bg-stone-100 sm:h-[400px] lg:h-full lg:min-h-[460px]">
           <iframe
             src={embedUrl}
             title={t('mapIframeTitle', { address })}

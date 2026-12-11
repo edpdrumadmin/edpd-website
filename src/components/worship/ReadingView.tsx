@@ -192,35 +192,36 @@ export function ReadingView({
       role="dialog"
       aria-modal="true"
       aria-labelledby="reading-view-title"
-      className="fixed inset-0 z-50 flex flex-col bg-white"
+      className="fixed inset-0 z-50 flex flex-col bg-[#FDFBF7]"
     >
-      {/* Top sticky reading bar: Back + Font Size (- Aa +) */}
+      {/* Minimalist Top Bar: Back + Rectangular Fine Font Controls (- Aa +) */}
       <header
-        className="sticky top-0 z-10 shrink-0 border-b border-slate-200/80 bg-white/95 backdrop-blur-xs"
-        style={{ borderTop: `3px solid ${accentColor}` }}
+        className="sticky top-0 z-10 shrink-0 border-b border-stone-200 bg-[#FDFBF7]/95 backdrop-blur-xs"
+        style={{ borderTop: `2px solid ${accentColor}` }}
       >
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <button
             type="button"
             onClick={onBack}
-            style={{ color: accentColor }}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg py-1 pr-2 text-sm font-semibold transition hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+            className="inline-flex cursor-pointer items-center gap-1.5 py-1 pr-2 text-xs font-medium tracking-[0.14em] text-slate-700 uppercase transition hover:text-slate-950 focus:outline-none"
           >
             <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{t('back')}</span>
           </button>
 
-          <div className="flex items-center gap-1">
+          <div className="inline-flex items-center rounded-sm border border-stone-300 bg-white">
             <button
               type="button"
               onClick={() => setFontSizeIndex((idx) => Math.max(0, idx - 1))}
               disabled={fontSizeIndex === 0}
               aria-label={t('lyricsDecreaseFont')}
-              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center border-r border-stone-200 text-slate-600 transition hover:bg-stone-50 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-35"
             >
               <Minus className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
-            <span className="px-1.5 text-xs font-medium text-slate-500">Aa</span>
+            <span className="px-2.5 font-serif text-xs font-medium text-slate-600">
+              Aa
+            </span>
             <button
               type="button"
               onClick={() =>
@@ -230,7 +231,7 @@ export function ReadingView({
               }
               disabled={fontSizeIndex === FONT_SIZES.length - 1}
               aria-label={t('lyricsIncreaseFont')}
-              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center border-l border-stone-200 text-slate-600 transition hover:bg-stone-50 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-35"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -238,7 +239,7 @@ export function ReadingView({
         </div>
       </header>
 
-      {/* Scrollable Reading Content (with horizontal touch swipe for songs) */}
+      {/* Scrollable Hymnal Paper Content */}
       <div
         ref={scrollContainerRef}
         onTouchStart={handleTouchStart}
@@ -246,48 +247,49 @@ export function ReadingView({
         className="flex-1 overflow-y-auto"
       >
         <article
-          className={`mx-auto max-w-2xl px-5 pt-7 sm:px-8 sm:pt-10 ${
-            showSongNavBar ? 'pb-32 sm:pb-28' : 'pb-12 sm:pb-14'
+          className={`mx-auto max-w-2xl px-5 pt-8 sm:px-8 sm:pt-12 ${
+            showSongNavBar ? 'pb-28 sm:pb-28' : 'pb-14 sm:pb-16'
           }`}
         >
           {isSong ? (
             <>
-              {/* Refined Section + Hymnal Reference + Tonality Subheader */}
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className="text-[11px] font-bold tracking-[0.16em] uppercase"
-                  style={{ color: accentColor }}
-                >
-                  {item.sectionTitle}
-                </span>
+              {/* Pure Editorial Metadata Line (zero pill badges) */}
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-medium tracking-[0.2em] uppercase">
+                <span className="text-amber-700">{item.sectionTitle}</span>
 
                 {songReference && (
-                  <span className="inline-flex items-center rounded-full border border-indigo-200/80 bg-indigo-50/80 px-2.5 py-0.5 text-xs font-semibold text-indigo-950">
-                    {songReference}
-                  </span>
+                  <>
+                    <span aria-hidden="true" className="text-stone-300">
+                      ·
+                    </span>
+                    <span className="text-slate-700">{songReference}</span>
+                  </>
                 )}
 
                 {effectiveKey && (
-                  <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-600">
-                    {t('keyPrefix')} {effectiveKey}
-                  </span>
+                  <>
+                    <span aria-hidden="true" className="text-stone-300">
+                      ·
+                    </span>
+                    <span className="text-slate-500">
+                      {t('keyPrefix')} {effectiveKey}
+                    </span>
+                  </>
                 )}
               </div>
 
               {/* Editorial Serif Song Title */}
               <h1
                 id="reading-view-title"
-                className="mt-2.5 font-serif text-2xl leading-snug font-bold tracking-tight break-words text-slate-900 sm:text-3xl"
+                className="mt-3 font-serif text-3xl leading-snug font-semibold tracking-tight break-words text-slate-950 sm:text-4xl"
               >
                 {title}
               </h1>
 
-              <hr className="my-6 border-slate-200/70" />
+              <hr className="my-7 border-stone-200" />
 
-              {/* Formatted Hymnal Stanzas */}
-              <div
-                className={`text-slate-800 ${FONT_SIZES[fontSizeIndex]}`}
-              >
+              {/* Classic Printed Hymnal Stanzas */}
+              <div className={`text-slate-800 ${FONT_SIZES[fontSizeIndex]}`}>
                 {stanzas.map((stanza, stanzaIdx) => {
                   const spacingClass =
                     stanzaIdx < stanzas.length - 1 ? 'mb-6' : '';
@@ -296,10 +298,10 @@ export function ReadingView({
                     return (
                       <section
                         key={`stanza-${stanzaIdx}`}
-                        className={`border-l-2 border-indigo-200 pl-4 italic ${spacingClass}`}
+                        className={`border-l border-amber-700/40 pl-5 italic ${spacingClass}`}
                       >
                         {stanza.label && (
-                          <p className="mb-1.5 font-sans text-[11px] font-bold tracking-[0.18em] text-indigo-900/80 uppercase not-italic">
+                          <p className="mb-1.5 font-sans text-[11px] font-medium tracking-[0.2em] text-amber-700 uppercase not-italic">
                             {stanza.label}
                           </p>
                         )}
@@ -318,10 +320,10 @@ export function ReadingView({
                     return (
                       <section
                         key={`stanza-${stanzaIdx}`}
-                        className={`border-l-2 border-slate-300 pl-4 ${spacingClass}`}
+                        className={`border-l border-stone-300 pl-5 ${spacingClass}`}
                       >
                         {stanza.label && (
-                          <p className="mb-1.5 font-sans text-[11px] font-bold tracking-[0.18em] text-slate-500 uppercase">
+                          <p className="mb-1.5 font-sans text-[11px] font-medium tracking-[0.2em] text-slate-500 uppercase">
                             {stanza.label}
                           </p>
                         )}
@@ -344,7 +346,7 @@ export function ReadingView({
                       >
                         <span
                           aria-hidden="true"
-                          className="mt-1 inline-flex min-w-[1.5rem] shrink-0 justify-end font-sans text-sm font-semibold text-indigo-900 tabular-nums"
+                          className="mt-0.5 inline-flex min-w-[1.5rem] shrink-0 justify-end font-serif text-base font-semibold text-amber-800 tabular-nums"
                         >
                           {stanza.label}.
                         </span>
@@ -376,37 +378,32 @@ export function ReadingView({
             </>
           ) : (
             <>
-              <p
-                className="text-xs font-semibold tracking-wider uppercase"
-                style={{ color: accentColor }}
-              >
-                {item.stepLabel}
-              </p>
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-medium tracking-[0.2em] uppercase">
+                <span className="text-amber-700">{item.stepLabel}</span>
+                {bibleVersion && (
+                  <>
+                    <span aria-hidden="true" className="text-stone-300">
+                      ·
+                    </span>
+                    <span className="text-slate-600">{bibleVersion}</span>
+                  </>
+                )}
+              </div>
 
               <h1
                 id="reading-view-title"
-                className="mt-1.5 font-serif text-2xl font-bold tracking-tight break-words text-slate-900 sm:text-3xl"
+                className="mt-3 font-serif text-3xl font-semibold tracking-tight break-words text-slate-950 sm:text-4xl"
               >
                 {title}
               </h1>
 
-              {(bibleVersion || readerName) && (
-                <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-slate-500">
-                  {bibleVersion && <span>{bibleVersion}</span>}
-                  {bibleVersion && readerName && (
-                    <span aria-hidden="true" className="text-slate-300">
-                      •
-                    </span>
-                  )}
-                  {readerName && (
-                    <span>
-                      {t('readerLabel')} : {readerName}
-                    </span>
-                  )}
+              {readerName && (
+                <p className="mt-2 text-sm text-slate-500">
+                  {t('readerLabel')} : {readerName}
                 </p>
               )}
 
-              <hr className="my-6 border-slate-200/70" />
+              <hr className="my-7 border-stone-200" />
 
               <div
                 className={`break-words whitespace-pre-line text-slate-800 ${FONT_SIZES[fontSizeIndex]}`}
@@ -418,11 +415,11 @@ export function ReadingView({
         </article>
       </div>
 
-      {/* Fixed Translucent Bottom Song Navigation Bar (when block has 2+ readable songs) */}
+      {/* Ultra-clean Fixed Bottom Navigation Bar (PRÉCÉDENT · Chant X / Y · SUIVANT) */}
       {showSongNavBar && (
         <nav
           aria-label={item.sectionTitle}
-          className="shrink-0 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
+          className="shrink-0 border-t border-stone-200 bg-[#FDFBF7]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
         >
           <div className="mx-auto grid max-w-2xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-2.5 sm:px-6">
             {/* Previous Song */}
@@ -435,24 +432,24 @@ export function ReadingView({
                   ? `${t('prevSong')} : ${prevSong.song.title}`
                   : t('prevSong')
               }
-              className="group flex min-w-0 cursor-pointer items-center gap-1.5 rounded-xl px-2 py-1.5 text-left transition hover:bg-slate-100/80 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent"
+              className="group flex min-w-0 cursor-pointer items-center gap-1.5 rounded-sm px-2 py-1.5 text-left transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
             >
               <ChevronLeft
                 className="h-4 w-4 shrink-0 text-slate-600 transition-transform group-hover:-translate-x-0.5"
                 aria-hidden="true"
               />
               <span className="min-w-0">
-                <span className="block text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                <span className="block text-[10px] font-medium tracking-[0.18em] text-amber-700 uppercase">
                   {t('prevSong')}
                 </span>
-                <span className="block truncate text-xs font-semibold text-slate-800 sm:text-sm">
+                <span className="block truncate font-serif text-xs font-medium text-slate-900 sm:text-sm">
                   {prevSong ? prevSong.song.title : '—'}
                 </span>
               </span>
             </button>
 
-            {/* Counter Indicator (Chant X / Y) */}
-            <span className="rounded-full border border-slate-200/80 bg-slate-50 px-2.5 py-1 text-[11px] font-bold whitespace-nowrap text-slate-600 tabular-nums">
+            {/* Pure Typographic Counter (zero pill) */}
+            <span className="px-2 text-[11px] font-medium tracking-[0.16em] whitespace-nowrap text-slate-500 uppercase tabular-nums">
               {t('songCounter', {
                 current: currentSongIndex + 1,
                 total: totalSongs,
@@ -469,13 +466,13 @@ export function ReadingView({
                   ? `${t('nextSong')} : ${nextSong.song.title}`
                   : t('nextSong')
               }
-              className="group flex min-w-0 cursor-pointer items-center justify-end gap-1.5 rounded-xl px-2 py-1.5 text-right transition hover:bg-slate-100/80 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent"
+              className="group flex min-w-0 cursor-pointer items-center justify-end gap-1.5 rounded-sm px-2 py-1.5 text-right transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
             >
               <span className="min-w-0">
-                <span className="block text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                <span className="block text-[10px] font-medium tracking-[0.18em] text-amber-700 uppercase">
                   {t('nextSong')}
                 </span>
-                <span className="block truncate text-xs font-semibold text-slate-800 sm:text-sm">
+                <span className="block truncate font-serif text-xs font-medium text-slate-900 sm:text-sm">
                   {nextSong ? nextSong.song.title : '—'}
                 </span>
               </span>

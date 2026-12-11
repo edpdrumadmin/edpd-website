@@ -142,9 +142,9 @@ export function OnlineAccessBox({
 
   /* Condensed horizontal mode for modern list rows */
   if (compact) {
-    const appPillClass = isDark
-      ? 'inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/20'
-      : 'inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-900 hover:text-white';
+    const appBtnClass = isDark
+      ? 'inline-flex items-center gap-1.5 rounded-sm border border-white/25 bg-white/5 px-3 py-1.5 text-xs font-medium text-white transition hover:border-white/60 hover:bg-white/15'
+      : 'inline-flex items-center gap-1.5 rounded-sm border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-900 hover:bg-slate-900 hover:text-white';
 
     return (
       <div className="flex flex-col items-start gap-2.5 lg:items-end">
@@ -262,8 +262,8 @@ export function OnlineAccessBox({
               rel="noopener noreferrer"
               className={
                 isDark
-                  ? 'inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-bold text-[#312E81] shadow-sm transition hover:-translate-y-0.5 hover:bg-indigo-50'
-                  : 'inline-flex items-center gap-2 rounded-full bg-[#312E81] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:-translate-y-0.5 hover:bg-[#3730A3]'
+                  ? 'inline-flex items-center gap-2 rounded-sm border border-white bg-white px-4 py-1.5 text-xs font-medium tracking-wide text-[#14122E] transition hover:bg-stone-100'
+                  : 'inline-flex items-center gap-2 rounded-sm border border-[#1E1B4B] bg-[#1E1B4B] px-4 py-1.5 text-xs font-medium tracking-wide text-white transition hover:bg-[#312E81]'
               }
             >
               <Video className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -281,7 +281,7 @@ export function OnlineAccessBox({
               target="_blank"
               rel="noopener noreferrer"
               title={t('appStore')}
-              className={appPillClass}
+              className={appBtnClass}
             >
               <AppleIcon className="h-3.5 w-3.5 shrink-0" />
               <span>{t('appStore')}</span>
@@ -294,7 +294,7 @@ export function OnlineAccessBox({
               target="_blank"
               rel="noopener noreferrer"
               title={t('googlePlay')}
-              className={appPillClass}
+              className={appBtnClass}
             >
               <GooglePlayIcon className="h-3.5 w-3.5 shrink-0" />
               <span>{t('googlePlay')}</span>
@@ -306,20 +306,20 @@ export function OnlineAccessBox({
   }
 
   const copyBtnClass = (active: boolean) =>
-    `inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+    `inline-flex shrink-0 items-center gap-1 rounded-sm border px-2.5 py-1 text-[11px] font-medium transition ${
       active
         ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
         : isDark
           ? 'border-white/20 bg-white/10 text-white hover:bg-white/20'
-          : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-200 hover:text-[#312E81]'
+          : 'border-stone-300 bg-white text-slate-700 hover:border-slate-900 hover:text-slate-950'
     }`;
 
   return (
     <div
-      className={`mt-5 space-y-3.5 rounded-2xl border p-4 ${
+      className={`mt-5 space-y-3.5 rounded-sm border p-4 ${
         isDark
-          ? 'border-white/15 bg-white/10 backdrop-blur-md'
-          : 'border-slate-200/80 bg-slate-50'
+          ? 'border-white/15 bg-white/10 backdrop-blur-xs'
+          : 'border-stone-200 bg-[#FAF8F5]'
       }`}
     >
       {showGoToLogo && (

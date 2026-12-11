@@ -84,6 +84,11 @@ export default async function VisitPage({
     getSiteSettings(validLocale),
   ]);
 
+  const defaultOfficialAddress =
+    validLocale === 'en'
+      ? '480 Rue Lessard, Saint-Nicéphore, QC J2A 2C9'
+      : '480, rue Lessard, Saint-Nicéphore, QC J2A 2C9';
+
   const title = visitData?.title?.trim() || t('defaultTitle');
   const subtitle = visitData?.subtitle?.trim() || t('defaultSubtitle');
   const venueName =
@@ -91,9 +96,9 @@ export default async function VisitPage({
     siteSettings?.churchName?.trim() ||
     t('defaultVenueName');
   const address =
-    visitData?.address?.trim() ||
     siteSettings?.address?.trim() ||
-    t('defaultAddress');
+    visitData?.address?.trim() ||
+    defaultOfficialAddress;
   const accessNote = visitData?.accessNote?.trim() || null;
   const parkingNote = siteSettings?.parkingNote?.trim() || null;
 
@@ -145,8 +150,8 @@ export default async function VisitPage({
 
   return (
     <div className="min-h-full bg-white">
-      {/* Uncluttered Cinematic Photo Hero */}
-      <section className="relative flex min-h-[52vh] items-center overflow-hidden bg-gradient-to-br from-[#1E1B4B] via-[#312E81] to-[#3730A3] text-white lg:min-h-[60vh]">
+      {/* Editorial Cinema Photo Hero */}
+      <section className="relative flex min-h-[48vh] items-center overflow-hidden bg-[#14122E] text-white lg:min-h-[56vh]">
         {heroMedia && (
           <Image
             src={heroMedia.url}
@@ -164,29 +169,32 @@ export default async function VisitPage({
           aria-hidden="true"
           className={
             heroMedia
-              ? 'absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/58 to-slate-950/40'
-              : 'absolute inset-0 bg-gradient-to-tr from-slate-950/45 via-transparent to-indigo-950/30'
+              ? 'absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/55 to-slate-950/25'
+              : 'absolute inset-0 bg-gradient-to-br from-[#14122E] via-[#1E1B4B] to-[#312E81]'
           }
         />
 
         <div className="relative mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
           <div className="max-w-3xl">
-            <p className="text-xs font-bold tracking-[0.24em] text-amber-300 uppercase">
-              {t('eyebrow')}
-            </p>
+            <div className="flex items-center gap-3">
+              <span className="h-px w-8 bg-amber-300/70" aria-hidden="true" />
+              <p className="text-[11px] font-medium tracking-[0.22em] text-amber-300 uppercase">
+                {t('eyebrow')}
+              </p>
+            </div>
 
-            <h1 className="mt-4 text-4xl leading-[1.04] font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl">
+            <h1 className="mt-4 font-serif text-4xl leading-[1.06] font-semibold tracking-tight text-white sm:text-5xl lg:text-6xl">
               {title}
             </h1>
 
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-100/90 sm:text-lg lg:text-xl">
+            <p className="mt-5 max-w-2xl text-base leading-relaxed font-light text-slate-100/90 sm:text-lg">
               {subtitle}
             </p>
 
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
               <a
                 href="#acces-itineraire"
-                className="group inline-flex items-center justify-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-bold text-[#312E81] shadow-xl shadow-slate-950/25 transition-all duration-200 hover:-translate-y-0.5 hover:bg-indigo-50 active:scale-[0.98]"
+                className="group inline-flex items-center justify-center gap-2 rounded-sm border border-white bg-white px-7 py-3 text-sm font-medium tracking-wide text-[#14122E] transition-colors hover:bg-stone-100"
               >
                 <span>{t('heroCtaLocation')}</span>
                 <ArrowRight
@@ -218,12 +226,15 @@ export default async function VisitPage({
         <span id="carte-acces" className="scroll-mt-24" aria-hidden="true" />
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="mb-10 max-w-2xl">
-            <p className="text-xs font-bold tracking-[0.22em] text-[#312E81] uppercase">
-              {t('mapSectionEyebrow')}
-            </p>
+            <div className="flex items-center gap-3">
+              <span className="h-px w-8 bg-amber-700/60" aria-hidden="true" />
+              <p className="text-[11px] font-medium tracking-[0.2em] text-amber-700 uppercase">
+                {t('mapSectionEyebrow')}
+              </p>
+            </div>
             <h2
               id="map-section-heading"
-              className="mt-3 text-3xl leading-[1.08] font-extrabold tracking-tight text-slate-950 sm:text-4xl"
+              className="mt-3 font-serif text-3xl leading-[1.12] font-semibold tracking-tight text-slate-950 sm:text-4xl"
             >
               {t('mapSectionTitle')}
             </h2>
@@ -244,14 +255,14 @@ export default async function VisitPage({
           />
 
           {/* Understated Editorial First-Sunday Practical Highlights */}
-          <div className="mt-12 grid grid-cols-1 gap-8 border-t border-slate-200/80 pt-10 md:grid-cols-3 lg:gap-10">
-            <div className="flex items-start gap-3.5">
+          <div className="mt-14 grid grid-cols-1 divide-y divide-stone-200 border-t border-stone-200 pt-10 md:grid-cols-3 md:divide-x md:divide-y-0">
+            <div className="flex items-start gap-3.5 py-5 first:pt-0 last:pb-0 md:px-7 md:py-0 md:first:pl-0 md:last:pr-0">
               <Car
-                className="mt-0.5 h-5 w-5 shrink-0 text-[#312E81]"
+                className="mt-0.5 h-4 w-4 shrink-0 text-[#1E1B4B]"
                 aria-hidden="true"
               />
               <div>
-                <p className="text-sm font-extrabold tracking-tight text-slate-950 sm:text-[15px]">
+                <p className="font-serif text-base font-semibold tracking-tight text-slate-950">
                   {t('practicalHighlights.parkingTitle')}
                 </p>
                 <p className="mt-1 text-sm leading-relaxed text-slate-600">
@@ -260,13 +271,13 @@ export default async function VisitPage({
               </div>
             </div>
 
-            <div className="flex items-start gap-3.5">
+            <div className="flex items-start gap-3.5 py-5 first:pt-0 last:pb-0 md:px-7 md:py-0 md:first:pl-0 md:last:pr-0">
               <Baby
-                className="mt-0.5 h-5 w-5 shrink-0 text-[#D97706]"
+                className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
                 aria-hidden="true"
               />
               <div>
-                <p className="text-sm font-extrabold tracking-tight text-slate-950 sm:text-[15px]">
+                <p className="font-serif text-base font-semibold tracking-tight text-slate-950">
                   {t('practicalHighlights.kidsTitle')}
                 </p>
                 <p className="mt-1 text-sm leading-relaxed text-slate-600">
@@ -275,13 +286,13 @@ export default async function VisitPage({
               </div>
             </div>
 
-            <div className="flex items-start gap-3.5">
+            <div className="flex items-start gap-3.5 py-5 first:pt-0 last:pb-0 md:px-7 md:py-0 md:first:pl-0 md:last:pr-0">
               <Clock
-                className="mt-0.5 h-5 w-5 shrink-0 text-[#DC2626]"
+                className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
                 aria-hidden="true"
               />
               <div>
-                <p className="text-sm font-extrabold tracking-tight text-slate-950 sm:text-[15px]">
+                <p className="font-serif text-base font-semibold tracking-tight text-slate-950">
                   {t('practicalHighlights.welcomeTitle')}
                 </p>
                 <p className="mt-1 text-sm leading-relaxed text-slate-600">
@@ -293,19 +304,22 @@ export default async function VisitPage({
         </div>
       </section>
 
-      {/* Airy Editorial "What to Expect" Section (no boxed cards) */}
+      {/* Warm Ivory Editorial "What to Expect" Section */}
       <section
         aria-labelledby="expectations-heading"
-        className="border-t border-slate-200/70 bg-[#F8FAFC] py-16 lg:py-24"
+        className="border-t border-stone-200 bg-[#FAF8F5] py-16 lg:py-24"
       >
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="max-w-2xl">
-            <p className="text-xs font-bold tracking-[0.22em] text-[#DC2626] uppercase">
-              {t('expectationsEyebrow')}
-            </p>
+            <div className="flex items-center gap-3">
+              <span className="h-px w-8 bg-amber-700/60" aria-hidden="true" />
+              <p className="text-[11px] font-medium tracking-[0.2em] text-amber-700 uppercase">
+                {t('expectationsEyebrow')}
+              </p>
+            </div>
             <h2
               id="expectations-heading"
-              className="mt-3 text-3xl leading-[1.08] font-extrabold tracking-tight text-slate-950 sm:text-4xl"
+              className="mt-3 font-serif text-3xl leading-[1.12] font-semibold tracking-tight text-slate-950 sm:text-4xl"
             >
               {t('expectationsTitle')}
             </h2>
@@ -314,19 +328,23 @@ export default async function VisitPage({
             </p>
           </div>
 
-          <div className="mt-12 grid grid-cols-1 gap-10 border-t border-slate-200/80 pt-10 md:grid-cols-3 lg:gap-12">
+          <div className="mt-12 grid grid-cols-1 divide-y divide-stone-200 border-t border-stone-200 pt-10 md:grid-cols-3 md:divide-x md:divide-y-0">
             {expectations.map((item, index) => {
               const Icon = EXPECTATION_ICONS[index % EXPECTATION_ICONS.length];
 
               return (
-                <article key={item._key || `${item.title}-${index}`}>
-                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-50 text-[#312E81]">
-                    <Icon className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <h3 className="mt-5 text-xl font-extrabold tracking-tight text-slate-950">
+                <article
+                  key={item._key || `${item.title}-${index}`}
+                  className="py-6 first:pt-0 last:pb-0 md:px-8 md:py-0 md:first:pl-0 md:last:pr-0"
+                >
+                  <Icon
+                    className="h-5 w-5 text-amber-700"
+                    aria-hidden="true"
+                  />
+                  <h3 className="mt-4 font-serif text-xl font-semibold tracking-tight text-slate-950">
                     {item.title}
                   </h3>
-                  <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-[15px]">
+                  <p className="mt-2.5 text-sm leading-relaxed text-slate-600 sm:text-[15px]">
                     {item.description}
                   </p>
                 </article>

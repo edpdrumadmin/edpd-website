@@ -71,7 +71,13 @@
     "parkingCardDescription": "Stationnement gratuit sur place et équipe d'accueil présente dès votre arrivée pour vous guider.",
     "parkingCardCta": "Voir l'itinéraire",
     "primaryCta": "Nous visiter ce dimanche",
-    "secondaryCta": "Plan d'adoration",
+    "secondaryCta": "Nos services",
+    "welcomeBar": {
+      "directions": "Itinéraire",
+      "schedule": "Dimanche · 10h00",
+      "kids": "Culte des enfants (2–13 ans)",
+      "parking": "Stationnement gratuit"
+    },
     "pastors": {
       "defaultEyebrow": "Nos Pasteurs",
       "defaultTitle": "Un mot de bienvenue de nos pasteurs",

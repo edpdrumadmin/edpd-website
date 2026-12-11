@@ -183,26 +183,70 @@ export default async function HomePage({
           },
         ];
 
-  /* 4. Final CTA Address & Sunday Parking Note */
+  /* 4. Official Address & Welcome Bar Data */
+  const officialFallbackAddress =
+    validLocale === 'en'
+      ? '480 Rue Lessard, Saint-Nicéphore, QC J2A 2C9'
+      : '480, rue Lessard, Saint-Nicéphore, QC J2A 2C9';
   const churchAddress =
-    visitData?.address?.trim() ||
     siteSettings?.address?.trim() ||
-    'Drummondville, QC, Canada';
+    visitData?.address?.trim() ||
+    officialFallbackAddress;
   const sundayParkingNote =
     siteSettings?.parkingNote?.trim() || t('parkingPill');
 
   return (
     <div className="min-h-full bg-white">
-      {/* 1. Full-width Editorial Hero Slider */}
+      {/* 1. Cinema Hero Slider */}
       <HeroSlider slides={heroSlides} />
 
-      {/* 2. Section "Nos Pasteurs" */}
+      {/* Immediate Above-the-Fold Architectural Welcome & Address Bar */}
+      <section
+        aria-label={t('badge')}
+        className="border-t border-white/15 bg-slate-950 text-white"
+      >
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:gap-6 lg:py-4">
+          {/* Official Address + Direct Directions Link */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm">
+            <span className="inline-flex items-center gap-2 font-medium text-white">
+              <MapPin
+                className="h-4 w-4 shrink-0 text-amber-300"
+                aria-hidden="true"
+              />
+              <span>{churchAddress}</span>
+            </span>
+            <Link
+              href="/nous-visiter#acces-itineraire"
+              className="group inline-flex items-center gap-1 text-[11px] font-medium tracking-[0.18em] text-amber-300 uppercase underline-offset-4 transition hover:text-amber-200 hover:underline"
+            >
+              <span>{t('welcomeBar.directions')}</span>
+              <ArrowRight
+                className="h-3 w-3 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </Link>
+          </div>
+
+          {/* Schedule · Children's Church · Free Parking */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-white/10 pt-2.5 text-xs text-slate-300 lg:border-t-0 lg:pt-0">
+            <span className="font-medium text-white">
+              {t('welcomeBar.schedule')}
+            </span>
+            <span className="h-3.5 w-px bg-white/20" aria-hidden="true" />
+            <span>{t('welcomeBar.kids')}</span>
+            <span className="h-3.5 w-px bg-white/20" aria-hidden="true" />
+            <span>{t('welcomeBar.parking')}</span>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Section "Nos Pasteurs" (Pure White Editorial Canvas) */}
       <section className="bg-white py-20 lg:py-28">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
             {/* Portrait Column */}
             <div className="lg:col-span-5">
-              <div className="relative aspect-[4/5] w-full overflow-hidden rounded-3xl bg-[#1E1B4B] shadow-2xl shadow-slate-900/15">
+              <div className="relative aspect-[4/5] w-full overflow-hidden rounded-sm border border-stone-200 bg-[#14122E]">
                 {pastorsMedia?.url ? (
                   <Image
                     src={pastorsMedia.url}
@@ -214,22 +258,18 @@ export default async function HomePage({
                     style={{ objectPosition: pastorsMedia.objectPosition }}
                   />
                 ) : (
-                  <div className="relative flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#1E1B4B] via-[#312E81] to-[#3730A3] p-10 text-center text-white">
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -top-20 -right-20 h-64 w-64 rounded-full bg-amber-400/15 blur-3xl"
-                    />
+                  <div className="relative flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#14122E] via-[#1E1B4B] to-[#312E81] p-10 text-center text-white">
                     <Image
                       src="/images/emblem.png"
                       alt="EDPD"
-                      width={112}
-                      height={112}
-                      className="relative h-24 w-24 object-contain opacity-95 drop-shadow-lg"
+                      width={96}
+                      height={96}
+                      className="relative h-20 w-20 object-contain opacity-95"
                     />
-                    <p className="relative mt-6 text-xs font-bold tracking-[0.24em] text-amber-300 uppercase">
+                    <p className="relative mt-6 text-[11px] font-medium tracking-[0.22em] text-amber-300 uppercase">
                       {pastorsEyebrow}
                     </p>
-                    <p className="relative mt-2 text-lg font-extrabold tracking-tight text-white">
+                    <p className="relative mt-2 font-serif text-lg font-semibold tracking-tight text-white">
                       {pastorsNames}
                     </p>
                   </div>
@@ -239,46 +279,46 @@ export default async function HomePage({
 
             {/* Editorial Text Column */}
             <div className="lg:col-span-7">
-              <p className="text-xs font-bold tracking-[0.22em] text-[#DC2626] uppercase">
-                {pastorsEyebrow}
-              </p>
+              <div className="flex items-center gap-3">
+                <span className="h-px w-8 bg-amber-700/60" aria-hidden="true" />
+                <p className="text-[11px] font-medium tracking-[0.2em] text-amber-700 uppercase">
+                  {pastorsEyebrow}
+                </p>
+              </div>
 
-              <h2 className="mt-4 text-3xl leading-[1.08] font-extrabold tracking-tight text-slate-950 sm:text-4xl lg:text-5xl">
+              <h2 className="mt-4 font-serif text-3xl leading-[1.12] font-semibold tracking-tight text-slate-950 sm:text-4xl lg:text-[42px]">
                 {pastorsTitle}
               </h2>
 
-              <p className="mt-6 text-base leading-relaxed whitespace-pre-line text-slate-600 sm:text-lg">
+              <p className="mt-6 text-base leading-relaxed whitespace-pre-line text-slate-600 sm:text-[17px]">
                 {pastorsBio}
               </p>
 
-              <div className="mt-8 flex items-center gap-4 border-t border-slate-200/80 pt-6">
-                <span
-                  className="h-10 w-1 shrink-0 rounded-full bg-gradient-to-b from-[#312E81] to-[#DC2626]"
-                  aria-hidden="true"
-                />
-                <div>
-                  <p className="text-base font-extrabold tracking-tight text-slate-950">
-                    {pastorsNames}
-                  </p>
-                  <p className="text-xs font-medium tracking-wider text-slate-500 uppercase">
-                    {t('badge')}
-                  </p>
-                </div>
+              <div className="mt-8 border-t border-stone-200 pt-6">
+                <p className="font-serif text-lg font-semibold tracking-tight text-slate-950">
+                  {pastorsNames}
+                </p>
+                <p className="mt-1 text-[11px] font-medium tracking-[0.2em] text-slate-500 uppercase">
+                  {t('badge')}
+                </p>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 3. Section "Nos Services" (Open Editorial Overview) */}
-      <section className="border-t border-slate-200/70 bg-[#F8FAFC] py-20 lg:py-28">
+      {/* 3. Section "Nos Services" (Warm Ivory Editorial Columns with 1px Hairline Rules) */}
+      <section className="border-y border-stone-200 bg-[#FAF8F5] py-20 lg:py-28">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-2xl">
-              <p className="text-xs font-bold tracking-[0.22em] text-[#312E81] uppercase">
-                {t('servicesSection.eyebrow')}
-              </p>
-              <h2 className="mt-3 text-3xl leading-[1.08] font-extrabold tracking-tight text-slate-950 sm:text-4xl lg:text-5xl">
+              <div className="flex items-center gap-3">
+                <span className="h-px w-8 bg-amber-700/60" aria-hidden="true" />
+                <p className="text-[11px] font-medium tracking-[0.2em] text-amber-700 uppercase">
+                  {t('servicesSection.eyebrow')}
+                </p>
+              </div>
+              <h2 className="mt-4 font-serif text-3xl leading-[1.12] font-semibold tracking-tight text-slate-950 sm:text-4xl lg:text-[42px]">
                 {t('servicesSection.title')}
               </h2>
               <p className="mt-4 text-base leading-relaxed text-slate-600 sm:text-lg">
@@ -287,56 +327,53 @@ export default async function HomePage({
             </div>
 
             <div className="shrink-0">
-              <Link
-                href="/nos-services"
-                className="btn-brand-secondary group"
-              >
+              <Link href="/nos-services" className="btn-brand-secondary group">
                 <span>{t('servicesSection.cta')}</span>
                 <ArrowRight
-                  className="h-4 w-4 text-[#312E81] transition-transform duration-200 group-hover:translate-x-1"
+                  className="h-4 w-4 text-slate-700 transition-transform duration-200 group-hover:translate-x-1"
                   aria-hidden="true"
                 />
               </Link>
             </div>
           </div>
 
-          <div className="mt-14 border-t border-slate-200/80 pt-10">
-            <div className="grid grid-cols-1 divide-y divide-slate-200/80 lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+          <div className="mt-14 border-t border-stone-200 pt-10">
+            <div className="grid grid-cols-1 divide-y divide-stone-200 lg:grid-cols-3 lg:divide-x lg:divide-y-0">
               {featuredServices.map((service) => (
                 <article
                   key={service.id}
-                  className="py-7 first:pt-0 last:pb-0 lg:px-8 lg:py-0 lg:first:pl-0 lg:last:pr-0"
+                  className="py-8 first:pt-0 last:pb-0 lg:px-8 lg:py-0 lg:first:pl-0 lg:last:pr-0"
                 >
-                  <p className="text-[11px] font-bold tracking-[0.18em] text-slate-500 uppercase">
+                  <p className="text-[11px] font-medium tracking-[0.2em] text-amber-700 uppercase">
                     {service.tag}
                   </p>
 
-                  <h3 className="mt-2.5 text-xl font-extrabold tracking-tight text-slate-950 sm:text-2xl">
+                  <h3 className="mt-3 font-serif text-2xl font-semibold tracking-tight text-slate-950">
                     {service.title}
                   </h3>
 
-                  <p className="mt-2 text-sm font-bold text-[#312E81]">
+                  <p className="mt-2 text-sm font-semibold text-[#1E1B4B]">
                     {service.schedule}
                   </p>
 
                   {service.subSchedule && (
-                    <p className="mt-1 text-xs font-semibold text-[#B45309]">
+                    <p className="mt-1 text-xs font-medium text-amber-800">
                       {service.subSchedule}
                     </p>
                   )}
 
                   {service.isSunday && (
-                    <div className="mt-2 space-y-1.5">
-                      <p className="flex items-start gap-1.5 text-xs font-medium text-slate-700">
+                    <div className="mt-3 space-y-1.5 border-t border-stone-200/80 pt-3">
+                      <p className="flex items-start gap-2 text-xs font-medium text-slate-700">
                         <Baby
-                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D97706]"
+                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700"
                           aria-hidden="true"
                         />
                         <span>{t('servicesSection.kidsServiceNote')}</span>
                       </p>
-                      <p className="flex items-start gap-1.5 text-xs font-medium text-slate-700">
+                      <p className="flex items-start gap-2 text-xs font-medium text-slate-700">
                         <Car
-                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#312E81]"
+                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1E1B4B]"
                           aria-hidden="true"
                         />
                         <span>{sundayParkingNote}</span>
@@ -345,7 +382,7 @@ export default async function HomePage({
                   )}
 
                   {service.isOnline && (
-                    <div className="mt-3 space-y-1.5 text-xs text-slate-600">
+                    <div className="mt-3 space-y-1.5 border-t border-stone-200/80 pt-3 text-xs text-slate-600">
                       {(!service.onlinePlatform ||
                         service.onlinePlatform === 'gotomeeting') && (
                         <div>
@@ -357,7 +394,7 @@ export default async function HomePage({
                           {service.meetingId && (
                             <span className="inline-flex items-center gap-1">
                               <span className="text-slate-500">ID :</span>
-                              <span className="font-mono font-bold text-slate-900">
+                              <span className="font-mono font-semibold text-slate-900">
                                 {service.meetingId}
                               </span>
                               <CopyValueButton
@@ -369,7 +406,7 @@ export default async function HomePage({
                           {service.accessCode && (
                             <span className="inline-flex items-center gap-1">
                               <span className="text-slate-500">Code :</span>
-                              <span className="font-mono font-bold text-slate-900">
+                              <span className="font-mono font-semibold text-slate-900">
                                 {service.accessCode}
                               </span>
                               <CopyValueButton
@@ -383,7 +420,7 @@ export default async function HomePage({
                       {service.dialInPhone && (
                         <div className="flex flex-wrap items-center gap-1">
                           <Phone
-                            className="h-3.5 w-3.5 shrink-0 text-[#312E81]"
+                            className="h-3.5 w-3.5 shrink-0 text-[#1E1B4B]"
                             aria-hidden="true"
                           />
                           <span className="text-slate-500">
@@ -391,7 +428,7 @@ export default async function HomePage({
                           </span>
                           <a
                             href={`tel:${service.dialInPhone.replace(/[^\d+]/g, '')}`}
-                            className="font-mono font-bold text-slate-900 underline-offset-2 transition hover:text-[#312E81] hover:underline"
+                            className="font-mono font-semibold text-slate-900 underline-offset-2 transition hover:text-[#1E1B4B] hover:underline"
                           >
                             {service.dialInPhone}
                           </a>
@@ -405,7 +442,7 @@ export default async function HomePage({
                   )}
 
                   {service.description && (
-                    <p className="mt-3.5 text-sm leading-relaxed text-slate-600">
+                    <p className="mt-4 text-sm leading-relaxed text-slate-600">
                       {service.description}
                     </p>
                   )}
@@ -416,31 +453,26 @@ export default async function HomePage({
         </div>
       </section>
 
-      {/* 4. Final Editorial CTA Band */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#1E1B4B] via-[#312E81] to-[#3730A3] py-20 text-white lg:py-28">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-amber-400/15 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-[#DC2626]/15 blur-3xl"
-        />
+      {/* 4. Final Editorial Invitation Band */}
+      <section className="bg-[#14122E] py-20 text-white lg:py-28">
+        <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
+          <div className="flex items-center justify-center gap-3">
+            <span className="h-px w-8 bg-amber-300/60" aria-hidden="true" />
+            <p className="text-[11px] font-medium tracking-[0.22em] text-amber-300 uppercase">
+              {t('finalCta.eyebrow')}
+            </p>
+            <span className="h-px w-8 bg-amber-300/60" aria-hidden="true" />
+          </div>
 
-        <div className="relative mx-auto max-w-4xl px-4 text-center sm:px-6">
-          <p className="text-xs font-bold tracking-[0.24em] text-amber-300 uppercase">
-            {t('finalCta.eyebrow')}
-          </p>
-
-          <h2 className="mt-4 text-4xl leading-[1.05] font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl">
+          <h2 className="mt-5 font-serif text-4xl leading-[1.08] font-semibold tracking-tight text-white sm:text-5xl">
             {t('finalCta.title')}
           </h2>
 
-          <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-indigo-100/90 sm:text-lg">
+          <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed font-light text-slate-200/90 sm:text-lg">
             {t('finalCta.subtitle')}
           </p>
 
-          <p className="mt-7 inline-flex items-center justify-center gap-2 text-sm font-semibold text-indigo-100">
+          <p className="mt-7 inline-flex items-center justify-center gap-2 text-sm text-slate-200">
             <MapPin
               className="h-4 w-4 shrink-0 text-amber-300"
               aria-hidden="true"
@@ -451,7 +483,7 @@ export default async function HomePage({
           <div className="mt-9">
             <Link
               href="/nous-visiter#acces-itineraire"
-              className="group inline-flex items-center justify-center gap-2.5 rounded-full bg-white px-8 py-4 text-sm font-bold text-[#312E81] shadow-xl shadow-slate-950/30 transition-all duration-200 hover:-translate-y-0.5 hover:bg-indigo-50 active:scale-[0.98] sm:text-base"
+              className="group inline-flex items-center justify-center gap-2.5 rounded-sm border border-white bg-white px-7 py-3.5 text-sm font-medium tracking-wide text-[#14122E] transition-colors duration-200 hover:bg-stone-100"
             >
               <span>{t('finalCta.button')}</span>
               <ArrowRight

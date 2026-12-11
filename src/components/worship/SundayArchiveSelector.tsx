@@ -38,20 +38,20 @@ export function SundayArchiveSelector({
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="relative min-w-0 flex-1 sm:max-w-xs">
         <label htmlFor="sunday-archive-select" className="sr-only">
           {t('label')}
         </label>
         <CalendarDays
-          className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+          className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-amber-700"
           aria-hidden="true"
         />
         <select
           id="sunday-archive-select"
           value={currentDate || latestDate || ''}
           onChange={handleChange}
-          className="w-full appearance-none truncate rounded-xl border border-slate-200/80 bg-white py-2 pr-9 pl-9 text-xs font-medium text-slate-700 shadow-xs transition hover:border-slate-300 focus:border-indigo-900 focus:outline-none sm:text-sm"
+          className="w-full appearance-none truncate rounded-sm border border-stone-300 bg-white py-2 pr-9 pl-9 text-xs font-medium text-slate-800 transition hover:border-stone-400 focus:border-[#312E81] focus:outline-none sm:text-sm"
         >
           {archives.map((item, index) => {
             const label = formatWorshipDate(item.date, locale, 'short');
@@ -67,7 +67,7 @@ export function SundayArchiveSelector({
           })}
         </select>
         <ChevronDown
-          className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+          className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-slate-500"
           aria-hidden="true"
         />
       </div>
@@ -75,7 +75,7 @@ export function SundayArchiveSelector({
       {isViewingArchive && (
         <Link
           href="/plan-adoration"
-          className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-indigo-900 transition hover:text-indigo-700"
+          className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-semibold tracking-[0.16em] text-[#312E81] uppercase transition hover:underline"
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{t('viewLatest')}</span>

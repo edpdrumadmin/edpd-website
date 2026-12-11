@@ -67,14 +67,16 @@ export function SiteFooter({ siteSettings, prayerService }: SiteFooterProps) {
   const churchName = siteSettings?.churchName?.trim() || nav('churchFull');
   const tagline =
     siteSettings?.shortTagline?.trim() ||
-    `${t('location')} • ${t('affiliation')}`;
+    `${t('location')} · ${t('affiliation')}`;
 
-  const address = siteSettings?.address?.trim() || null;
+  const defaultOfficialAddress =
+    locale === 'en'
+      ? '480 Rue Lessard, Saint-Nicéphore, QC J2A 2C9'
+      : '480, rue Lessard, Saint-Nicéphore, QC J2A 2C9';
+  const address = siteSettings?.address?.trim() || defaultOfficialAddress;
   const googleMapsUrl =
     siteSettings?.googleMapsUrl?.trim() ||
-    (address
-      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
-      : null);
+    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
   const phone = siteSettings?.phone?.trim() || null;
   const telHref = phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : null;
   const email = siteSettings?.email?.trim() || null;
@@ -103,12 +105,11 @@ export function SiteFooter({ siteSettings, prayerService }: SiteFooterProps) {
   const youtubeUrl = siteSettings?.socialLinks?.youtube?.trim() || null;
   const instagramUrl = siteSettings?.socialLinks?.instagram?.trim() || null;
 
-  const hasContactDetails = Boolean(address || phone || email);
   const hasSocialLinks = Boolean(facebookUrl || youtubeUrl || instagramUrl);
 
   return (
-    <footer className="mt-auto border-t border-slate-800 bg-slate-950 text-slate-300">
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-14">
+    <footer className="mt-auto border-t border-white/10 bg-slate-950 text-slate-300 print:hidden">
+      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-16">
         <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
           <div className="max-w-md space-y-3">
             <Link
@@ -120,14 +121,14 @@ export function SiteFooter({ siteSettings, prayerService }: SiteFooterProps) {
             <p className="text-xs leading-relaxed text-slate-400">{tagline}</p>
 
             {hasSocialLinks && (
-              <div className="flex items-center gap-2.5 pt-1">
+              <div className="flex items-center gap-2 pt-1">
                 {facebookUrl && (
                   <a
                     href={facebookUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="Facebook"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-800 bg-slate-900 text-slate-300 transition hover:border-indigo-400/50 hover:bg-[#312E81] hover:text-white"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-white/15 bg-white/5 text-slate-300 transition hover:border-amber-300/60 hover:text-amber-300"
                   >
                     <FacebookIcon className="h-4 w-4" />
                   </a>
@@ -138,7 +139,7 @@ export function SiteFooter({ siteSettings, prayerService }: SiteFooterProps) {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="YouTube"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-800 bg-slate-900 text-slate-300 transition hover:border-red-400/50 hover:bg-[#DC2626] hover:text-white"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-white/15 bg-white/5 text-slate-300 transition hover:border-amber-300/60 hover:text-amber-300"
                   >
                     <YouTubeIcon className="h-4 w-4" />
                   </a>
@@ -149,7 +150,7 @@ export function SiteFooter({ siteSettings, prayerService }: SiteFooterProps) {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="Instagram"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-800 bg-slate-900 text-slate-300 transition hover:border-amber-400/50 hover:bg-amber-600 hover:text-white"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-white/15 bg-white/5 text-slate-300 transition hover:border-amber-300/60 hover:text-amber-300"
                   >
                     <InstagramIcon className="h-4 w-4" />
                   </a>
@@ -197,7 +198,7 @@ export function SiteFooter({ siteSettings, prayerService }: SiteFooterProps) {
             </Link>
             <Link
               href="/plan-adoration"
-              className="text-slate-300 transition hover:text-white"
+              className="text-slate-400 transition hover:text-white"
             >
               {nav('worshipPlan')}
             </Link>
@@ -209,97 +210,82 @@ export function SiteFooter({ siteSettings, prayerService }: SiteFooterProps) {
             </Link>
             <NextLink
               href="/studio"
-              className="text-slate-400 transition hover:text-amber-400"
+              className="text-slate-500 transition hover:text-amber-300"
             >
               {t('studioLink')}
             </NextLink>
           </nav>
         </div>
 
-        {hasContactDetails && (
-          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-slate-800/80 pt-6 text-xs text-slate-400">
-            {address &&
-              (googleMapsUrl ? (
-                <a
-                  href={googleMapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-slate-300 transition hover:text-white"
-                >
-                  <MapPin
-                    className="h-3.5 w-3.5 shrink-0 text-amber-400"
-                    aria-hidden="true"
-                  />
-                  <span>{address}</span>
-                </a>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 text-slate-300">
-                  <MapPin
-                    className="h-3.5 w-3.5 shrink-0 text-amber-400"
-                    aria-hidden="true"
-                  />
-                  <span>{address}</span>
-                </span>
-              ))}
+        {/* Contact Details Hairline Row */}
+        <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-white/10 pt-6 text-xs text-slate-400">
+          <a
+            href={googleMapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-slate-200 transition hover:text-amber-300"
+          >
+            <MapPin
+              className="h-3.5 w-3.5 shrink-0 text-amber-300"
+              aria-hidden="true"
+            />
+            <span>{address}</span>
+          </a>
 
-            {phone &&
-              (telHref ? (
-                <a
-                  href={telHref}
-                  className="inline-flex items-center gap-1.5 text-slate-300 transition hover:text-white"
-                >
-                  <Phone
-                    className="h-3.5 w-3.5 shrink-0 text-amber-400"
-                    aria-hidden="true"
-                  />
-                  <span>{phone}</span>
-                </a>
-              ) : (
-                <span className="inline-flex items-center gap-1.5">
-                  <Phone
-                    className="h-3.5 w-3.5 shrink-0 text-amber-400"
-                    aria-hidden="true"
-                  />
-                  <span>{phone}</span>
-                </span>
-              ))}
-
-            {email && (
+          {phone &&
+            (telHref ? (
               <a
-                href={`mailto:${email}`}
+                href={telHref}
                 className="inline-flex items-center gap-1.5 text-slate-300 transition hover:text-white"
               >
-                <Mail
-                  className="h-3.5 w-3.5 shrink-0 text-amber-400"
+                <Phone
+                  className="h-3.5 w-3.5 shrink-0 text-amber-300"
                   aria-hidden="true"
                 />
-                <span>{email}</span>
+                <span>{phone}</span>
               </a>
-            )}
-          </div>
-        )}
+            ) : (
+              <span className="inline-flex items-center gap-1.5">
+                <Phone
+                  className="h-3.5 w-3.5 shrink-0 text-amber-300"
+                  aria-hidden="true"
+                />
+                <span>{phone}</span>
+              </span>
+            ))}
+
+          {email && (
+            <a
+              href={`mailto:${email}`}
+              className="inline-flex items-center gap-1.5 text-slate-300 transition hover:text-white"
+            >
+              <Mail
+                className="h-3.5 w-3.5 shrink-0 text-amber-300"
+                aria-hidden="true"
+              />
+              <span>{email}</span>
+            </a>
+          )}
+        </div>
 
         {/* Schedules Strip: Sunday Worship (+ Free Parking) & Online Prayer (+ GoTo Meeting Dial-in) */}
-        <div className="mt-8 grid grid-cols-1 gap-6 border-t border-slate-800/80 pt-6 text-xs text-slate-400 md:grid-cols-2">
+        <div className="mt-6 grid grid-cols-1 gap-6 border-t border-white/10 pt-6 text-xs text-slate-400 md:grid-cols-2">
           {/* Sunday Worship + Free Parking */}
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-slate-200">
-                <Clock
-                  className="h-3.5 w-3.5 shrink-0 text-amber-400"
-                  aria-hidden="true"
-                />
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-[0.18em] text-amber-300 uppercase">
+                <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{t('sundayServiceLabel')}</span>
               </span>
-              <span className="text-slate-600" aria-hidden="true">
-                •
+              <span className="text-white/25" aria-hidden="true">
+                ·
               </span>
-              <span className="text-slate-300">{sundaySchedule}</span>
+              <span className="text-slate-200">{sundaySchedule}</span>
             </div>
 
             <p className="inline-flex items-center gap-1.5 text-slate-400">
               <Car
-                className="h-3.5 w-3.5 shrink-0 text-amber-400"
+                className="h-3.5 w-3.5 shrink-0 text-amber-300/80"
                 aria-hidden="true"
               />
               <span>{parkingNote}</span>
@@ -309,17 +295,14 @@ export function SiteFooter({ siteSettings, prayerService }: SiteFooterProps) {
           {/* Prayer Service + GoTo Meeting Info */}
           <div className="space-y-2 md:text-right">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 md:justify-end">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-slate-200">
-                <Clock
-                  className="h-3.5 w-3.5 shrink-0 text-amber-400"
-                  aria-hidden="true"
-                />
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-[0.18em] text-amber-300 uppercase">
+                <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{prayerTitle}</span>
               </span>
-              <span className="text-slate-600" aria-hidden="true">
-                •
+              <span className="text-white/25" aria-hidden="true">
+                ·
               </span>
-              <span className="text-slate-300">{prayerSchedule}</span>
+              <span className="text-slate-200">{prayerSchedule}</span>
             </div>
 
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 md:justify-end">
@@ -350,7 +333,7 @@ export function SiteFooter({ siteSettings, prayerService }: SiteFooterProps) {
                   href={prayerMeetingUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-semibold text-amber-300 transition hover:text-amber-200"
+                  className="inline-flex items-center gap-1 font-medium text-amber-300 transition hover:text-amber-200"
                 >
                   <span>{t('joinMeeting')}</span>
                   <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -358,7 +341,7 @@ export function SiteFooter({ siteSettings, prayerService }: SiteFooterProps) {
               ) : (
                 <Link
                   href="/nos-services"
-                  className="inline-flex items-center gap-1 font-semibold text-amber-300 transition hover:text-amber-200"
+                  className="inline-flex items-center gap-1 font-medium text-amber-300 transition hover:text-amber-200"
                 >
                   <span>{t('onlineDetailsLink')}</span>
                   <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -369,7 +352,7 @@ export function SiteFooter({ siteSettings, prayerService }: SiteFooterProps) {
             {prayerDialInPhone && (
               <div className="flex flex-wrap items-center gap-1 text-xs text-slate-300 md:justify-end">
                 <Phone
-                  className="h-3.5 w-3.5 shrink-0 text-amber-400"
+                  className="h-3.5 w-3.5 shrink-0 text-amber-300/80"
                   aria-hidden="true"
                 />
                 <span className="text-slate-500">
@@ -393,23 +376,9 @@ export function SiteFooter({ siteSettings, prayerService }: SiteFooterProps) {
           </div>
         </div>
 
-        <div className="mt-8 flex flex-col gap-2 border-t border-slate-800/80 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-8 flex flex-col gap-2 border-t border-white/10 pt-6 text-[11px] tracking-[0.14em] text-slate-500 uppercase sm:flex-row sm:items-center sm:justify-between">
           <p>{churchName}</p>
-          <div className="flex items-center gap-2">
-            <span
-              className="h-1.5 w-1.5 rounded-full bg-[#312E81]"
-              aria-hidden="true"
-            />
-            <span
-              className="h-1.5 w-1.5 rounded-full bg-[#DC2626]"
-              aria-hidden="true"
-            />
-            <span
-              className="h-1.5 w-1.5 rounded-full bg-[#D97706]"
-              aria-hidden="true"
-            />
-            <span className="ml-1 text-slate-400">COGOP Canada</span>
-          </div>
+          <p className="text-slate-400">COGOP Canada</p>
         </div>
       </div>
     </footer>

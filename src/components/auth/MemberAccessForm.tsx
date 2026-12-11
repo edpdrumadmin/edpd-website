@@ -99,7 +99,7 @@ export function MemberAccessForm() {
             }}
             placeholder={t('codePlaceholder')}
             aria-invalid={Boolean(errorMessage)}
-            className="w-full rounded-2xl border border-slate-200 bg-slate-50/70 py-3.5 pr-4 pl-11 font-mono text-base font-bold tracking-wider text-slate-950 uppercase transition placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 placeholder:normal-case focus:border-[#312E81] focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+            className="w-full rounded-sm border border-stone-300 bg-[#FAF8F5] py-3 pr-4 pl-11 font-mono text-base font-bold tracking-wider text-slate-950 uppercase transition placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 placeholder:normal-case focus:border-[#1E1B4B] focus:bg-white focus:outline-none"
           />
         </div>
       </div>
@@ -107,7 +107,7 @@ export function MemberAccessForm() {
       {errorMessage && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50/90 px-4 py-3 text-sm font-medium text-red-800"
+          className="flex items-start gap-2.5 rounded-sm border border-red-200 bg-red-50/90 px-4 py-3 text-sm font-medium text-red-800"
         >
           <AlertCircle
             className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]"

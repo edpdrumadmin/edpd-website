@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { ArrowLeft, BookOpen, Calendar } from 'lucide-react';
+import { ArrowLeft, BookOpen } from 'lucide-react';
 import { ChantsArchiveSelector } from '@/components/chants/ChantsArchiveSelector';
 import { CongregationSongsList } from '@/components/chants/CongregationSongsList';
 import { formatWorshipDate } from '@/components/worship/formatters';
@@ -72,11 +72,12 @@ async function ChantsContent({
 
   if (!activePlan || songBlocks.length === 0) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16 text-center sm:px-6">
-        <span className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-[#312E81]">
-          <BookOpen className="h-7 w-7" aria-hidden="true" />
-        </span>
-        <h1 className="mt-5 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+      <div className="mx-auto max-w-2xl px-4 py-20 text-center sm:px-6">
+        <BookOpen
+          className="mx-auto h-8 w-8 text-amber-700/80 stroke-[1.5]"
+          aria-hidden="true"
+        />
+        <h1 className="mt-5 font-serif text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
           {t('emptyTitle')}
         </h1>
         <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-600 sm:text-base">
@@ -91,32 +92,31 @@ async function ChantsContent({
   const formattedDate = formatWorshipDate(activePlan.date, locale, 'long');
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-7 sm:px-6 sm:py-10">
-      {/* Compact Serene Congregation Header */}
-      <header className="mb-6 border-b border-slate-200/80 pb-5">
-        <p className="text-[11px] font-bold tracking-[0.2em] text-[#312E81] uppercase">
-          {t('eyebrow')}
-        </p>
+    <div className="mx-auto max-w-2xl px-5 py-10 sm:px-8 sm:py-14">
+      {/* Sober Classic Hymnal Header */}
+      <header className="mb-10 border-b border-stone-300 pb-7">
+        <div className="flex items-center gap-3">
+          <span className="h-px w-8 bg-amber-700/60" aria-hidden="true" />
+          <p className="text-[11px] font-medium tracking-[0.22em] text-amber-700 uppercase">
+            {formattedDate}
+          </p>
+        </div>
 
-        <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-2xl leading-tight font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+            <h1 className="font-serif text-3xl leading-tight font-semibold tracking-tight text-slate-950 sm:text-4xl">
               {t('title')}
             </h1>
-            <p className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600">
-              <Calendar
-                className="h-4 w-4 shrink-0 text-[#312E81]"
-                aria-hidden="true"
-              />
-              <span>{formattedDate}</span>
+            <p className="mt-2 text-xs leading-relaxed text-slate-500 sm:text-sm">
+              {t('subtitle')}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
             {isArchiveView && (
               <Link
                 href="/chants"
-                className="inline-flex items-center gap-1 text-xs font-bold text-[#312E81] hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#1E1B4B] underline-offset-4 hover:underline"
               >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{t('viewLatest')}</span>
@@ -130,13 +130,9 @@ async function ChantsContent({
             />
           </div>
         </div>
-
-        <p className="mt-3 text-xs leading-relaxed text-slate-500 sm:text-sm">
-          {t('subtitle')}
-        </p>
       </header>
 
-      {/* Public Song Blocks Only */}
+      {/* Classic Hymnal Table of Contents */}
       <CongregationSongsList songBlocks={songBlocks} />
     </div>
   );
@@ -144,11 +140,11 @@ async function ChantsContent({
 
 function ChantsLoadingFallback() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <div className="h-8 w-56 animate-pulse rounded-full bg-slate-200/80" />
-      <div className="mt-6 space-y-4">
-        <div className="h-44 w-full animate-pulse rounded-2xl bg-slate-200/60" />
-        <div className="h-44 w-full animate-pulse rounded-2xl bg-slate-200/60" />
+    <div className="mx-auto max-w-2xl px-5 py-12 sm:px-8">
+      <div className="h-6 w-48 animate-pulse rounded-sm bg-stone-200/80" />
+      <div className="mt-8 space-y-6">
+        <div className="h-32 w-full animate-pulse rounded-sm bg-stone-200/50" />
+        <div className="h-32 w-full animate-pulse rounded-sm bg-stone-200/50" />
       </div>
     </div>
   );
@@ -169,7 +165,7 @@ export default async function SundayChantsPage({
   setRequestLocale(validLocale);
 
   return (
-    <div className="min-h-full bg-[#F8FAFC]">
+    <div className="min-h-full bg-[#FDFBF7]">
       <Suspense fallback={<ChantsLoadingFallback />}>
         <ChantsContent
           locale={validLocale}

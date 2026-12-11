@@ -48,8 +48,8 @@ export function CopyValueButton({
       onClick={handleCopy}
       title={label}
       aria-label={`${label} ${value}`}
-      className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${
-        showCopiedLabel && copied ? 'h-7 px-2.5 text-xs font-semibold' : 'h-7 w-7'
+      className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-1 rounded-sm transition focus:outline-none focus-visible:ring-1 focus-visible:ring-[#1E1B4B] ${
+        showCopiedLabel && copied ? 'h-7 px-2 text-xs font-medium' : 'h-7 w-7'
       } ${
         copied
           ? isDark
@@ -57,7 +57,7 @@ export function CopyValueButton({
             : 'bg-emerald-50 text-emerald-700'
           : isDark
             ? 'text-slate-400 hover:bg-white/10 hover:text-white'
-            : 'text-slate-500 hover:bg-slate-200/70 hover:text-[#312E81]'
+            : 'text-slate-500 hover:bg-stone-200/70 hover:text-slate-950'
       } ${className}`}
     >
       {copied ? (
