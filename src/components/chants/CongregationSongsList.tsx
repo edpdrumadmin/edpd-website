@@ -118,13 +118,13 @@ export function CongregationSongsList({
           return (
             <li key={block._key}>
               {/* Classic Hymnal Table-of-Contents Section Heading */}
-              <div className="flex items-baseline justify-between gap-4 border-b border-stone-300 pb-3">
-                <h2 className="flex items-center gap-2.5 text-[11px] font-medium tracking-[0.22em] text-amber-700 uppercase">
-                  <span>{displayNumber}</span>
+              <div className="flex items-baseline justify-between gap-4 border-b-2 border-[#1E1B4B]/25 pb-3">
+                <h2 className="flex items-center gap-2.5 text-xs font-semibold tracking-[0.18em] uppercase md:text-sm">
+                  <span className="text-amber-700">{displayNumber}</span>
                   <span aria-hidden="true" className="text-stone-300">
                     ·
                   </span>
-                  <span className="text-slate-900">{sectionTitle}</span>
+                  <span className="text-slate-950">{sectionTitle}</span>
                 </h2>
                 <span className="shrink-0 text-[11px] font-medium tracking-[0.16em] text-slate-400 uppercase">
                   {t('songCount', { count: entries.length })}
@@ -164,7 +164,7 @@ export function CongregationSongsList({
                                 {reference}
                               </span>
                             )}
-                            <span className="mt-0.5 block font-serif text-lg leading-snug font-medium tracking-tight break-words text-slate-900 transition-colors group-hover:text-[#1E1B4B] sm:text-xl">
+                            <span className="mt-0.5 block font-serif text-base leading-snug font-medium tracking-tight break-words text-slate-900 transition-colors group-hover:text-[#1E1B4B] md:text-[17px]">
                               {song.title}
                             </span>
                           </div>
@@ -181,7 +181,7 @@ export function CongregationSongsList({
                               {reference}
                             </span>
                           )}
-                          <p className="mt-0.5 font-serif text-lg leading-snug font-medium tracking-tight break-words text-slate-900 sm:text-xl">
+                          <p className="mt-0.5 font-serif text-base leading-snug font-medium tracking-tight break-words text-slate-900 md:text-[17px]">
                             {song.title}
                           </p>
                         </div>

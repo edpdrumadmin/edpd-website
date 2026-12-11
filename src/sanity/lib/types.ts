@@ -286,6 +286,7 @@ export interface SiteSettingsData {
   googleMapsUrl?: string | null;
   phone?: string | null;
   email?: string | null;
+  sundayServiceTime?: string | null;
   sundaySchedule?: string | null;
   parkingNote?: string | null;
   socialLinks?: SiteSettingsSocialLinks | null;

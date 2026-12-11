@@ -74,7 +74,7 @@
     "secondaryCta": "Our Services",
     "welcomeBar": {
       "directions": "Directions",
-      "schedule": "Sunday · 10:00 AM",
+      "schedule": "Sunday · 9:30 AM",
       "kids": "Children's Church (2–13 yrs)",
       "parking": "Free parking"
     },
@@ -325,6 +325,7 @@
     "googlePlay": "Google Play",
     "homePrivacyNote": "The exact address is shared upon request to protect the privacy of host families.",
     "requestAddress": "Request Address",
+    "directions": "Directions",
     "sundaySchoolBadge": "Sunday School included",
     "kidsIncludedNote": "Children aged 2 to 13 are cared for during the service.",
     "defaults": {

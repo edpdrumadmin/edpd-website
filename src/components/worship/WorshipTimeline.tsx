@@ -201,17 +201,17 @@ function SongBlockSection({
   return (
     <li>
       <div
-        className="flex items-baseline justify-between gap-4 border-b pb-2.5"
-        style={{ borderBottomColor: hexToRgba(accentHex, 0.35) }}
+        className="flex items-baseline justify-between gap-4 border-b-2 pb-2.5"
+        style={{ borderBottomColor: hexToRgba(accentHex, 0.55) }}
       >
         <div className="flex min-w-0 items-center gap-2.5">
           <span
-            className="h-3 w-[3px] shrink-0"
+            className="h-4 w-[3px] shrink-0"
             style={{ backgroundColor: accentHex }}
             aria-hidden="true"
           />
           <h3
-            className="min-w-0 break-words text-[11px] font-semibold tracking-[0.2em] uppercase"
+            className="min-w-0 break-words text-xs font-semibold tracking-[0.18em] uppercase md:text-sm"
             style={{ color: accentHex }}
           >
             {title}
@@ -246,7 +246,7 @@ function SongBlockSection({
                       onOpenLyrics(title, readableSongs, readableIndex)
                     }
                     aria-label={t('lyricsAria', { title: song.title })}
-                    className="group inline-flex max-w-full cursor-pointer items-center gap-2 text-left font-serif text-[17px] leading-snug font-medium text-slate-900 no-underline transition-colors hover:text-[var(--plan-accent)] focus:outline-none focus-visible:text-[var(--plan-accent)] sm:text-lg"
+                    className="group inline-flex max-w-full cursor-pointer items-center gap-2 text-left font-serif text-base leading-snug font-medium text-slate-900 no-underline transition-colors hover:text-[var(--plan-accent)] focus:outline-none focus-visible:text-[var(--plan-accent)] md:text-[17px]"
                   >
                     <span className="break-words">{song.title}</span>
                     <ArrowRight
@@ -256,7 +256,7 @@ function SongBlockSection({
                     />
                   </button>
                 ) : (
-                  <p className="break-words font-serif text-[17px] leading-snug font-medium text-slate-900 sm:text-lg">
+                  <p className="break-words font-serif text-base leading-snug font-medium text-slate-900 md:text-[17px]">
                     {song.title}
                   </p>
                 )}
@@ -316,17 +316,17 @@ function LiturgyBlockSection({
   return (
     <li>
       <div
-        className="flex items-baseline justify-between gap-4 border-b pb-2.5"
-        style={{ borderBottomColor: hexToRgba(accentHex, 0.35) }}
+        className="flex items-baseline justify-between gap-4 border-b-2 pb-2.5"
+        style={{ borderBottomColor: hexToRgba(accentHex, 0.55) }}
       >
         <div className="flex min-w-0 items-center gap-2.5">
           <span
-            className="h-3 w-[3px] shrink-0"
+            className="h-4 w-[3px] shrink-0"
             style={{ backgroundColor: accentHex }}
             aria-hidden="true"
           />
           <h3
-            className="min-w-0 break-words text-[11px] font-semibold tracking-[0.2em] uppercase"
+            className="min-w-0 break-words text-xs font-semibold tracking-[0.18em] uppercase md:text-sm"
             style={{ color: accentHex }}
           >
             {stepLabel}
@@ -351,7 +351,7 @@ function LiturgyBlockSection({
                     onOpenScripture(block, stepLabel, bibleVersion)
                   }
                   aria-label={t('readPassageAria', { reference: scriptureRef })}
-                  className="group inline-flex max-w-full cursor-pointer items-center gap-2 text-left font-serif text-[17px] leading-snug font-medium text-slate-900 no-underline transition-colors hover:text-[var(--plan-accent)] focus:outline-none focus-visible:text-[var(--plan-accent)] sm:text-lg"
+                  className="group inline-flex max-w-full cursor-pointer items-center gap-2 text-left font-serif text-base leading-snug font-medium text-slate-900 no-underline transition-colors hover:text-[var(--plan-accent)] focus:outline-none focus-visible:text-[var(--plan-accent)] md:text-[17px]"
                 >
                   <span className="break-words">{scriptureRef}</span>
                   <ArrowRight
@@ -361,7 +361,7 @@ function LiturgyBlockSection({
                   />
                 </button>
               ) : (
-                <p className="break-words font-serif text-[17px] leading-snug font-medium text-slate-900 sm:text-lg">
+                <p className="break-words font-serif text-base leading-snug font-medium text-slate-900 md:text-[17px]">
                   {scriptureRef}
                 </p>
               )
@@ -370,7 +370,7 @@ function LiturgyBlockSection({
                 type="button"
                 onClick={() => onOpenScripture(block, stepLabel, bibleVersion)}
                 aria-label={t('readPassageAria', { reference: stepLabel })}
-                className="group inline-flex max-w-full cursor-pointer items-center gap-2 text-left font-serif text-[17px] leading-snug font-medium text-slate-900 no-underline transition-colors hover:text-[var(--plan-accent)] focus:outline-none focus-visible:text-[var(--plan-accent)] sm:text-lg"
+                className="group inline-flex max-w-full cursor-pointer items-center gap-2 text-left font-serif text-base leading-snug font-medium text-slate-900 no-underline transition-colors hover:text-[var(--plan-accent)] focus:outline-none focus-visible:text-[var(--plan-accent)] md:text-[17px]"
               >
                 <span>{t('readPassageButton')}</span>
                 <ArrowRight
@@ -380,7 +380,7 @@ function LiturgyBlockSection({
                 />
               </button>
             ) : block.person ? (
-              <p className="break-words font-serif text-[17px] leading-snug font-medium text-slate-900 sm:text-lg">
+              <p className="break-words font-serif text-base leading-snug font-medium text-slate-900 md:text-[17px]">
                 {block.person}
               </p>
             ) : null}

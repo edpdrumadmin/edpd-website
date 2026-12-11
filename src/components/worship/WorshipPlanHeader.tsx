@@ -161,24 +161,24 @@ export function WorshipPlanHeader({
                   {t('dressCodeFreeChoice')}
                 </span>
               ) : (
-                <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                <div className="flex flex-wrap items-center gap-2.5 sm:justify-end">
                   {dressCodeColors.length > 0 && (
                     <span
-                      className="flex shrink-0 items-center gap-1"
+                      className="flex shrink-0 items-center -space-x-1.5"
                       aria-hidden="true"
                     >
                       {dressCodeColors.map((color, index) => (
                         <span
                           key={`${color.label}-${color.hex}-${index}`}
                           title={color.label}
-                          className="inline-block h-3.5 w-3.5 rounded-[2px] border border-stone-300"
+                          className="inline-block h-5 w-5 rounded-full border border-stone-300/70 shadow-xs ring-2 ring-[#FDFBF7]"
                           style={{ backgroundColor: color.hex }}
                         />
                       ))}
                     </span>
                   )}
                   {dressCodeSummary && (
-                    <span className="min-w-0 break-words text-sm font-semibold text-slate-950">
+                    <span className="min-w-0 break-words text-sm font-medium text-slate-800">
                       {dressCodeSummary}
                     </span>
                   )}

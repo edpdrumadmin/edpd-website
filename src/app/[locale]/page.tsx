@@ -192,6 +192,8 @@ export default async function HomePage({
     siteSettings?.address?.trim() ||
     visitData?.address?.trim() ||
     officialFallbackAddress;
+  const sundayWelcomeSchedule =
+    siteSettings?.sundayServiceTime?.trim() || t('welcomeBar.schedule');
   const sundayParkingNote =
     siteSettings?.parkingNote?.trim() || t('parkingPill');
 
@@ -230,7 +232,7 @@ export default async function HomePage({
           {/* Schedule · Children's Church · Free Parking */}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-white/10 pt-2.5 text-xs text-slate-300 lg:border-t-0 lg:pt-0">
             <span className="font-medium text-white">
-              {t('welcomeBar.schedule')}
+              {sundayWelcomeSchedule}
             </span>
             <span className="h-3.5 w-px bg-white/20" aria-hidden="true" />
             <span>{t('welcomeBar.kids')}</span>

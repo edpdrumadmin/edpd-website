@@ -10,7 +10,6 @@ import {
   MapPin,
   MessageCircle,
 } from 'lucide-react';
-import { GoToLogo } from '@/components/services/GoToLogo';
 import { HeroBackgroundSlideshow } from '@/components/services/HeroBackgroundSlideshow';
 import { OnlineAccessBox } from '@/components/services/OnlineAccessBox';
 import { Link } from '@/i18n/navigation';
@@ -20,7 +19,9 @@ import {
   type ResolvedHeroMedia,
 } from '@/sanity/lib/heroImageHelper';
 import { getServicesPage } from '@/sanity/lib/servicesPageQueries';
+import { getSiteSettings } from '@/sanity/lib/siteSettingsQueries';
 import type { ServiceFormat, ServiceItem } from '@/sanity/lib/types';
+import { getVisitPage } from '@/sanity/lib/visitPageQueries';
 
 export async function generateMetadata({
   params,
@@ -117,10 +118,21 @@ export default async function ServicesPage({
 
   setRequestLocale(validLocale);
 
-  const [t, pageData] = await Promise.all([
+  const [t, pageData, siteSettings, visitData] = await Promise.all([
     getTranslations({ locale: validLocale, namespace: 'services' }),
     getServicesPage(validLocale),
+    getSiteSettings(validLocale),
+    getVisitPage(validLocale),
   ]);
+
+  const officialFallbackAddress =
+    validLocale === 'en'
+      ? '480 Rue Lessard, Saint-Nicéphore, QC J2A 2C9'
+      : '480, rue Lessard, Saint-Nicéphore, QC J2A 2C9';
+  const churchAddress =
+    siteSettings?.address?.trim() ||
+    visitData?.address?.trim() ||
+    officialFallbackAddress;
 
   const heroTitle = pageData?.heroTitle?.trim() || t('defaultTitle');
   const heroSubtitle = pageData?.heroSubtitle?.trim() || t('defaultSubtitle');
@@ -324,6 +336,28 @@ export default async function ServicesPage({
                         </div>
                       </div>
 
+                      {!isHomePrayer && formatKey !== 'online' && (
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-white/15 pt-3.5 text-xs text-slate-200">
+                          <span className="inline-flex items-start gap-2">
+                            <MapPin
+                              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-300"
+                              aria-hidden="true"
+                            />
+                            <span>{churchAddress}</span>
+                          </span>
+                          <Link
+                            href="/nous-visiter#acces-itineraire"
+                            className="group inline-flex items-center gap-1 text-[11px] font-medium tracking-[0.18em] text-amber-300 uppercase underline-offset-4 transition hover:text-amber-200 hover:underline"
+                          >
+                            <span>{t('directions')}</span>
+                            <ArrowRight
+                              className="h-3 w-3 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
+                              aria-hidden="true"
+                            />
+                          </Link>
+                        </div>
+                      )}
+
                       {showOnlineAccess && (
                         <OnlineAccessBox
                           onlinePlatform={service.onlinePlatform}
@@ -416,17 +450,9 @@ export default async function ServicesPage({
                       )}
                     </div>
 
-                    <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <h3 className="font-serif text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">
-                        {service.title}
-                      </h3>
-
-                      {showOnlineAccess &&
-                        (!service.onlinePlatform ||
-                          service.onlinePlatform === 'gotomeeting') && (
-                          <GoToLogo variant="light" size="sm" />
-                        )}
-                    </div>
+                    <h3 className="mt-2.5 font-serif text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">
+                      {service.title}
+                    </h3>
 
                     {service.subSchedule && (
                       <p className="mt-1 text-xs font-medium text-amber-800">

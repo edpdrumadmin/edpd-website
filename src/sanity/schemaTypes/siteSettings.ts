@@ -91,6 +91,27 @@ export const siteSettingsType = defineType({
       description: 'Exemple : contact@edpd.ca',
     }),
     defineField({
+      name: 'sundayServiceTime',
+      title: "Horaire du culte du dimanche (bandeau d'accueil)",
+      type: 'object',
+      group: 'contact',
+      description: 'Ex. Dimanche · 09h30 – 12h30',
+      fields: [
+        defineField({
+          name: 'fr',
+          title: 'Français (FR)',
+          type: 'string',
+          initialValue: 'Dimanche · 09h30',
+        }),
+        defineField({
+          name: 'en',
+          title: 'English (EN)',
+          type: 'string',
+          initialValue: 'Sunday · 9:30 AM',
+        }),
+      ],
+    }),
+    defineField({
       name: 'sundaySchedule',
       title: 'Horaire principal du dimanche',
       type: 'object',

@@ -74,7 +74,7 @@
     "secondaryCta": "Nos services",
     "welcomeBar": {
       "directions": "Itinéraire",
-      "schedule": "Dimanche · 10h00",
+      "schedule": "Dimanche · 09h30",
       "kids": "Culte des enfants (2–13 ans)",
       "parking": "Stationnement gratuit"
     },
@@ -325,6 +325,7 @@
     "googlePlay": "Google Play",
     "homePrivacyNote": "L'adresse exacte est communiquée sur demande pour préserver l'intimité des familles hôtes.",
     "requestAddress": "Demander l'adresse",
+    "directions": "Itinéraire",
     "sundaySchoolBadge": "École du dimanche incluse",
     "kidsIncludedNote": "Prise en charge des enfants de 2 à 13 ans assurée pendant le culte.",
     "defaults": {

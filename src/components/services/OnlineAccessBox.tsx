@@ -336,10 +336,10 @@ export function OnlineAccessBox({
         >
           {cleanId && (
             <div
-              className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 ${
+              className={`flex items-center justify-between gap-2 rounded-sm border px-3 py-2.5 ${
                 isDark
                   ? 'border-white/15 bg-white/8'
-                  : 'border-slate-200/80 bg-white'
+                  : 'border-stone-200 bg-white'
               }`}
             >
               <div className="min-w-0">
@@ -377,10 +377,10 @@ export function OnlineAccessBox({
 
           {cleanCode && (
             <div
-              className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 ${
+              className={`flex items-center justify-between gap-2 rounded-sm border px-3 py-2.5 ${
                 isDark
                   ? 'border-white/15 bg-white/8'
-                  : 'border-slate-200/80 bg-white'
+                  : 'border-stone-200 bg-white'
               }`}
             >
               <div className="min-w-0">
@@ -418,10 +418,10 @@ export function OnlineAccessBox({
 
           {cleanPhone && (
             <div
-              className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 sm:col-span-2 ${
+              className={`flex items-center justify-between gap-2 rounded-sm border px-3 py-2.5 sm:col-span-2 ${
                 isDark
                   ? 'border-white/15 bg-white/8'
-                  : 'border-slate-200/80 bg-white'
+                  : 'border-stone-200 bg-white'
               }`}
             >
               <div className="min-w-0">
@@ -517,10 +517,10 @@ export function OnlineAccessBox({
                 href={resolvedIosUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold whitespace-nowrap transition hover:-translate-y-0.5 ${
+                className={`inline-flex flex-1 items-center justify-center gap-2 rounded-sm border px-3 py-2 text-xs font-medium whitespace-nowrap transition ${
                   isDark
-                    ? 'border-white/20 bg-white/10 text-white hover:bg-white/20'
-                    : 'border-slate-200 bg-white text-slate-800 shadow-2xs hover:border-slate-300 hover:bg-slate-900 hover:text-white'
+                    ? 'border-white/25 bg-white/5 text-white hover:border-white/60 hover:bg-white/15'
+                    : 'border-stone-300 bg-white text-slate-800 hover:border-slate-900 hover:bg-slate-900 hover:text-white'
                 }`}
               >
                 <AppleIcon className="h-4 w-4 shrink-0" />
@@ -532,10 +532,10 @@ export function OnlineAccessBox({
                 href={resolvedAndroidUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold whitespace-nowrap transition hover:-translate-y-0.5 ${
+                className={`inline-flex flex-1 items-center justify-center gap-2 rounded-sm border px-3 py-2 text-xs font-medium whitespace-nowrap transition ${
                   isDark
-                    ? 'border-white/20 bg-white/10 text-white hover:bg-white/20'
-                    : 'border-slate-200 bg-white text-slate-800 shadow-2xs hover:border-slate-300 hover:bg-slate-900 hover:text-white'
+                    ? 'border-white/25 bg-white/5 text-white hover:border-white/60 hover:bg-white/15'
+                    : 'border-stone-300 bg-white text-slate-800 hover:border-slate-900 hover:bg-slate-900 hover:text-white'
                 }`}
               >
                 <GooglePlayIcon className="h-4 w-4 shrink-0" />

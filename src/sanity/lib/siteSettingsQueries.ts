@@ -14,6 +14,7 @@ export const SITE_SETTINGS_QUERY = defineQuery(`
     googleMapsUrl,
     phone,
     email,
+    "sundayServiceTime": coalesce(sundayServiceTime[$locale], sundayServiceTime.fr),
     "sundaySchedule": coalesce(sundaySchedule[$locale], sundaySchedule.fr),
     "parkingNote": coalesce(parkingNote[$locale], parkingNote.fr),
     socialLinks {
