@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import {
+  ArrowRight,
   ArrowUpRight,
   ChevronDown,
   CreditCard,
@@ -13,7 +14,8 @@ import { routing, type AppLocale } from '@/i18n/routing';
 import { getDonationPage } from '@/sanity/lib/donationPageQueries';
 
 const DEFAULT_INTERAC_EMAIL = 'edpd.direction@gmail.com';
-const DEFAULT_BUILDING_MEMO = 'Projet Local';
+const DEFAULT_LOCAL_PROJECT_PAYPAL_URL =
+  'https://www.paypal.com/donate?campaign_id=TTD8QFECAGJRN';
 
 const PROVIDER_LABELS: Record<string, string> = {
   zeffy: 'Zeffy',
@@ -100,14 +102,25 @@ export default async function DonationPage({
   const customInteracInstructions =
     pageData?.interacInstructions?.trim() || null;
 
-  const buildingProjectEnabled = pageData?.buildingProjectEnabled ?? true;
-  const buildingTitle =
-    pageData?.buildingProjectTitle?.trim() || t('defaultBuildingTitle');
-  const buildingDescription =
+  const localProjectEnabled =
+    pageData?.localProjectEnabled ?? pageData?.buildingProjectEnabled ?? true;
+  const localProjectTitle =
+    pageData?.localProjectTitle?.trim() ||
+    pageData?.buildingProjectTitle?.trim() ||
+    t('defaultBuildingTitle');
+  const localProjectDescription =
+    pageData?.localProjectDescription?.trim() ||
     pageData?.buildingProjectDescription?.trim() ||
     t('defaultBuildingDescription');
-  const buildingMemo =
-    pageData?.buildingInteracMemo?.trim() || DEFAULT_BUILDING_MEMO;
+  const localProjectPaypalUrl =
+    pageData?.localProjectPaypalUrl?.trim() || DEFAULT_LOCAL_PROJECT_PAYPAL_URL;
+  const localProjectPaypalLabel =
+    pageData?.localProjectPaypalLabel?.trim() ||
+    t('defaultLocalProjectPaypalLabel');
+  const localProjectInteracMemo =
+    pageData?.localProjectInteracMemo?.trim() ||
+    pageData?.buildingInteracMemo?.trim() ||
+    t('defaultLocalProjectInteracMemo');
 
   const goalAmount =
     typeof pageData?.buildingGoalAmount === 'number' &&
@@ -158,18 +171,20 @@ export default async function DonationPage({
         </header>
 
         <div className="space-y-8 sm:space-y-10">
-          {/* 1. Primary Priority Section (Above the Fold): Interac e-Transfer + Tax Receipt */}
+          {/* 1. Primary Priority Section (Above the Fold): Regular Tithes & Offerings via Interac */}
           {interacEnabled && (
             <section
               aria-labelledby="interac-giving-heading"
               className="rounded-sm border border-stone-200 bg-white p-5 sm:p-8"
             >
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-medium tracking-[0.2em] uppercase">
-                <span className="text-[#1E1B4B]">{t('interacBadge')}</span>
+                <span className="text-[#1E1B4B]">
+                  {t('interacRegularEyebrow')}
+                </span>
                 <span className="text-stone-300" aria-hidden="true">
                   ·
                 </span>
-                <span className="text-amber-700">{t('interacActiveBadge')}</span>
+                <span className="text-amber-700">{t('interacBadge')}</span>
               </div>
 
               <h2 id="interac-giving-heading" className="sr-only">
@@ -184,6 +199,9 @@ export default async function DonationPage({
                   </p>
                   <p className="mt-0.5 truncate font-mono text-base font-bold text-slate-950 sm:text-lg">
                     {interacEmail}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {t('interacSuggestedMemos')}
                   </p>
                 </div>
                 <CopyValueButton
@@ -246,110 +264,148 @@ export default async function DonationPage({
             </section>
           )}
 
-          {/* 2. Highlighted Section: Church Building Project (#projet-local) */}
-          {buildingProjectEnabled && (
+          {/* 2. Distinguished Dedicated Section: Future Church Building Project (#projet-local) */}
+          {localProjectEnabled && (
             <section
               id="projet-local"
               aria-labelledby="building-project-heading"
-              className="scroll-mt-24 rounded-sm border border-stone-200 bg-[#FDFBF7] p-5 sm:p-8"
+              className="scroll-mt-24 rounded-sm border border-[#1E1B4B] bg-[#14122E] p-6 text-white sm:p-9"
             >
-              <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
-                {/* Left: Vision & Optional Progress Bar */}
-                <div className="lg:col-span-7">
-                  <div className="flex items-center gap-3">
-                    <span
-                      className="h-px w-8 bg-amber-700/60"
-                      aria-hidden="true"
-                    />
-                    <p className="text-[11px] font-medium tracking-[0.2em] text-amber-700 uppercase">
-                      {t('buildingEyebrow')}
-                    </p>
-                  </div>
-
-                  <h2
-                    id="building-project-heading"
-                    className="mt-3 font-serif text-2xl leading-tight font-semibold tracking-tight text-slate-950 sm:text-3xl"
-                  >
-                    {buildingTitle}
-                  </h2>
-
-                  <p className="mt-3.5 text-sm leading-relaxed whitespace-pre-line text-slate-700 sm:text-[15px]">
-                    {buildingDescription}
+              {/* Vision Header */}
+              <div className="max-w-2xl">
+                <div className="flex items-center gap-3">
+                  <span
+                    className="h-px w-8 bg-amber-300/70"
+                    aria-hidden="true"
+                  />
+                  <p className="text-[11px] font-medium tracking-[0.2em] text-amber-300 uppercase">
+                    {t('buildingEyebrow')}
                   </p>
-
-                  {showBuildingProgress && goalAmount !== null && (
-                    <div className="mt-6 border-t border-stone-200 pt-5">
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <p className="text-[11px] font-medium tracking-[0.18em] text-slate-500 uppercase">
-                          {t('buildingProgressLabel')}
-                        </p>
-                        <span className="font-serif text-base font-semibold text-[#1E1B4B]">
-                          {progressPercent}%
-                        </span>
-                      </div>
-
-                      <div
-                        className="mt-2.5 h-1.5 w-full overflow-hidden rounded-sm bg-stone-200"
-                        role="progressbar"
-                        aria-valuenow={progressPercent}
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                      >
-                        <div
-                          className="h-full bg-[#1E1B4B] transition-all duration-500"
-                          style={{ width: `${progressPercent}%` }}
-                        />
-                      </div>
-
-                      <p className="mt-2.5 text-xs font-medium text-slate-700 sm:text-sm">
-                        {t('buildingRaisedOf', {
-                          raised: formatCad(raisedAmount, validLocale),
-                          goal: formatCad(goalAmount, validLocale),
-                        })}
-                      </p>
-                    </div>
-                  )}
                 </div>
 
-                {/* Right: Quick Projet Local Interac Box */}
-                <div className="rounded-sm border border-stone-200 bg-white p-5 lg:col-span-5">
-                  <h3 className="font-serif text-base font-semibold tracking-tight text-slate-950">
-                    {t('buildingHowToTitle')}
-                  </h3>
+                <h2
+                  id="building-project-heading"
+                  className="mt-3 font-serif text-2xl leading-tight font-semibold tracking-tight text-white sm:text-3xl"
+                >
+                  {localProjectTitle}
+                </h2>
 
-                  <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                    {t('buildingHowToSubtitle')}
+                <p className="mt-3.5 text-sm leading-relaxed font-light whitespace-pre-line text-slate-200/90 sm:text-[15px]">
+                  {localProjectDescription}
+                </p>
+              </div>
+
+              {/* Optional Financial Progress Bar */}
+              {showBuildingProgress && goalAmount !== null && (
+                <div className="mt-6 border-t border-white/15 pt-5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <p className="text-[11px] font-medium tracking-[0.18em] text-slate-300 uppercase">
+                      {t('buildingProgressLabel')}
+                    </p>
+                    <span className="font-serif text-base font-semibold text-amber-300">
+                      {progressPercent}%
+                    </span>
+                  </div>
+
+                  <div
+                    className="mt-2.5 h-1.5 w-full overflow-hidden rounded-sm bg-white/15"
+                    role="progressbar"
+                    aria-valuenow={progressPercent}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                  >
+                    <div
+                      className="h-full bg-amber-300 transition-all duration-500"
+                      style={{ width: `${progressPercent}%` }}
+                    />
+                  </div>
+
+                  <p className="mt-2.5 text-xs font-medium text-slate-200 sm:text-sm">
+                    {t('buildingRaisedOf', {
+                      raised: formatCad(raisedAmount, validLocale),
+                      goal: formatCad(goalAmount, validLocale),
+                    })}
                   </p>
+                </div>
+              )}
 
-                  <div className="mt-4 divide-y divide-stone-200 border-t border-stone-200">
+              {/* Two Ways to Contribute Side-by-Side (PayPal Online + Interac Fee-Free) */}
+              <div className="mt-7 grid grid-cols-1 gap-5 border-t border-white/15 pt-7 md:grid-cols-2">
+                {/* Option 1: Online via PayPal Campaign */}
+                <div className="flex flex-col justify-between gap-5 rounded-sm border border-white/15 bg-white/[0.04] p-5">
+                  <div>
+                    <p className="text-[11px] font-medium tracking-[0.18em] text-amber-300 uppercase">
+                      {t('localProjectOnlineEyebrow')}
+                    </p>
+                    <h3 className="mt-2 font-serif text-lg font-medium tracking-tight text-white">
+                      {t('localProjectOnlineTitle')}
+                    </h3>
+                  </div>
+
+                  <div className="space-y-3">
+                    <a
+                      href={localProjectPaypalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group inline-flex w-full items-center justify-center gap-2 rounded-sm border border-white bg-white px-5 py-3 text-sm font-semibold text-[#14122E] transition-colors duration-200 hover:bg-stone-100"
+                    >
+                      <span>{localProjectPaypalLabel}</span>
+                      <ArrowRight
+                        className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1"
+                        aria-hidden="true"
+                      />
+                    </a>
+
+                    <p className="flex items-center gap-1.5 text-xs text-slate-300">
+                      <ShieldCheck
+                        className="h-3.5 w-3.5 shrink-0 text-amber-300"
+                        aria-hidden="true"
+                      />
+                      <span>{t('localProjectOnlineSecurityNote')}</span>
+                    </p>
+                  </div>
+                </div>
+
+                {/* Option 2: Fee-Free Interac e-Transfer */}
+                <div className="flex flex-col justify-between gap-4 rounded-sm border border-white/15 bg-white/[0.04] p-5">
+                  <div>
+                    <p className="text-[11px] font-medium tracking-[0.18em] text-amber-300 uppercase">
+                      {t('localProjectInteracEyebrow')}
+                    </p>
+                    <h3 className="mt-2 font-serif text-lg font-medium tracking-tight text-white">
+                      {t('localProjectInteracTitle')}
+                    </h3>
+                  </div>
+
+                  <div className="divide-y divide-white/10 border-t border-white/10">
                     <div className="flex items-center justify-between gap-2 py-3">
                       <div className="min-w-0">
-                        <p className="text-[10px] font-medium tracking-[0.18em] text-slate-500 uppercase">
+                        <p className="text-[10px] font-medium tracking-[0.18em] text-slate-400 uppercase">
                           {t('buildingEmailLabel')}
                         </p>
-                        <p className="mt-0.5 truncate font-mono text-xs font-bold text-slate-950 sm:text-sm">
+                        <p className="mt-0.5 truncate font-mono text-xs font-bold text-white sm:text-sm">
                           {interacEmail}
                         </p>
                       </div>
                       <CopyValueButton
                         value={interacEmail}
-                        variant="light"
+                        variant="dark"
                         showCopiedLabel
                       />
                     </div>
 
                     <div className="flex items-center justify-between gap-2 pt-3">
                       <div className="min-w-0">
-                        <p className="text-[10px] font-medium tracking-[0.18em] text-amber-700 uppercase">
+                        <p className="text-[10px] font-medium tracking-[0.18em] text-amber-300 uppercase">
                           {t('buildingMemoLabel')}
                         </p>
-                        <p className="mt-0.5 truncate font-mono text-xs font-bold text-slate-950 sm:text-sm">
-                          {buildingMemo}
+                        <p className="mt-0.5 truncate font-mono text-xs font-bold text-white sm:text-sm">
+                          {localProjectInteracMemo}
                         </p>
                       </div>
                       <CopyValueButton
-                        value={buildingMemo}
-                        variant="light"
+                        value={localProjectInteracMemo}
+                        variant="dark"
                         showCopiedLabel
                       />
                     </div>
@@ -359,7 +415,7 @@ export default async function DonationPage({
             </section>
           )}
 
-          {/* 3. Credit Card / Online Giving Section (Future-ready via Sanity) */}
+          {/* 3. General Credit Card / Online Giving Section (Future-ready via Sanity) */}
           <section
             aria-labelledby="card-giving-heading"
             className={`rounded-sm border p-5 sm:p-8 ${

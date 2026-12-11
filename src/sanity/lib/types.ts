@@ -332,6 +332,12 @@ export interface DonationPageData {
   interacEnabled?: boolean | null;
   interacEmail?: string | null;
   interacInstructions?: string | null;
+  localProjectEnabled?: boolean | null;
+  localProjectTitle?: string | null;
+  localProjectDescription?: string | null;
+  localProjectPaypalUrl?: string | null;
+  localProjectPaypalLabel?: string | null;
+  localProjectInteracMemo?: string | null;
   buildingProjectEnabled?: boolean | null;
   buildingProjectTitle?: string | null;
   buildingProjectDescription?: string | null;
