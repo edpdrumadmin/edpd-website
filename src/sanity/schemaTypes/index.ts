@@ -1,8 +1,14 @@
 import type { SchemaTypeDefinition } from 'sanity';
+import { affiliationSubmissionType } from './affiliationSubmission';
 import { bibleStudyLessonType } from './bibleStudyLesson';
 import { bibleStudySeriesType } from './bibleStudySeries';
+import { churchDoctrinePageType } from './churchDoctrinePage';
+import { churchLeadershipPageType } from './churchLeadershipPage';
+import { contactRequestType } from './contactRequest';
 import { donationPageType } from './donationPage';
 import { homePageType } from './homePage';
+import { infoRequestType } from './infoRequest';
+import { prayerRequestType } from './prayerRequest';
 import { servicesPageType } from './servicesPage';
 import { siteSettingsType } from './siteSettings';
 import { songType } from './song';
@@ -22,7 +28,13 @@ export const schema: { types: SchemaTypeDefinition[] } = {
     visitPageType,
     servicesPageType,
     donationPageType,
+    churchDoctrinePageType,
+    churchLeadershipPageType,
     siteSettingsType,
     sundayProgramType,
+    contactRequestType,
+    infoRequestType,
+    prayerRequestType,
+    affiliationSubmissionType,
   ],
 };

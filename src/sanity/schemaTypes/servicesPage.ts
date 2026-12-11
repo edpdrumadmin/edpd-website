@@ -69,6 +69,12 @@ export const servicesPageType = defineType({
           type: 'string',
           initialValue: 'Our Services',
         }),
+        defineField({
+          name: 'ht',
+          title: 'Kreyòl ayisyen (ht)',
+          type: 'string',
+          initialValue: 'Sèvis nou yo',
+        }),
       ],
     }),
     defineField({
@@ -86,6 +92,12 @@ export const servicesPageType = defineType({
         defineField({
           name: 'en',
           title: 'Anglais (en-CA, optionnel)',
+          type: 'text',
+          rows: 3,
+        }),
+        defineField({
+          name: 'ht',
+          title: 'Kreyòl ayisyen (ht, opsyonèl)',
           type: 'text',
           rows: 3,
         }),
@@ -124,6 +136,13 @@ export const servicesPageType = defineType({
                   description:
                     'Ex. « Sunday Worship Service », « Online Prayer Service »',
                 }),
+                defineField({
+                  name: 'ht',
+                  title: 'Kreyòl ayisyen (HT)',
+                  type: 'string',
+                  description:
+                    'Egz. « Sèvis dimanch », « Sèvis priyè anliy »',
+                }),
               ],
               validation: (rule) => rule.required(),
             }),
@@ -144,6 +163,12 @@ export const servicesPageType = defineType({
                   title: 'Anglais',
                   type: 'string',
                   description: 'Ex. « Sunday • 9:30 AM – 12:30 PM »',
+                }),
+                defineField({
+                  name: 'ht',
+                  title: 'Kreyòl ayisyen (HT)',
+                  type: 'string',
+                  description: 'Egz. « Dimanch · 09h30 – 12h30 »',
                 }),
               ],
               validation: (rule) => rule.required(),
@@ -166,6 +191,13 @@ export const servicesPageType = defineType({
                   type: 'string',
                   description:
                     'Ex. « Including Sunday School from 9:30 AM to 10:30 AM »',
+                }),
+                defineField({
+                  name: 'ht',
+                  title: 'Kreyòl ayisyen (HT)',
+                  type: 'string',
+                  description:
+                    'Egz. « Enkli lekòl dimanch soti 09h30 rive 10h30 »',
                 }),
               ],
             }),
@@ -203,6 +235,13 @@ export const servicesPageType = defineType({
                   type: 'string',
                   description:
                     'Ex. « Main Sanctuary », « GoToMeeting » or « Drummondville — host homes »',
+                }),
+                defineField({
+                  name: 'ht',
+                  title: 'Kreyòl ayisyen (HT)',
+                  type: 'string',
+                  description:
+                    'Egz. « Sanktyè prensipal », « GoToMeeting » oswa « Drummondville — lakay manm yo »',
                 }),
               ],
             }),
@@ -303,6 +342,12 @@ export const servicesPageType = defineType({
                 defineField({
                   name: 'en',
                   title: 'Anglais',
+                  type: 'text',
+                  rows: 3,
+                }),
+                defineField({
+                  name: 'ht',
+                  title: 'Kreyòl ayisyen (HT)',
                   type: 'text',
                   rows: 3,
                 }),

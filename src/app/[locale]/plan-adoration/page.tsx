@@ -86,7 +86,10 @@ export async function generateMetadata({
 
   const dressCodeSummary = plan.dressCode?.isFreeChoice
     ? worshipT('dressCodeFreeChoice')
-    : formatDressCodeSummary(plan.dressCode?.colors, validLocale);
+    : formatDressCodeSummary(
+        plan.dressCode?.colors,
+        validLocale === 'en' ? 'en' : 'fr',
+      );
 
   const descriptionParts = [
     `${worshipT('leader')} : ${plan.leader}`,

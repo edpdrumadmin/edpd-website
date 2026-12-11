@@ -4,31 +4,37 @@ import { defineField, defineType } from 'sanity';
 const DEFAULT_TITLE = {
   fr: "Soutenir l'œuvre de Dieu",
   en: "Supporting God's Work",
+  ht: 'Soutni travay Bondye a',
 };
 
 const DEFAULT_SUBTITLE = {
   fr: "Votre générosité permet à l'Église de Dieu de la Prophétie de Drummondville d'annoncer l'Évangile, d'accompagner les familles et de bâtir un avenir durable pour notre communauté.",
   en: 'Your generosity empowers the Church of God of Prophecy of Drummondville to share the Gospel, care for families, and build a lasting home for our community.',
+  ht: 'Jenerozite ou pèmèt Legliz Bondye Pwofesi Drummondville anonse Levanjil la, akonpaye fanmi yo epi bati yon avni solid pou kominote nou an.',
 };
 
 const DEFAULT_BIBLE_VERSE = {
   fr: "« Que chacun donne comme il l'a résolu en son cœur, sans tristesse ni contrainte ; car Dieu aime celui qui donne avec joie. » — 2 Corinthiens 9:7",
   en: '“Each of you should give what you have decided in your heart to give, not reluctantly or under compulsion, for God loves a cheerful giver.” — 2 Corinthians 9:7',
+  ht: '« Se pou chak moun bay jan li deside nan kè li, san regrè ni fòse ; paske Bondye renmen moun ki bay ak kè kontan. » — 2 Korentyen 9:7',
 };
 
 const DEFAULT_INTERAC_INSTRUCTIONS = {
   fr: 'Précisez le type de don (Dîme, Offrande ou Projet Local) dans le message du virement ainsi que votre nom complet et votre courriel pour le reçu officiel.',
   en: 'Please specify the gift designation (Tithe, Offering, or Building Fund) in the transfer message along with your full name and email for your official tax receipt.',
+  ht: 'Presize tip don an (Dim, Ofrann oswa Projet Local) nan mesaj virman an ansanm ak non konplè ou pou resi ofisyèl la.',
 };
 
 const DEFAULT_LOCAL_PROJECT_TITLE = {
   fr: "Projet d'achat de notre futur local",
   en: 'Future Church Building Fund',
+  ht: 'Pwojè acha pwòp lokal nou an',
 };
 
 const DEFAULT_LOCAL_PROJECT_DESCRIPTION = {
   fr: "Nous prions et bâtissons ensemble pour acquérir notre propre lieu de culte à Drummondville / Saint-Nicéphore — un sanctuaire accueillant pour l'assemblée, des espaces adaptés au culte des enfants et un point d'ancrage durable pour servir les familles de la région.",
   en: "We are praying and building together toward purchasing our permanent church building in Drummondville / Saint-Nicéphore — a welcoming sanctuary for worship, dedicated spaces for Children's Church, and a lasting home to serve families across our community.",
+  ht: 'N ap priye epi bati ansanm pou nou achte pwòp lokal legliz nou nan Drummondville / Saint-Nicéphore — yon sanktyè akeyan pou asanble a, espas pou kilt timoun yo ak yon kay dirab pou sèvi fanmi rejyon an.',
 };
 
 const DEFAULT_LOCAL_PROJECT_PAYPAL_URL =
@@ -37,16 +43,19 @@ const DEFAULT_LOCAL_PROJECT_PAYPAL_URL =
 const DEFAULT_LOCAL_PROJECT_PAYPAL_LABEL = {
   fr: 'Soutenir le projet via PayPal',
   en: 'Support the project via PayPal',
+  ht: 'Soutni pwojè a sou PayPal',
 };
 
 const DEFAULT_LOCAL_PROJECT_INTERAC_MEMO = {
   fr: 'Projet Local',
   en: 'Building Fund',
+  ht: 'Projet Local',
 };
 
 const DEFAULT_TAX_RECEIPT_NOTE = {
   fr: "Reçu officiel pour fins d'impôt émis en fin d'année. Précisez votre nom complet et la destination (Dîme, Offrande ou Projet Local) dans le message du virement.",
   en: 'Official charitable tax receipt issued at year-end. Please include your full name and gift designation (Tithe, Offering, or Building Fund) in the transfer message.',
+  ht: 'Resi ofisyèl pou enpo yo remèt nan fen ane a. Ekri non konplè ou ak destinasyon an (Dim, Ofrann oswa Projet Local) nan mesaj virman an.',
 };
 
 export const donationPageType = defineType({
@@ -82,6 +91,12 @@ export const donationPageType = defineType({
           type: 'string',
           initialValue: DEFAULT_TITLE.en,
         }),
+        defineField({
+          name: 'ht',
+          title: 'Kreyòl ayisyen (HT)',
+          type: 'string',
+          initialValue: DEFAULT_TITLE.ht,
+        }),
       ],
     }),
     defineField({
@@ -107,6 +122,13 @@ export const donationPageType = defineType({
           rows: 3,
           initialValue: DEFAULT_SUBTITLE.en,
         }),
+        defineField({
+          name: 'ht',
+          title: 'Kreyòl ayisyen (HT)',
+          type: 'text',
+          rows: 3,
+          initialValue: DEFAULT_SUBTITLE.ht,
+        }),
       ],
     }),
     defineField({
@@ -130,6 +152,13 @@ export const donationPageType = defineType({
           type: 'text',
           rows: 2,
           initialValue: DEFAULT_BIBLE_VERSE.en,
+        }),
+        defineField({
+          name: 'ht',
+          title: 'Kreyòl ayisyen (HT)',
+          type: 'text',
+          rows: 2,
+          initialValue: DEFAULT_BIBLE_VERSE.ht,
         }),
       ],
     }),
@@ -173,6 +202,13 @@ export const donationPageType = defineType({
           rows: 3,
           initialValue: DEFAULT_INTERAC_INSTRUCTIONS.en,
         }),
+        defineField({
+          name: 'ht',
+          title: 'Kreyòl ayisyen (HT)',
+          type: 'text',
+          rows: 3,
+          initialValue: DEFAULT_INTERAC_INSTRUCTIONS.ht,
+        }),
       ],
     }),
 
@@ -203,6 +239,12 @@ export const donationPageType = defineType({
           type: 'string',
           initialValue: DEFAULT_LOCAL_PROJECT_TITLE.en,
         }),
+        defineField({
+          name: 'ht',
+          title: 'Kreyòl ayisyen (HT)',
+          type: 'string',
+          initialValue: DEFAULT_LOCAL_PROJECT_TITLE.ht,
+        }),
       ],
     }),
     defineField({
@@ -227,6 +269,13 @@ export const donationPageType = defineType({
           type: 'text',
           rows: 4,
           initialValue: DEFAULT_LOCAL_PROJECT_DESCRIPTION.en,
+        }),
+        defineField({
+          name: 'ht',
+          title: 'Kreyòl ayisyen (HT)',
+          type: 'text',
+          rows: 4,
+          initialValue: DEFAULT_LOCAL_PROJECT_DESCRIPTION.ht,
         }),
       ],
     }),
@@ -262,6 +311,12 @@ export const donationPageType = defineType({
           type: 'string',
           initialValue: DEFAULT_LOCAL_PROJECT_PAYPAL_LABEL.en,
         }),
+        defineField({
+          name: 'ht',
+          title: 'Kreyòl ayisyen (HT)',
+          type: 'string',
+          initialValue: DEFAULT_LOCAL_PROJECT_PAYPAL_LABEL.ht,
+        }),
       ],
     }),
     defineField({
@@ -284,6 +339,12 @@ export const donationPageType = defineType({
           title: 'English (EN)',
           type: 'string',
           initialValue: DEFAULT_LOCAL_PROJECT_INTERAC_MEMO.en,
+        }),
+        defineField({
+          name: 'ht',
+          title: 'Kreyòl ayisyen (HT)',
+          type: 'string',
+          initialValue: DEFAULT_LOCAL_PROJECT_INTERAC_MEMO.ht,
         }),
       ],
     }),
@@ -410,6 +471,13 @@ export const donationPageType = defineType({
           type: 'text',
           rows: 3,
           initialValue: DEFAULT_TAX_RECEIPT_NOTE.en,
+        }),
+        defineField({
+          name: 'ht',
+          title: 'Kreyòl ayisyen (HT)',
+          type: 'text',
+          rows: 3,
+          initialValue: DEFAULT_TAX_RECEIPT_NOTE.ht,
         }),
       ],
     }),

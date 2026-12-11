@@ -383,3 +383,46 @@ export interface PublicChantsArchiveItem {
   date: string;
   title?: string | null;
 }
+
+export interface DoctrineSubsectionItem {
+  _key?: string;
+  slugId?: string | null;
+  title?: string | null;
+  body?: string | null;
+}
+
+export interface DoctrineChapterItem {
+  _key?: string;
+  slugId?: string | null;
+  number?: string | null;
+  title?: string | null;
+  intro?: string | null;
+  signature?: string | null;
+  subsections?: DoctrineSubsectionItem[] | null;
+}
+
+export interface ChurchDoctrinePageData {
+  _id?: string;
+  pageTitle?: string | null;
+  pageSubtitle?: string | null;
+  editionNote?: string | null;
+  chapters?: DoctrineChapterItem[] | null;
+}
+
+export interface ChurchLeaderItem {
+  _key?: string;
+  name: string;
+  role?: string | null;
+  department?: string | null;
+  photo?: SanityHeroImage | null;
+  bio?: string | null;
+  isPastor?: boolean | null;
+  order?: number | null;
+}
+
+export interface ChurchLeadershipPageData {
+  _id?: string;
+  title?: string | null;
+  subtitle?: string | null;
+  leaders?: ChurchLeaderItem[] | null;
+}

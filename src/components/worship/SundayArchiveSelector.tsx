@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { CalendarDays, ChevronDown, RotateCcw } from 'lucide-react';
 import { Link, useRouter } from '@/i18n/navigation';
+import type { AppLocale } from '@/i18n/routing';
 import type { WorshipPlanArchiveItem } from '@/sanity/lib/types';
 import { formatWorshipDate } from './formatters';
 
@@ -10,7 +11,7 @@ interface SundayArchiveSelectorProps {
   archives: WorshipPlanArchiveItem[];
   currentDate?: string;
   isViewingArchive: boolean;
-  locale: 'fr' | 'en';
+  locale: AppLocale;
 }
 
 export function SundayArchiveSelector({

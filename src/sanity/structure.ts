@@ -1,4 +1,13 @@
-import { CalendarCheck, HeartHandshake } from 'lucide-react';
+import {
+  BookMarked,
+  CalendarCheck,
+  ClipboardCheck,
+  Heart,
+  HeartHandshake,
+  Inbox,
+  Mail,
+  Users,
+} from 'lucide-react';
 import type { StructureResolver } from 'sanity/structure';
 
 const MANAGED_DOCUMENT_TYPES = [
@@ -12,7 +21,13 @@ const MANAGED_DOCUMENT_TYPES = [
   'visitPage',
   'servicesPage',
   'donationPage',
+  'churchDoctrinePage',
+  'churchLeadershipPage',
   'siteSettings',
+  'infoRequest',
+  'prayerRequest',
+  'contactRequest',
+  'affiliationSubmission',
 ];
 
 export const structure: StructureResolver = (S) =>
@@ -95,6 +110,56 @@ export const structure: StructureResolver = (S) =>
                     .documentId('donationPage')
                     .title('Page Dons'),
                 ),
+            ]),
+        ),
+      S.listItem()
+        .title('Notre Église')
+        .id('our-church-space')
+        .child(
+          S.list()
+            .title('Notre Église')
+            .items([
+              S.listItem()
+                .title('Notre Foi & Principes')
+                .id('churchDoctrinePage')
+                .icon(BookMarked)
+                .child(
+                  S.document()
+                    .schemaType('churchDoctrinePage')
+                    .documentId('churchDoctrinePage')
+                    .title('Notre Foi & Principes'),
+                ),
+              S.listItem()
+                .title('Cadres & Direction')
+                .id('churchLeadershipPage')
+                .icon(Users)
+                .child(
+                  S.document()
+                    .schemaType('churchLeadershipPage')
+                    .documentId('churchLeadershipPage')
+                    .title('Cadres & Direction'),
+                ),
+              S.documentTypeListItem('affiliationSubmission')
+                .title("Demandes d'affiliation")
+                .icon(ClipboardCheck),
+            ]),
+        ),
+      S.listItem()
+        .title('Contacts & Prières')
+        .id('contacts-prayers-space')
+        .child(
+          S.list()
+            .title('Contacts & Prières')
+            .items([
+              S.documentTypeListItem('infoRequest')
+                .title("Demandes d'information")
+                .icon(Mail),
+              S.documentTypeListItem('prayerRequest')
+                .title('Demandes de prière')
+                .icon(Heart),
+              S.documentTypeListItem('contactRequest')
+                .title('Archives contacts (anciens)')
+                .icon(Inbox),
             ]),
         ),
       S.listItem()

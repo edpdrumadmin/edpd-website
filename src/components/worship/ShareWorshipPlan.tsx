@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Check, Link2, MessageCircle, Share2 } from 'lucide-react';
+import type { AppLocale } from '@/i18n/routing';
 
 interface ShareWorshipPlanProps {
   planTitle: string;
@@ -12,7 +13,7 @@ interface ShareWorshipPlanProps {
   kompaKey?: string | null;
   dressCodeSummary?: string | null;
   dateSlug: string;
-  locale: 'fr' | 'en';
+  locale: AppLocale;
   contrast?: 'light' | 'dark';
 }
 
@@ -59,7 +60,8 @@ export function ShareWorshipPlan({
   }, [open]);
 
   function getShareUrl(): string {
-    const basePath = locale === 'en' ? '/en/plan-adoration' : '/plan-adoration';
+    const basePath =
+      locale === 'fr' ? '/plan-adoration' : `/${locale}/plan-adoration`;
     const relative = `${basePath}?date=${encodeURIComponent(dateSlug)}`;
 
     if (typeof window !== 'undefined') {

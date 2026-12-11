@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 import { Mic, Music, Shirt, Users } from 'lucide-react';
+import type { AppLocale } from '@/i18n/routing';
 import {
   formatDressCodeSummary,
   isVeryLightColor,
@@ -13,7 +14,7 @@ interface WorshipPlanHeaderProps {
   plan: WorshipPlan;
   formattedDate: string;
   isLatest: boolean;
-  locale: 'fr' | 'en';
+  locale: AppLocale;
   theme: PlanThemeColors;
 }
 
@@ -31,12 +32,13 @@ export function WorshipPlanHeader({
   const choristers = (plan.choristers ?? []).filter(Boolean);
   const backup = (plan.backup ?? []).filter(Boolean);
   const isFreeChoice = Boolean(plan.dressCode?.isFreeChoice);
+  const outfitLocale: 'fr' | 'en' = locale === 'en' ? 'en' : 'fr';
   const dressCodeColors = isFreeChoice
     ? []
-    : resolveDressCodeColors(plan.dressCode?.colors, locale);
+    : resolveDressCodeColors(plan.dressCode?.colors, outfitLocale);
   const dressCodeSummary = isFreeChoice
     ? ''
-    : formatDressCodeSummary(plan.dressCode?.colors, locale);
+    : formatDressCodeSummary(plan.dressCode?.colors, outfitLocale);
   const dressCodeNote = plan.dressCode?.variantNote?.trim();
   const hasDressCode = isFreeChoice || dressCodeColors.length > 0;
   const hasKeys = Boolean(plan.adorationKey || plan.kompaKey);

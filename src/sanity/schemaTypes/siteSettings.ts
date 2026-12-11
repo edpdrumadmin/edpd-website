@@ -32,6 +32,12 @@ export const siteSettingsType = defineType({
           type: 'string',
           initialValue: 'Church of God of Prophecy of Drummondville',
         }),
+        defineField({
+          name: 'ht',
+          title: 'Kreyòl ayisyen (HT)',
+          type: 'string',
+          initialValue: 'Legliz Bondye Pwofesi Drummondville',
+        }),
       ],
     }),
     defineField({
@@ -51,6 +57,12 @@ export const siteSettingsType = defineType({
         defineField({
           name: 'en',
           title: 'English (EN)',
+          type: 'text',
+          rows: 2,
+        }),
+        defineField({
+          name: 'ht',
+          title: 'Kreyòl ayisyen (HT)',
           type: 'text',
           rows: 2,
         }),
@@ -109,6 +121,12 @@ export const siteSettingsType = defineType({
           type: 'string',
           initialValue: 'Sunday · 9:30 AM',
         }),
+        defineField({
+          name: 'ht',
+          title: 'Kreyòl ayisyen (HT)',
+          type: 'string',
+          initialValue: 'Dimanch · 09h30',
+        }),
       ],
     }),
     defineField({
@@ -126,6 +144,11 @@ export const siteSettingsType = defineType({
         defineField({
           name: 'en',
           title: 'English (EN)',
+          type: 'string',
+        }),
+        defineField({
+          name: 'ht',
+          title: 'Kreyòl ayisyen (HT)',
           type: 'string',
         }),
       ],
@@ -146,6 +169,11 @@ export const siteSettingsType = defineType({
         defineField({
           name: 'en',
           title: 'English (EN)',
+          type: 'string',
+        }),
+        defineField({
+          name: 'ht',
+          title: 'Kreyòl ayisyen (HT)',
           type: 'string',
         }),
       ],

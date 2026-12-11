@@ -85,6 +85,11 @@ export const homePageType = defineType({
                   title: 'Anglais (en-CA, optionnel)',
                   type: 'string',
                 }),
+                defineField({
+                  name: 'ht',
+                  title: 'Kreyòl ayisyen (ht, opsyonèl)',
+                  type: 'string',
+                }),
               ],
             }),
             defineField({
@@ -102,6 +107,11 @@ export const homePageType = defineType({
                 defineField({
                   name: 'en',
                   title: 'Anglais (en-CA, optionnel)',
+                  type: 'string',
+                }),
+                defineField({
+                  name: 'ht',
+                  title: 'Kreyòl ayisyen (ht, opsyonèl)',
                   type: 'string',
                 }),
               ],
@@ -124,6 +134,12 @@ export const homePageType = defineType({
                   type: 'text',
                   rows: 3,
                 }),
+                defineField({
+                  name: 'ht',
+                  title: 'Kreyòl ayisyen (ht, opsyonèl)',
+                  type: 'text',
+                  rows: 3,
+                }),
               ],
             }),
             defineField({
@@ -142,6 +158,12 @@ export const homePageType = defineType({
                   title: 'Anglais (en-CA, optionnel)',
                   type: 'string',
                   description: 'Par défaut : « Visit Us This Sunday »',
+                }),
+                defineField({
+                  name: 'ht',
+                  title: 'Kreyòl ayisyen (ht, opsyonèl)',
+                  type: 'string',
+                  description: 'Par défaut : « Vizite nou dimanch sa a »',
                 }),
               ],
             }),
@@ -213,6 +235,12 @@ export const homePageType = defineType({
               type: 'string',
               initialValue: 'Our Pastors',
             }),
+            defineField({
+              name: 'ht',
+              title: 'Kreyòl ayisyen (ht)',
+              type: 'string',
+              initialValue: 'Pastè nou yo',
+            }),
           ],
         }),
         defineField({
@@ -238,6 +266,12 @@ export const homePageType = defineType({
               type: 'string',
               initialValue: 'A Welcome Word from Our Pastors',
             }),
+            defineField({
+              name: 'ht',
+              title: 'Kreyòl ayisyen (ht)',
+              type: 'string',
+              initialValue: 'Yon mo byenvini bò kote pastè nou yo',
+            }),
           ],
         }),
         defineField({
@@ -254,6 +288,12 @@ export const homePageType = defineType({
             defineField({
               name: 'en',
               title: 'Anglais (en-CA, optionnel)',
+              type: 'text',
+              rows: 5,
+            }),
+            defineField({
+              name: 'ht',
+              title: 'Kreyòl ayisyen (ht, opsyonèl)',
               type: 'text',
               rows: 5,
             }),

@@ -159,62 +159,104 @@ export function SiteFooter({ siteSettings, prayerService }: SiteFooterProps) {
             )}
           </div>
 
-          <nav
-            aria-label="Liens rapides"
-            className="flex flex-wrap items-center gap-x-6 gap-y-2.5 text-sm font-medium"
-          >
-            <Link href="/" className="text-slate-300 transition hover:text-white">
-              {nav('home')}
-            </Link>
-            <Link
-              href="/nos-services"
-              className="text-slate-300 transition hover:text-white"
-            >
-              {nav('services')}
-            </Link>
-            <Link
-              href="/nous-visiter"
-              className="text-slate-300 transition hover:text-white"
-            >
-              {nav('visit')}
-            </Link>
-            <Link
-              href="/chants"
-              className="text-slate-300 transition hover:text-white"
-            >
-              {nav('chantsFull')}
-            </Link>
-            <Link
-              href="/don"
-              className="text-amber-300 transition hover:text-amber-200"
-            >
-              {nav('give')}
-            </Link>
-            <Link
-              href="/don#projet-local"
-              className="text-slate-300 transition hover:text-white"
-            >
-              {t('buildingProjectLink')}
-            </Link>
-            <Link
-              href="/plan-adoration"
-              className="text-slate-400 transition hover:text-white"
-            >
-              {nav('worshipPlan')}
-            </Link>
-            <Link
-              href="/programme"
-              className="text-slate-400 transition hover:text-white"
-            >
-              {t('programLink')}
-            </Link>
-            <NextLink
-              href="/studio"
-              className="text-slate-500 transition hover:text-amber-300"
-            >
-              {t('studioLink')}
-            </NextLink>
-          </nav>
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-10">
+            <div>
+              <p className="text-[11px] font-medium tracking-[0.2em] text-amber-300 uppercase">
+                {nav('ourChurchMenu')}
+              </p>
+              <nav
+                aria-label={nav('ourChurchMenu')}
+                className="mt-3 flex flex-col gap-2 text-sm font-medium"
+              >
+                <Link
+                  href="/notre-eglise/foi-et-principes"
+                  className="text-slate-300 transition hover:text-white"
+                >
+                  {nav('ourFaith')}
+                </Link>
+                <Link
+                  href="/notre-eglise/cadres"
+                  className="text-slate-300 transition hover:text-white"
+                >
+                  {nav('leadership')}
+                </Link>
+                <Link
+                  href="/notre-eglise/affiliation"
+                  className="text-slate-300 transition hover:text-white"
+                >
+                  {nav('affiliation')}
+                </Link>
+              </nav>
+            </div>
+
+            <div>
+              <p className="text-[11px] font-medium tracking-[0.2em] text-slate-500 uppercase">
+                {nav('churchShort')}
+              </p>
+              <nav
+                aria-label="Liens rapides"
+                className="mt-3 flex max-w-md flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium"
+              >
+                <Link href="/" className="text-slate-300 transition hover:text-white">
+                  {nav('home')}
+                </Link>
+                <Link
+                  href="/nos-services"
+                  className="text-slate-300 transition hover:text-white"
+                >
+                  {nav('services')}
+                </Link>
+                <Link
+                  href="/nous-visiter"
+                  className="text-slate-300 transition hover:text-white"
+                >
+                  {nav('visit')}
+                </Link>
+                <Link
+                  href="/nous-contacter"
+                  className="text-slate-300 transition hover:text-white"
+                >
+                  {nav('contact')}
+                </Link>
+                <Link
+                  href="/chants"
+                  className="text-slate-300 transition hover:text-white"
+                >
+                  {nav('chantsFull')}
+                </Link>
+                <Link
+                  href="/don"
+                  className="text-amber-300 transition hover:text-amber-200"
+                >
+                  {nav('give')}
+                </Link>
+                <Link
+                  href="/don#projet-local"
+                  className="text-slate-300 transition hover:text-white"
+                >
+                  {t('buildingProjectLink')}
+                </Link>
+                <Link
+                  href="/plan-adoration"
+                  className="text-slate-400 transition hover:text-white"
+                >
+                  {nav('worshipPlan')}
+                </Link>
+                <Link
+                  href="/programme"
+                  className="text-slate-400 transition hover:text-white"
+                >
+                  {t('programLink')}
+                </Link>
+                <NextLink
+                  href="/studio"
+                  className="text-slate-500 transition hover:text-amber-300"
+                >
+                  {t('studioLink')}
+                </NextLink>
+              </nav>
+            </div>
+          </div>
         </div>
 
         {/* Contact Details Hairline Row */}

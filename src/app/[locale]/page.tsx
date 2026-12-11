@@ -1,7 +1,6 @@
-import Image from 'next/image';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { ArrowRight, Baby, Car, MapPin, Phone } from 'lucide-react';
+import { ArrowRight, Baby, Car, Heart, MapPin, Phone } from 'lucide-react';
 import { HeroSlider, type HeroSlideItem } from '@/components/home/HeroSlider';
 import { GoToLogo } from '@/components/services/GoToLogo';
 import { CopyValueButton } from '@/components/ui/CopyValueButton';
@@ -87,33 +86,36 @@ export default async function HomePage({
             badge: t('slider.slide1Badge'),
             title: t('slider.slide1Title'),
             subtitle: t('slider.slide1Subtitle'),
+            ctaLabel: t('primaryCta'),
+            ctaHref: '/nous-visiter',
           },
           {
             id: 'default-worship',
             badge: t('slider.slide2Badge'),
             title: t('slider.slide2Title'),
             subtitle: t('slider.slide2Subtitle'),
+            ctaLabel: t('primaryCta'),
+            ctaHref: '/nous-visiter',
           },
           {
             id: 'default-children',
             badge: t('slider.slide3Badge'),
             title: t('slider.slide3Title'),
             subtitle: t('slider.slide3Subtitle'),
+            ctaLabel: t('primaryCta'),
+            ctaHref: '/nous-visiter',
+          },
+          {
+            id: 'default-local-project',
+            badge: t('slider.slide4Badge'),
+            title: t('slider.slide4Title'),
+            subtitle: t('slider.slide4Subtitle'),
+            ctaLabel: t('slider.slide4Cta'),
+            ctaHref: '/don#projet-local',
           },
         ];
 
-  /* 2. Pastors Section */
-  const pastorsData = homeData?.pastorsSection;
-  const pastorsMedia = resolveHeroMedia(pastorsData?.photo);
-  const pastorsEyebrow =
-    pastorsData?.eyebrow?.trim() || t('pastors.defaultEyebrow');
-  const pastorsTitle =
-    pastorsData?.title?.trim() || t('pastors.defaultTitle');
-  const pastorsNames =
-    pastorsData?.names?.trim() || t('pastors.defaultNames');
-  const pastorsBio = pastorsData?.bio?.trim() || t('pastors.defaultBio');
-
-  /* 3. Services Overview (up to 3 key weekly gatherings) */
+  /* 2. Services Overview (up to 3 key weekly gatherings) */
   const formatLabels: Record<string, string> = {
     in_person: tServices('format.in_person'),
     online: tServices('format.online'),
@@ -175,11 +177,13 @@ export default async function HomePage({
           },
           {
             id: 'default-saturday',
-            tag: tServices('format.in_person'),
+            tag: tServices('format.online'),
             title: tServices('defaults.youthTitle'),
             schedule: tServices('defaults.youthSchedule'),
             subSchedule: null,
             description: tServices('defaults.youthDescription'),
+            isOnline: true,
+            onlinePlatform: 'gotomeeting',
           },
         ];
 
@@ -229,7 +233,7 @@ export default async function HomePage({
             </Link>
           </div>
 
-          {/* Schedule · Children's Church · Free Parking */}
+          {/* Schedule · Children's Church · Free Parking · Prayer Request */}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-white/10 pt-2.5 text-xs text-slate-300 lg:border-t-0 lg:pt-0">
             <span className="font-medium text-white">
               {sundayWelcomeSchedule}
@@ -238,113 +242,46 @@ export default async function HomePage({
             <span>{t('welcomeBar.kids')}</span>
             <span className="h-3.5 w-px bg-white/20" aria-hidden="true" />
             <span>{t('welcomeBar.parking')}</span>
+            <span className="h-3.5 w-px bg-white/20" aria-hidden="true" />
+            <Link
+              href="/nous-contacter?type=priere"
+              className="group inline-flex items-center gap-1.5 font-medium text-amber-300 underline-offset-4 transition hover:text-amber-200 hover:underline"
+            >
+              <Heart className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{t('welcomeBar.prayerRequest')}</span>
+              <ArrowRight
+                className="h-3 w-3 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </Link>
           </div>
         </div>
       </section>
 
-      {/* 2. Section "Nos Pasteurs" (Pure White Editorial Canvas) */}
-      <section className="bg-white py-20 lg:py-28">
+      {/* 2. Section "Nos Services" — Editorial 3-Column Grid + Centered CTA */}
+      <section className="border-b border-stone-200 bg-[#FAF8F5] py-20 lg:py-28">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
-            {/* Portrait Column */}
-            <div className="lg:col-span-5">
-              <div className="relative aspect-[4/5] w-full overflow-hidden rounded-sm border border-stone-200 bg-[#14122E]">
-                {pastorsMedia?.url ? (
-                  <Image
-                    src={pastorsMedia.url}
-                    alt={pastorsNames}
-                    fill
-                    unoptimized={pastorsMedia.isGif}
-                    sizes="(max-width: 1024px) 100vw, 42vw"
-                    className="object-cover"
-                    style={{ objectPosition: pastorsMedia.objectPosition }}
-                  />
-                ) : (
-                  <div className="relative flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#14122E] via-[#1E1B4B] to-[#312E81] p-10 text-center text-white">
-                    <Image
-                      src="/images/emblem.png"
-                      alt="EDPD"
-                      width={96}
-                      height={96}
-                      className="relative h-20 w-20 object-contain opacity-95"
-                    />
-                    <p className="relative mt-6 text-[11px] font-medium tracking-[0.22em] text-amber-300 uppercase">
-                      {pastorsEyebrow}
-                    </p>
-                    <p className="relative mt-2 font-serif text-lg font-semibold tracking-tight text-white">
-                      {pastorsNames}
-                    </p>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Editorial Text Column */}
-            <div className="lg:col-span-7">
-              <div className="flex items-center gap-3">
-                <span className="h-px w-8 bg-amber-700/60" aria-hidden="true" />
-                <p className="text-[11px] font-medium tracking-[0.2em] text-amber-700 uppercase">
-                  {pastorsEyebrow}
-                </p>
-              </div>
-
-              <h2 className="mt-4 font-serif text-3xl leading-[1.12] font-semibold tracking-tight text-slate-950 sm:text-4xl lg:text-[42px]">
-                {pastorsTitle}
-              </h2>
-
-              <p className="mt-6 text-base leading-relaxed whitespace-pre-line text-slate-600 sm:text-[17px]">
-                {pastorsBio}
-              </p>
-
-              <div className="mt-8 border-t border-stone-200 pt-6">
-                <p className="font-serif text-lg font-semibold tracking-tight text-slate-950">
-                  {pastorsNames}
-                </p>
-                <p className="mt-1 text-[11px] font-medium tracking-[0.2em] text-slate-500 uppercase">
-                  {t('badge')}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 3. Section "Nos Services" (Warm Ivory Editorial Columns with 1px Hairline Rules) */}
-      <section className="border-y border-stone-200 bg-[#FAF8F5] py-20 lg:py-28">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-            <div className="max-w-2xl">
-              <div className="flex items-center gap-3">
-                <span className="h-px w-8 bg-amber-700/60" aria-hidden="true" />
-                <p className="text-[11px] font-medium tracking-[0.2em] text-amber-700 uppercase">
-                  {t('servicesSection.eyebrow')}
-                </p>
-              </div>
-              <h2 className="mt-4 font-serif text-3xl leading-[1.12] font-semibold tracking-tight text-slate-950 sm:text-4xl lg:text-[42px]">
-                {t('servicesSection.title')}
-              </h2>
-              <p className="mt-4 text-base leading-relaxed text-slate-600 sm:text-lg">
-                {t('servicesSection.subtitle')}
+          <div className="max-w-2xl">
+            <div className="flex items-center gap-3">
+              <span className="h-px w-8 bg-amber-700/60" aria-hidden="true" />
+              <p className="text-[11px] font-medium tracking-[0.2em] text-amber-700 uppercase">
+                {t('servicesSection.eyebrow')}
               </p>
             </div>
-
-            <div className="shrink-0">
-              <Link href="/nos-services" className="btn-brand-secondary group">
-                <span>{t('servicesSection.cta')}</span>
-                <ArrowRight
-                  className="h-4 w-4 text-slate-700 transition-transform duration-200 group-hover:translate-x-1"
-                  aria-hidden="true"
-                />
-              </Link>
-            </div>
+            <h2 className="mt-4 font-serif text-3xl leading-[1.12] font-semibold tracking-tight text-slate-950 sm:text-4xl lg:text-[42px]">
+              {t('servicesSection.title')}
+            </h2>
+            <p className="mt-4 text-base leading-relaxed text-slate-600 sm:text-lg">
+              {t('servicesSection.subtitle')}
+            </p>
           </div>
 
-          <div className="mt-14 border-t border-stone-200 pt-10">
-            <div className="grid grid-cols-1 divide-y divide-stone-200 lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+          <div className="mt-12 overflow-hidden rounded-sm border border-stone-200 bg-white">
+            <div className="grid grid-cols-1 divide-y divide-stone-200 md:grid-cols-3 md:divide-x md:divide-y-0">
               {featuredServices.map((service) => (
                 <article
                   key={service.id}
-                  className="py-8 first:pt-0 last:pb-0 lg:px-8 lg:py-0 lg:first:pl-0 lg:last:pr-0"
+                  className="flex flex-col p-6 sm:p-8"
                 >
                   <p className="text-[11px] font-medium tracking-[0.2em] text-amber-700 uppercase">
                     {service.tag}
@@ -365,7 +302,14 @@ export default async function HomePage({
                   )}
 
                   {service.isSunday && (
-                    <div className="mt-3 space-y-1.5 border-t border-stone-200/80 pt-3">
+                    <div className="mt-3.5 space-y-2 border-t border-stone-200/80 pt-3.5">
+                      <p className="flex items-start gap-2 text-xs font-medium text-slate-700">
+                        <MapPin
+                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700"
+                          aria-hidden="true"
+                        />
+                        <span>{churchAddress}</span>
+                      </p>
                       <p className="flex items-start gap-2 text-xs font-medium text-slate-700">
                         <Baby
                           className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700"
@@ -384,7 +328,7 @@ export default async function HomePage({
                   )}
 
                   {service.isOnline && (
-                    <div className="mt-3 space-y-1.5 border-t border-stone-200/80 pt-3 text-xs text-slate-600">
+                    <div className="mt-3.5 space-y-1.5 border-t border-stone-200/80 pt-3.5 text-xs text-slate-600">
                       {(!service.onlinePlatform ||
                         service.onlinePlatform === 'gotomeeting') && (
                         <div>
@@ -451,6 +395,16 @@ export default async function HomePage({
                 </article>
               ))}
             </div>
+          </div>
+
+          <div className="mt-10 flex justify-center">
+            <Link href="/nos-services" className="btn-brand-secondary group">
+              <span>{t('servicesSection.cta')}</span>
+              <ArrowRight
+                className="h-4 w-4 text-slate-700 transition-transform duration-200 group-hover:translate-x-1"
+                aria-hidden="true"
+              />
+            </Link>
           </div>
         </div>
       </section>

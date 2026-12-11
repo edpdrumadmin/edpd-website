@@ -13,6 +13,7 @@ import {
   Users,
 } from 'lucide-react';
 import { MapAndDirections } from '@/components/visit/MapAndDirections';
+import { Link } from '@/i18n/navigation';
 import { routing, type AppLocale } from '@/i18n/routing';
 import { resolveHeroMedia } from '@/sanity/lib/heroImageHelper';
 import { getSiteSettings } from '@/sanity/lib/siteSettingsQueries';
@@ -351,6 +352,23 @@ export default async function VisitPage({
               );
             })}
           </div>
+        </div>
+      </section>
+
+      {/* Discreet Editorial Link to Dedicated Contact Page */}
+      <section className="border-t border-stone-200 bg-white py-10 sm:py-12">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-2.5 gap-y-2 px-4 text-center text-sm sm:px-6 sm:text-base">
+          <span className="text-slate-600">{t('contactQuestionPrompt')}</span>
+          <Link
+            href="/nous-contacter"
+            className="group inline-flex items-center gap-1.5 font-medium text-[#1E1B4B] underline-offset-4 transition hover:text-amber-800 hover:underline"
+          >
+            <span>{t('contactQuestionLink')}</span>
+            <ArrowRight
+              className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </Link>
         </div>
       </section>
     </div>

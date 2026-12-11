@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { MemberAccessForm } from '@/components/auth/MemberAccessForm';
 import { Link } from '@/i18n/navigation';
 import { routing, type AppLocale } from '@/i18n/routing';
@@ -89,6 +89,19 @@ export default async function MemberAccessPage({
           <Suspense fallback={<FormSkeleton />}>
             <MemberAccessForm />
           </Suspense>
+
+          <div className="mt-6 border-t border-stone-200 pt-5 text-center">
+            <Link
+              href="/nous-contacter"
+              className="group inline-flex items-center gap-1.5 text-xs font-medium text-[#1E1B4B] underline-offset-4 transition hover:text-amber-800 hover:underline"
+            >
+              <span>{t('requestAccessPrompt')}</span>
+              <ArrowRight
+                className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </Link>
+          </div>
         </div>
 
         <div className="mt-6 text-center">

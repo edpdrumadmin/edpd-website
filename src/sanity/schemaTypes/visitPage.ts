@@ -41,6 +41,12 @@ export const visitPageType = defineType({
           type: 'string',
           initialValue: 'Plan Your Visit',
         }),
+        defineField({
+          name: 'ht',
+          title: 'Kreyòl ayisyen (ht)',
+          type: 'string',
+          initialValue: 'Vizite nou',
+        }),
       ],
     }),
     defineField({
@@ -58,6 +64,12 @@ export const visitPageType = defineType({
         defineField({
           name: 'en',
           title: 'Anglais (en-CA, optionnel)',
+          type: 'text',
+          rows: 3,
+        }),
+        defineField({
+          name: 'ht',
+          title: 'Kreyòl ayisyen (ht, opsyonèl)',
           type: 'text',
           rows: 3,
         }),
@@ -101,6 +113,12 @@ export const visitPageType = defineType({
           type: 'text',
           rows: 3,
         }),
+        defineField({
+          name: 'ht',
+          title: 'Kreyòl ayisyen (ht, opsyonèl)',
+          type: 'text',
+          rows: 3,
+        }),
       ],
     }),
     defineField({
@@ -132,6 +150,12 @@ export const visitPageType = defineType({
                   type: 'string',
                   description: 'Ex. « Sunday »',
                 }),
+                defineField({
+                  name: 'ht',
+                  title: 'Kreyòl ayisyen (HT)',
+                  type: 'string',
+                  description: 'Egz. « Dimanch »',
+                }),
               ],
             }),
             defineField({
@@ -158,6 +182,12 @@ export const visitPageType = defineType({
                   title: 'Anglais',
                   type: 'string',
                   description: 'Ex. « Worship Service »',
+                }),
+                defineField({
+                  name: 'ht',
+                  title: 'Kreyòl ayisyen (HT)',
+                  type: 'string',
+                  description: 'Egz. « Sèvis adorasyon »',
                 }),
               ],
             }),
@@ -219,6 +249,11 @@ export const visitPageType = defineType({
                   title: 'Anglais',
                   type: 'string',
                 }),
+                defineField({
+                  name: 'ht',
+                  title: 'Kreyòl ayisyen (HT)',
+                  type: 'string',
+                }),
               ],
             }),
             defineField({
@@ -236,6 +271,12 @@ export const visitPageType = defineType({
                 defineField({
                   name: 'en',
                   title: 'Anglais',
+                  type: 'text',
+                  rows: 3,
+                }),
+                defineField({
+                  name: 'ht',
+                  title: 'Kreyòl ayisyen (HT)',
                   type: 'text',
                   rows: 3,
                 }),

@@ -1,3 +1,4 @@
+import type { AppLocale } from '@/i18n/routing';
 import type { Song } from '@/sanity/lib/types';
 
 /**
@@ -23,7 +24,7 @@ export function formatSongReference(
  */
 export function formatWorshipDate(
   isoDate: string,
-  locale: 'fr' | 'en',
+  locale: AppLocale,
   style: 'long' | 'short' = 'long',
 ): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);

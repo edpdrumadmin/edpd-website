@@ -43,6 +43,7 @@ const DEFAULT_FALLBACK_GRADIENTS = [
   'from-[#14122E] via-[#1E1B4B] to-[#312E81]',
   'from-[#0F172A] via-[#1E1B4B] to-[#451A03]',
   'from-[#14122E] via-[#312E81] to-[#1E293B]',
+  'from-[#14122E] via-[#1E1B4B] to-[#3B1D0A]',
 ] as const;
 
 function subscribeToMobileQuery(callback: () => void) {
@@ -154,11 +155,21 @@ export function HeroSlider({ slides }: HeroSliderProps) {
     return null;
   }
 
+  const rawCtaHref = activeSlide.ctaHref?.trim() || '';
+  const isLocalProjectSlide =
+    /\/don|#projet-local/i.test(rawCtaHref) ||
+    (!rawCtaHref &&
+      ((slideCount >= 4 && safeIndex === slideCount - 1) ||
+        /projet|local|building|pwoj[eè]/i.test(
+          `${activeSlide.title} ${activeSlide.badge}`,
+        )));
+
   const ctaHref =
-    activeSlide.ctaHref?.trim() || '/nous-visiter#acces-itineraire';
-  const ctaLabel = activeSlide.ctaLabel?.trim() || t('primaryCta');
+    rawCtaHref || (isLocalProjectSlide ? '/don#projet-local' : '/nous-visiter');
+  const ctaLabel =
+    activeSlide.ctaLabel?.trim() ||
+    (isLocalProjectSlide ? t('slider.supportProjectCta') : t('primaryCta'));
   const isExternalCta = /^https?:\/\//i.test(ctaHref);
-  const showSecondaryServices = !activeSlide.ctaHref?.trim();
 
   const primaryCtaClass =
     'group inline-flex items-center justify-center gap-2.5 rounded-sm border border-white bg-white px-6 py-3.5 text-sm font-medium tracking-wide text-[#1E1B4B] transition-colors duration-200 hover:bg-stone-100 active:scale-[0.99] sm:px-7';
@@ -277,7 +288,7 @@ export function HeroSlider({ slides }: HeroSliderProps) {
             </p>
           )}
 
-          <div className="mt-8 flex flex-wrap items-center gap-3">
+          <div className="mt-8">
             {isExternalCta ? (
               <a
                 href={ctaHref}
@@ -298,12 +309,6 @@ export function HeroSlider({ slides }: HeroSliderProps) {
                   className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1"
                   aria-hidden="true"
                 />
-              </Link>
-            )}
-
-            {showSecondaryServices && (
-              <Link href="/nos-services" className="btn-brand-hero-glass">
-                <span>{t('secondaryCta')}</span>
               </Link>
             )}
           </div>
