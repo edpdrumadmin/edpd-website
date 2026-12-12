@@ -540,7 +540,7 @@ export function SiteHeader({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-stone-200/90 bg-white/95 backdrop-blur-md print:hidden">
+    <header className="sticky top-0 z-50 border-b border-stone-200/90 bg-white/95 backdrop-blur-md print:hidden">
       <div className="mx-auto flex min-w-0 max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6">
         {/* Left: Emblem + EDPD Brand */}
         <Link

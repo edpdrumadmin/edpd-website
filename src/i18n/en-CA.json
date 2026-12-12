@@ -107,6 +107,9 @@
       "phoneLabel": "Phone:",
       "joinVideoCta": "Join on GoToMeeting",
       "joinPhoneCta": "Join by Phone",
+      "compactLivePrefix": "LIVE NOW",
+      "compactJoinCta": "Join",
+      "compactAriaLabel": "Scroll to top to join the live service",
       "dismissLabel": "Dismiss"
     },
     "pastors": {

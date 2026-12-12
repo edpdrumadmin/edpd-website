@@ -213,7 +213,7 @@ export function HeroSlider({ slides }: HeroSliderProps) {
             <div
               key={slide.id}
               className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
-                isActive ? 'z-10 opacity-100' : 'z-0 opacity-0'
+                isActive ? 'z-[5] opacity-100' : 'z-0 opacity-0'
               }`}
             >
               {resolvedUrl ? (
@@ -242,8 +242,8 @@ export function HeroSlider({ slides }: HeroSliderProps) {
         })}
 
         {/* Asymmetric Cinema Gradient: dark & crisp on left/bottom, luminous on the subject */}
-        <div className="absolute inset-0 z-20 bg-gradient-to-r from-slate-950/85 via-slate-950/45 to-slate-950/10" />
-        <div className="absolute inset-0 z-20 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent" />
+        <div className="absolute inset-0 z-10 bg-gradient-to-r from-slate-950/85 via-slate-950/45 to-slate-950/10" />
+        <div className="absolute inset-0 z-10 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent" />
       </div>
 
       {/* Minimalist Desktop Hairline Arrows */}
@@ -253,7 +253,7 @@ export function HeroSlider({ slides }: HeroSliderProps) {
             type="button"
             onClick={goToPrev}
             aria-label={t('slider.prevSlide')}
-            className="absolute top-1/2 left-6 z-30 hidden h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm border border-white/25 bg-slate-950/25 text-white/90 backdrop-blur-xs transition hover:border-white/70 hover:bg-slate-950/50 hover:text-white focus:outline-none focus-visible:ring-1 focus-visible:ring-white lg:flex"
+            className="absolute top-1/2 left-6 z-20 hidden h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm border border-white/25 bg-slate-950/25 text-white/90 backdrop-blur-xs transition hover:border-white/70 hover:bg-slate-950/50 hover:text-white focus:outline-none focus-visible:ring-1 focus-visible:ring-white lg:flex"
           >
             <ChevronLeft className="h-5 w-5 stroke-[1.5]" aria-hidden="true" />
           </button>
@@ -262,7 +262,7 @@ export function HeroSlider({ slides }: HeroSliderProps) {
             type="button"
             onClick={goToNext}
             aria-label={t('slider.nextSlide')}
-            className="absolute top-1/2 right-6 z-30 hidden h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm border border-white/25 bg-slate-950/25 text-white/90 backdrop-blur-xs transition hover:border-white/70 hover:bg-slate-950/50 hover:text-white focus:outline-none focus-visible:ring-1 focus-visible:ring-white lg:flex"
+            className="absolute top-1/2 right-6 z-20 hidden h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm border border-white/25 bg-slate-950/25 text-white/90 backdrop-blur-xs transition hover:border-white/70 hover:bg-slate-950/50 hover:text-white focus:outline-none focus-visible:ring-1 focus-visible:ring-white lg:flex"
           >
             <ChevronRight className="h-5 w-5 stroke-[1.5]" aria-hidden="true" />
           </button>
@@ -270,7 +270,7 @@ export function HeroSlider({ slides }: HeroSliderProps) {
       )}
 
       {/* Pure Editorial Foreground Content (Zero badges or labels above title) */}
-      <div className="relative z-30 mx-auto w-full max-w-6xl px-4 pt-20 pb-14 sm:px-6 sm:py-24 lg:px-16">
+      <div className="relative z-20 mx-auto w-full max-w-6xl px-4 pt-20 pb-14 sm:px-6 sm:py-24 lg:px-16">
         <div className="max-w-2xl">
           <h1
             key={`title-${activeSlide.id}`}
@@ -318,7 +318,7 @@ export function HeroSlider({ slides }: HeroSliderProps) {
       {/* Ultra-thin 2px Editorial Progress Lines */}
       {slideCount > 1 && (
         <div
-          className="absolute right-0 bottom-5 left-0 z-30 mx-auto flex max-w-6xl items-center gap-2 px-4 sm:px-6 lg:px-16"
+          className="absolute right-0 bottom-5 left-0 z-20 mx-auto flex max-w-6xl items-center gap-2 px-4 sm:px-6 lg:px-16"
           role="tablist"
           aria-label="Diapositives"
         >
