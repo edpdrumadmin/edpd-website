@@ -25,7 +25,9 @@
     "affiliationTitle": "Devenir membre (Affiliation) | EDPD",
     "affiliationDescription": "Formulaire officiel d'enregistrement et d'affiliation (Actes 5:14) et cheminement pour devenir membre de l'Église de Dieu de la Prophétie de Drummondville.",
     "contactTitle": "Nous contacter & Demandes de prière | EDPD",
-    "contactDescription": "Écrivez à l'Église de Dieu de la Prophétie de Drummondville ou confiez-nous une intention de prière en toute confidentialité."
+    "contactDescription": "Écrivez à l'Église de Dieu de la Prophétie de Drummondville ou confiez-nous une intention de prière en toute confidentialité.",
+    "directTitle": "Pilotage En Direct | EDPD",
+    "directDescription": "Espace de pilotage du bandeau Service en Direct pour les responsables de l'EDPD."
   },
   "nav": {
     "churchShort": "EDPD",
@@ -91,6 +93,20 @@
       "kids": "Culte des enfants (2–13 ans)",
       "parking": "Stationnement gratuit",
       "prayerRequest": "Demande de prière"
+    },
+    "liveService": {
+      "ariaLabel": "Service en ligne en direct",
+      "eyebrow": "EN DIRECT · GOTOMEETING",
+      "presets": {
+        "fasting": "Service de jeûne en cours",
+        "prayer": "Service de prière en cours"
+      },
+      "defaultSubtitle": "Rejoignez l'assemblée en ligne dès maintenant par vidéo ou par téléphone.",
+      "meetingIdLabel": "ID :",
+      "phoneLabel": "Tél. :",
+      "joinVideoCta": "Rejoindre sur GoToMeeting",
+      "joinPhoneCta": "Rejoindre par téléphone",
+      "dismissLabel": "Masquer"
     },
     "pastors": {
       "defaultEyebrow": "Nos Pasteurs",
@@ -578,6 +594,47 @@
       "errorValidation": "Veuillez compléter tous les champs obligatoires, accepter l'engagement et saisir votre signature électronique.",
       "errorGeneric": "Une erreur est survenue lors de l'envoi. Veuillez réessayer dans quelques instants."
     }
+  },
+  "directPage": {
+    "eyebrow": "Pilotage En Direct · EDPD",
+    "unlockTitle": "Accès responsable — Service en direct",
+    "unlockDescription": "Saisissez le code Admin Direct pour activer ou éteindre manuellement le bandeau GoToMeeting sur tout le site.",
+    "codeLabel": "Code Admin Direct",
+    "codePlaceholder": "Ex. EDPD-DIRECT",
+    "unlockSubmit": "Déverrouiller le panneau",
+    "submitting": "Vérification…",
+    "errorEmpty": "Veuillez saisir le code Admin Direct.",
+    "errorInvalid": "Code invalide. Vérifiez le code configuré dans Sanity Studio.",
+    "errorSessionExpired": "Session expirée. Veuillez ressaisir le code Admin Direct.",
+    "errorWriteToken": "L'écriture Sanity (SANITY_API_WRITE_TOKEN) n'est pas configurée sur cet environnement.",
+    "errorGeneric": "Une erreur est survenue. Veuillez réessayer.",
+    "statusLiveEyebrow": "BANDEAU ACTIF SUR TOUT LE SITE",
+    "statusOffEyebrow": "BANDEAU INACTIF",
+    "statusFastingActive": "Service de jeûne en cours",
+    "statusPrayerActive": "Service de prière en cours",
+    "statusInactive": "Aucun direct affiché actuellement",
+    "statusSourceManual": "Activé manuellement — arrêt automatique prévu à {time} (heure de Montréal).",
+    "statusSourceStudioPreset": "Activé depuis Sanity Studio — arrêt automatique prévu à {time} (heure de Montréal).",
+    "statusSourceSchedule": "Activé automatiquement selon l'horaire hebdomadaire.",
+    "statusSourceScheduleWithTime": "Activé automatiquement selon l'horaire officiel — fin prévue à {time} (heure de Montréal).",
+    "statusSourceManualOff": "Masqué manuellement jusqu'à {time} (retour au mode automatique ensuite).",
+    "statusSourceAutoIdle": "En mode automatique (s'affiche automatiquement selon l'horaire hebdomadaire).",
+    "manualControlsLabel": "Services en ligne configurés (arrêt automatique)",
+    "manualControlsHint": "Un clic active le bandeau jusqu'à l'heure de fin officielle du service (ou selon sa durée de secours hors horaire).",
+    "turnOffCta": "Éteindre le direct (2 h)",
+    "returnAutoCta": "Mode automatique",
+    "updating": "Mise à jour…",
+    "feedbackPresetStartedAt": "Bandeau « {title} » activé — arrêt automatique à {time} (heure de Montréal).",
+    "feedbackPresetStartedSimple": "Bandeau « {title} » activé sur tout le site.",
+    "feedbackOff": "Bandeau désactivé sur tout le site (retour au mode automatique dans 2 h).",
+    "feedbackAuto": "Mode automatique rétabli (horaire hebdomadaire).",
+    "feedbackScheduleUpdated": "Préférence d'horaire automatique mise à jour.",
+    "autoScheduleTitle": "Horaire automatique hebdomadaire (America/Toronto)",
+    "autoScheduleDetails": "Lundi 19h00 – 21h00 : Service de prière · Samedi 09h00 – 12h00 : Service de jeûne.",
+    "autoScheduleEnabledLabel": "Automatique : Activé",
+    "autoScheduleDisabledLabel": "Automatique : Désactivé",
+    "logout": "Verrouiller",
+    "backHome": "Retour à l'accueil"
   },
   "contactPage": {
     "eyebrow": "EDPD · Drummondville",

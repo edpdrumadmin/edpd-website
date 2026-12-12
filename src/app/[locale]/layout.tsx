@@ -3,8 +3,10 @@ import type { Metadata } from 'next';
 import { Geist, Geist_Mono, Playfair_Display } from 'next/font/google';
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
+import { LiveServiceBanner } from '@/components/home/LiveServiceBanner';
 import { AnnouncementBanner } from '@/components/layout/AnnouncementBanner';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader } from '@/components/layout/SiteHeader';
@@ -14,7 +16,10 @@ import {
   MEMBER_ACCESS_COOKIE_VALUE,
 } from '@/lib/memberAuth';
 import { getServicesPage } from '@/sanity/lib/servicesPageQueries';
-import { getSiteSettings } from '@/sanity/lib/siteSettingsQueries';
+import {
+  getLiveServiceSnapshot,
+  getSiteSettings,
+} from '@/sanity/lib/siteSettingsQueries';
 import '../globals.css';
 
 const geistSans = Geist({
@@ -90,6 +95,18 @@ async function MemberAwareSiteHeader() {
   return <SiteHeader isMemberVerified={isMemberVerified} />;
 }
 
+async function GlobalLiveServiceBannerSlot() {
+  await connection();
+  const snapshot = await getLiveServiceSnapshot();
+
+  return (
+    <LiveServiceBanner
+      liveService={snapshot.liveService}
+      initialResolved={snapshot.resolved}
+    />
+  );
+}
+
 export default async function LocaleLayout({
   children,
   params,
@@ -132,6 +149,9 @@ export default async function LocaleLayout({
           <AnnouncementBanner banner={siteSettings?.announcementBanner} />
           <Suspense fallback={<SiteHeader isMemberVerified={false} />}>
             <MemberAwareSiteHeader />
+          </Suspense>
+          <Suspense fallback={null}>
+            <GlobalLiveServiceBannerSlot />
           </Suspense>
           <main className="flex-1">{children}</main>
           <SiteFooter

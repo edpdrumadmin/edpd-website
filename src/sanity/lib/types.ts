@@ -278,6 +278,34 @@ export interface SiteSettingsAnnouncementBanner {
   linkHref?: string | null;
 }
 
+export type LiveManualOverride = 'auto' | 'off' | (string & {});
+
+export interface LiveServicePresetItem {
+  _key?: string;
+  id: string;
+  title?: {
+    fr?: string | null;
+    en?: string | null;
+  } | null;
+  dayOfWeek?: number | null;
+  startTime?: string | null;
+  endTime?: string | null;
+  fallbackDurationHours?: number | null;
+  durationHours?: number | null;
+  isActiveNow?: boolean | null;
+}
+
+export interface SiteSettingsLiveService {
+  autoScheduleEnabled?: boolean | null;
+  manualOverride?: LiveManualOverride | null;
+  manualExpiresAt?: string | null;
+  presets?: LiveServicePresetItem[] | null;
+  meetingUrl?: string | null;
+  meetingId?: string | null;
+  phoneNumber?: string | null;
+  _updatedAt?: string | null;
+}
+
 export interface SiteSettingsData {
   _id?: string;
   churchName?: string | null;
@@ -291,6 +319,7 @@ export interface SiteSettingsData {
   parkingNote?: string | null;
   socialLinks?: SiteSettingsSocialLinks | null;
   announcementBanner?: SiteSettingsAnnouncementBanner | null;
+  liveService?: SiteSettingsLiveService | null;
 }
 
 export interface ProgramScheduleItem {

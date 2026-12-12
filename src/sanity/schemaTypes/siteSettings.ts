@@ -6,6 +6,7 @@ export const siteSettingsType = defineType({
   type: 'document',
   groups: [
     { name: 'general', title: 'Identité & Pied de page', default: true },
+    { name: 'live', title: 'Service en direct' },
     { name: 'contact', title: 'Coordonnées & Culte' },
     { name: 'social', title: 'Réseaux sociaux' },
     { name: 'announcement', title: "Bandeau d'annonce" },
@@ -261,6 +262,258 @@ export const siteSettingsType = defineType({
           type: 'string',
           description:
             'Chemin interne (ex. /nos-services ou /nous-visiter) ou URL complète (https://...).',
+        }),
+      ],
+    }),
+    defineField({
+      name: 'liveAdminCode',
+      title: 'Code Admin Direct (modifiable ici — distinct du code membre)',
+      type: 'string',
+      group: 'live',
+      initialValue: 'EDPD-DIRECT',
+      description:
+        'Code réservé aux responsables pour piloter le bandeau EN DIRECT depuis /direct (repli sur la variable LIVE_ADMIN_CODE ou EDPD-DIRECT).',
+    }),
+    defineField({
+      name: 'liveService',
+      title: 'Service en direct (GoToMeeting)',
+      type: 'object',
+      group: 'live',
+      description:
+        "Horaire automatique hebdomadaire avec services configurables et pilotage rapide depuis /direct (arrêt automatique après la durée configurée).",
+      fieldsets: [
+        {
+          name: 'gotomeeting',
+          title: 'Paramètres GoToMeeting (déjà pré-remplis)',
+          options: { collapsible: true, collapsed: true },
+        },
+      ],
+      initialValue: {
+        autoScheduleEnabled: true,
+        manualOverride: 'auto',
+        presets: [
+          {
+            _type: 'liveServicePreset',
+            _key: 'fasting',
+            id: 'fasting',
+            title: {
+              fr: 'Service de jeûne en cours',
+              en: 'Fasting Service Live Now',
+            },
+            dayOfWeek: 6,
+            startTime: '09:00',
+            endTime: '12:00',
+            fallbackDurationHours: 2,
+            isActiveNow: false,
+          },
+          {
+            _type: 'liveServicePreset',
+            _key: 'prayer',
+            id: 'prayer',
+            title: {
+              fr: 'Service de prière en cours',
+              en: 'Prayer Service Live Now',
+            },
+            dayOfWeek: 1,
+            startTime: '19:00',
+            endTime: '21:00',
+            fallbackDurationHours: 2,
+            isActiveNow: false,
+          },
+        ],
+        meetingUrl: 'https://meet.goto.com/154325517',
+        meetingId: '154-325-517',
+        phoneNumber: '+1 (888) 299-1889',
+      },
+      fields: [
+        defineField({
+          name: 'autoScheduleEnabled',
+          title:
+            'Horaire automatique hebdomadaire (suit les plages configurées ci-dessous — America/Toronto)',
+          type: 'boolean',
+          initialValue: true,
+        }),
+        defineField({
+          name: 'presets',
+          title: 'Services en ligne configurables',
+          type: 'array',
+          description:
+            "Définit les plages horaires automatiques (America/Toronto) et les boutons en 1 clic sur /direct. L'arrêt manuel s'aligne automatiquement sur l'heure de fin officielle.",
+          of: [
+            {
+              type: 'object',
+              name: 'liveServicePreset',
+              title: 'Service en ligne',
+              fields: [
+                defineField({
+                  name: 'id',
+                  title: 'Identifiant court (ex. fasting, prayer, bible_study)',
+                  type: 'string',
+                  validation: (rule) => rule.required(),
+                }),
+                defineField({
+                  name: 'title',
+                  title: 'Titre affiché sur le bandeau',
+                  type: 'object',
+                  fields: [
+                    defineField({
+                      name: 'fr',
+                      title: 'Français (FR)',
+                      type: 'string',
+                      validation: (rule) => rule.required(),
+                    }),
+                    defineField({
+                      name: 'en',
+                      title: 'English (EN)',
+                      type: 'string',
+                    }),
+                  ],
+                }),
+                defineField({
+                  name: 'dayOfWeek',
+                  title: 'Jour officiel (fuseau America/Toronto, optionnel)',
+                  type: 'number',
+                  options: {
+                    list: [
+                      { title: 'Dimanche', value: 0 },
+                      { title: 'Lundi', value: 1 },
+                      { title: 'Mardi', value: 2 },
+                      { title: 'Mercredi', value: 3 },
+                      { title: 'Jeudi', value: 4 },
+                      { title: 'Vendredi', value: 5 },
+                      { title: 'Samedi', value: 6 },
+                    ],
+                  },
+                }),
+                defineField({
+                  name: 'startTime',
+                  title: 'Heure de début officielle (HH:mm — ex. 09:00)',
+                  type: 'string',
+                  validation: (rule) =>
+                    rule.custom((val) => {
+                      if (!val) return true;
+                      return /^([01]?\d|2[0-3]):[0-5]\d$/.test(val.trim())
+                        ? true
+                        : 'Format attendu : HH:mm (ex. 09:00 ou 19:00)';
+                    }),
+                }),
+                defineField({
+                  name: 'endTime',
+                  title: 'Heure de fin officielle (HH:mm — ex. 12:00)',
+                  type: 'string',
+                  validation: (rule) =>
+                    rule.custom((val) => {
+                      if (!val) return true;
+                      return /^([01]?\d|2[0-3]):[0-5]\d$/.test(val.trim())
+                        ? true
+                        : 'Format attendu : HH:mm (ex. 12:00 ou 21:00)';
+                    }),
+                }),
+                defineField({
+                  name: 'fallbackDurationHours',
+                  title:
+                    'Durée de secours (heures — si lancé hors plage officielle)',
+                  type: 'number',
+                  initialValue: 2,
+                  validation: (rule) => rule.min(0.5).max(24),
+                }),
+                defineField({
+                  name: 'isActiveNow',
+                  title:
+                    "Activer maintenant depuis Sanity Studio (s'éteint automatiquement à l'heure de fin ou après la durée de secours)",
+                  type: 'boolean',
+                  initialValue: false,
+                }),
+              ],
+              preview: {
+                select: {
+                  titleFr: 'title.fr',
+                  titleEn: 'title.en',
+                  id: 'id',
+                  dayOfWeek: 'dayOfWeek',
+                  startTime: 'startTime',
+                  endTime: 'endTime',
+                  fallbackDurationHours: 'fallbackDurationHours',
+                  isActiveNow: 'isActiveNow',
+                },
+                prepare({
+                  titleFr,
+                  titleEn,
+                  id,
+                  dayOfWeek,
+                  startTime,
+                  endTime,
+                  fallbackDurationHours,
+                  isActiveNow,
+                }) {
+                  const days = [
+                    'Dimanche',
+                    'Lundi',
+                    'Mardi',
+                    'Mercredi',
+                    'Jeudi',
+                    'Vendredi',
+                    'Samedi',
+                  ];
+                  const dayLabel =
+                    typeof dayOfWeek === 'number' && days[dayOfWeek]
+                      ? days[dayOfWeek]
+                      : null;
+                  const windowLabel =
+                    startTime && endTime ? `${startTime}–${endTime}` : null;
+                  const scheduleSummary = [dayLabel, windowLabel]
+                    .filter(Boolean)
+                    .join(' ');
+                  const hours = fallbackDurationHours ?? 2;
+                  return {
+                    title: titleFr || titleEn || id || 'Service en ligne',
+                    subtitle: `${scheduleSummary || id || ''} · secours ${hours} h${isActiveNow ? ' · ACTIF' : ''}`,
+                  };
+                },
+              },
+            },
+          ],
+        }),
+        defineField({
+          name: 'manualOverride',
+          title: 'État manuel (piloté par /direct)',
+          type: 'string',
+          initialValue: 'auto',
+          description:
+            "Piloté automatiquement par /direct : 'auto', 'off', ou l'identifiant d'un service configuré (ex. fasting, prayer).",
+        }),
+        defineField({
+          name: 'manualExpiresAt',
+          title: "Expiration automatique de l'action manuelle",
+          type: 'datetime',
+          description:
+            "Renseigné automatiquement par /direct selon la durée du service (ou 2 heures pour un arrêt). Une fois dépassé, le mode automatique reprend.",
+        }),
+        defineField({
+          name: 'meetingUrl',
+          title:
+            "Lien direct GoToMeeting (ouvre l'application ou le navigateur web)",
+          type: 'url',
+          fieldset: 'gotomeeting',
+          initialValue: 'https://meet.goto.com/154325517',
+          validation: (rule) =>
+            rule.uri({
+              scheme: ['http', 'https'],
+            }),
+        }),
+        defineField({
+          name: 'meetingId',
+          title: 'Numéro de réunion (ID)',
+          type: 'string',
+          fieldset: 'gotomeeting',
+          initialValue: '154-325-517',
+        }),
+        defineField({
+          name: 'phoneNumber',
+          title: "Numéro d'appel téléphonique",
+          type: 'string',
+          fieldset: 'gotomeeting',
+          initialValue: '+1 (888) 299-1889',
         }),
       ],
     }),

@@ -25,7 +25,9 @@
     "affiliationTitle": "Become a Member (Affiliation) | EDPD",
     "affiliationDescription": "Official Registration and Membership Affiliation Form (Acts 5:14) for the Church of God of Prophecy of Drummondville.",
     "contactTitle": "Contact Us & Prayer Requests | EDPD",
-    "contactDescription": "Reach out to the Church of God of Prophecy of Drummondville or share a confidential prayer request with our pastoral team."
+    "contactDescription": "Reach out to the Church of God of Prophecy of Drummondville or share a confidential prayer request with our pastoral team.",
+    "directTitle": "Live Control | EDPD",
+    "directDescription": "Admin control panel for the EDPD Live Service banner."
   },
   "nav": {
     "churchShort": "EDPD",
@@ -91,6 +93,20 @@
       "kids": "Children's Church (2–13 yrs)",
       "parking": "Free parking",
       "prayerRequest": "Prayer Request"
+    },
+    "liveService": {
+      "ariaLabel": "Live online service",
+      "eyebrow": "LIVE NOW · GOTOMEETING",
+      "presets": {
+        "fasting": "Fasting Service Live Now",
+        "prayer": "Prayer Service Live Now"
+      },
+      "defaultSubtitle": "Join the congregation online right now via video or phone.",
+      "meetingIdLabel": "ID:",
+      "phoneLabel": "Phone:",
+      "joinVideoCta": "Join on GoToMeeting",
+      "joinPhoneCta": "Join by Phone",
+      "dismissLabel": "Dismiss"
     },
     "pastors": {
       "defaultEyebrow": "Our Pastors",
@@ -578,6 +594,47 @@
       "errorValidation": "Please complete all required fields, accept the membership commitment, and enter your electronic signature.",
       "errorGeneric": "An error occurred while submitting your application. Please try again shortly."
     }
+  },
+  "directPage": {
+    "eyebrow": "Live Control · EDPD",
+    "unlockTitle": "Leader Access — Live Service",
+    "unlockDescription": "Enter the Live Admin Code to manually start or turn off the GoToMeeting banner site-wide.",
+    "codeLabel": "Live Admin Code",
+    "codePlaceholder": "e.g. EDPD-DIRECT",
+    "unlockSubmit": "Unlock Control Panel",
+    "submitting": "Verifying…",
+    "errorEmpty": "Please enter the Live Admin Code.",
+    "errorInvalid": "Invalid code. Please check the code configured in Sanity Studio.",
+    "errorSessionExpired": "Session expired. Please re-enter the Live Admin Code.",
+    "errorWriteToken": "Sanity write access (SANITY_API_WRITE_TOKEN) is not configured in this environment.",
+    "errorGeneric": "Something went wrong. Please try again.",
+    "statusLiveEyebrow": "BANNER LIVE SITE-WIDE",
+    "statusOffEyebrow": "BANNER INACTIVE",
+    "statusFastingActive": "Fasting Service Live Now",
+    "statusPrayerActive": "Prayer Service Live Now",
+    "statusInactive": "No live banner currently displayed",
+    "statusSourceManual": "Manually started — will automatically turn off at {time} (Eastern Time).",
+    "statusSourceStudioPreset": "Activated from Sanity Studio — will automatically turn off at {time} (Eastern Time).",
+    "statusSourceSchedule": "Automatically active via the weekly schedule.",
+    "statusSourceScheduleWithTime": "Automatically active via the official schedule — ends at {time} (Eastern Time).",
+    "statusSourceManualOff": "Manually hidden until {time} (returns to automatic mode afterwards).",
+    "statusSourceAutoIdle": "In automatic mode (appears automatically during scheduled weekly hours).",
+    "manualControlsLabel": "Configured Online Services (Auto-Stop)",
+    "manualControlsHint": "One click activates the banner until the service's official end time (or its fallback duration outside scheduled hours).",
+    "turnOffCta": "Turn Off Live (2 hrs)",
+    "returnAutoCta": "Automatic Mode",
+    "updating": "Updating…",
+    "feedbackPresetStartedAt": "“{title}” banner activated — auto-stops at {time} (Eastern Time).",
+    "feedbackPresetStartedSimple": "“{title}” banner activated site-wide.",
+    "feedbackOff": "Banner turned off site-wide (returns to automatic mode in 2 hrs).",
+    "feedbackAuto": "Automatic mode restored (weekly schedule).",
+    "feedbackScheduleUpdated": "Automatic schedule preference updated.",
+    "autoScheduleTitle": "Automatic Weekly Schedule (America/Toronto)",
+    "autoScheduleDetails": "Monday 7:00 PM – 9:00 PM: Prayer Service · Saturday 9:00 AM – 12:00 PM: Fasting Service.",
+    "autoScheduleEnabledLabel": "Automatic: Enabled",
+    "autoScheduleDisabledLabel": "Automatic: Disabled",
+    "logout": "Lock",
+    "backHome": "Back to Home"
   },
   "contactPage": {
     "eyebrow": "EDPD · Drummondville",
