@@ -103,6 +103,7 @@
       },
       "defaultSubtitle": "Rejoignez l'assemblée en ligne dès maintenant par vidéo ou par téléphone.",
       "meetingIdLabel": "ID :",
+      "accessCodeLabel": "Code :",
       "phoneLabel": "Tél. :",
       "joinVideoCta": "Rejoindre sur GoToMeeting",
       "joinPhoneCta": "Rejoindre par téléphone",

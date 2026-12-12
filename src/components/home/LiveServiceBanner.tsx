@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { ArrowRight, Phone, Video } from 'lucide-react';
+import { CopyValueButton } from '@/components/ui/CopyValueButton';
 import {
   DEFAULT_LIVE_MEETING_ID,
   DEFAULT_LIVE_MEETING_URL,
@@ -19,20 +20,13 @@ interface LiveServiceBannerProps {
 
 const STATUS_POLL_INTERVAL_MS = 30_000;
 
-function buildSmartTelHref(
-  phoneNumber: string,
-  meetingId?: string | null,
-): string | null {
+function buildStandardTelHref(phoneNumber: string): string | null {
   const trimmedPhone = phoneNumber.trim();
   if (!trimmedPhone) return null;
 
   const cleanPhone = trimmedPhone.replace(/(?!^\+)[^\d]/g, '');
   if (!cleanPhone) return null;
 
-  const cleanMeetingDigits = (meetingId || '').replace(/\D/g, '');
-  if (cleanMeetingDigits) {
-    return `tel:${cleanPhone},,${cleanMeetingDigits}#`;
-  }
   return `tel:${cleanPhone}`;
 }
 
@@ -95,7 +89,7 @@ export function LiveServiceBanner({
   const meetingId = liveService?.meetingId?.trim() || DEFAULT_LIVE_MEETING_ID;
   const phoneNumber =
     liveService?.phoneNumber?.trim() || DEFAULT_LIVE_PHONE_NUMBER;
-  const smartTelHref = buildSmartTelHref(phoneNumber, meetingId);
+  const telHref = buildStandardTelHref(phoneNumber);
 
   return (
     <section
@@ -121,33 +115,49 @@ export function LiveServiceBanner({
             </h2>
           </div>
 
-          {/* 2 Editorial Action Buttons Only */}
-          <div className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:items-center">
-            <a
-              href={meetingUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group inline-flex min-h-[42px] items-center justify-center gap-2 rounded-sm border border-white bg-white px-5 py-2.5 text-sm font-medium tracking-wide whitespace-nowrap text-[#14122E] transition-colors duration-200 hover:bg-stone-100"
-            >
-              <Video className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{t('joinVideoCta')}</span>
-              <ArrowRight
-                className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
-                aria-hidden="true"
-              />
-            </a>
-
-            {smartTelHref && (
+          {/* 2 Editorial Action Buttons + Discreet Dial-In Code */}
+          <div className="flex shrink-0 flex-col gap-2 lg:items-end">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
               <a
-                href={smartTelHref}
-                className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-sm border border-white/35 bg-transparent px-5 py-2.5 text-sm font-medium tracking-wide whitespace-nowrap text-white transition-colors duration-200 hover:border-amber-300 hover:bg-white/10"
+                href={meetingUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group inline-flex min-h-[42px] items-center justify-center gap-2 rounded-sm border border-white bg-white px-5 py-2.5 text-sm font-medium tracking-wide whitespace-nowrap text-[#14122E] transition-colors duration-200 hover:bg-stone-100"
               >
-                <Phone
-                  className="h-4 w-4 shrink-0 text-amber-300"
+                <Video className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{t('joinVideoCta')}</span>
+                <ArrowRight
+                  className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
                   aria-hidden="true"
                 />
-                <span>{t('joinPhoneCta')}</span>
               </a>
+
+              {telHref && (
+                <a
+                  href={telHref}
+                  className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-sm border border-white/35 bg-transparent px-5 py-2.5 text-sm font-medium tracking-wide whitespace-nowrap text-white transition-colors duration-200 hover:border-amber-300 hover:bg-white/10"
+                >
+                  <Phone
+                    className="h-4 w-4 shrink-0 text-amber-300"
+                    aria-hidden="true"
+                  />
+                  <span>{t('joinPhoneCta')}</span>
+                </a>
+              )}
+            </div>
+
+            {telHref && meetingId && (
+              <div className="flex items-center justify-center gap-1.5 text-xs text-slate-300 sm:justify-start lg:justify-end">
+                <span className="text-slate-400">{t('accessCodeLabel')}</span>
+                <span className="font-mono font-semibold text-white">
+                  {meetingId} #
+                </span>
+                <CopyValueButton
+                  value={meetingId}
+                  variant="dark"
+                  showCopiedLabel
+                />
+              </div>
             )}
           </div>
         </div>

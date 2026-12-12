@@ -103,6 +103,7 @@
       },
       "defaultSubtitle": "Join the congregation online right now via video or phone.",
       "meetingIdLabel": "ID:",
+      "accessCodeLabel": "Code:",
       "phoneLabel": "Phone:",
       "joinVideoCta": "Join on GoToMeeting",
       "joinPhoneCta": "Join by Phone",
