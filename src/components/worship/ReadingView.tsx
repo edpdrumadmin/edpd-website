@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Minus,
+  Music2,
   Plus,
 } from 'lucide-react';
 import type { LiturgyBlock, Song } from '@/sanity/lib/types';
@@ -271,8 +272,16 @@ export function ReadingView({
                     <span aria-hidden="true" className="text-stone-300">
                       ·
                     </span>
-                    <span className="text-slate-500">
-                      {t('keyPrefix')} {effectiveKey}
+                    <span
+                      aria-label={`${t('keyLabel')} ${effectiveKey}`}
+                      title={`${t('keyLabel')} ${effectiveKey}`}
+                      className="inline-flex items-center text-slate-500"
+                    >
+                      <Music2
+                        className="mr-1 inline-block h-3.5 w-3.5 shrink-0 opacity-75"
+                        aria-hidden="true"
+                      />
+                      <span>{effectiveKey}</span>
                     </span>
                   </>
                 )}

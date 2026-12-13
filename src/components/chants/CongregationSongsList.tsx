@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Music } from 'lucide-react';
 import {
   formatSongReference,
   parseMomentLabel,
@@ -164,8 +164,12 @@ export function CongregationSongsList({
                                 {reference}
                               </span>
                             )}
-                            <span className="mt-0.5 block font-serif text-base leading-snug font-medium tracking-tight break-words text-slate-900 transition-colors group-hover:text-[#1E1B4B] md:text-[17px]">
-                              {song.title}
+                            <span className="mt-0.5 flex items-center gap-2 font-serif text-base leading-snug font-medium tracking-tight break-words text-slate-900 transition-colors group-hover:text-[#1E1B4B] md:text-[17px]">
+                              <Music
+                                className="h-4 w-4 shrink-0 text-slate-400 transition-colors group-hover:text-[#1E1B4B]"
+                                aria-hidden="true"
+                              />
+                              <span className="break-words">{song.title}</span>
                             </span>
                           </div>
 
@@ -181,8 +185,12 @@ export function CongregationSongsList({
                               {reference}
                             </span>
                           )}
-                          <p className="mt-0.5 font-serif text-base leading-snug font-medium tracking-tight break-words text-slate-900 md:text-[17px]">
-                            {song.title}
+                          <p className="mt-0.5 flex items-center gap-2 font-serif text-base leading-snug font-medium tracking-tight break-words text-slate-900 md:text-[17px]">
+                            <Music
+                              className="h-4 w-4 shrink-0 text-slate-400"
+                              aria-hidden="true"
+                            />
+                            <span className="break-words">{song.title}</span>
                           </p>
                         </div>
                       )}

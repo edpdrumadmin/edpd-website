@@ -186,6 +186,7 @@
     "adorationKey": "Adoration",
     "kompaKey": "Kompa",
     "keyPrefix": "Ton",
+    "keyLabel": "Tonalité",
     "blockKeyLabel": "Tonalité du bloc",
     "customKeyLabel": "Ton adapté",
     "timelineTitle": "Ordre du culte",

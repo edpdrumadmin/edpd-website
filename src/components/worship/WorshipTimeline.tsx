@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, BookOpen, Music, Music2 } from 'lucide-react';
 import {
   hexToRgba,
   isVeryLightColor,
@@ -219,8 +219,16 @@ function SongBlockSection({
         </div>
 
         {block.blockKey && (
-          <span className="shrink-0 text-[11px] font-medium tracking-[0.16em] whitespace-nowrap text-slate-600 uppercase">
-            {t('keyPrefix')} {block.blockKey}
+          <span
+            aria-label={`${t('keyLabel')} ${block.blockKey}`}
+            title={`${t('keyLabel')} ${block.blockKey}`}
+            className="inline-flex shrink-0 items-center text-[11px] font-medium tracking-[0.14em] whitespace-nowrap text-slate-600 uppercase"
+          >
+            <Music2
+              className="mr-1 inline-block h-3.5 w-3.5 shrink-0 opacity-75"
+              aria-hidden="true"
+            />
+            <span>{block.blockKey}</span>
           </span>
         )}
       </div>
@@ -248,6 +256,10 @@ function SongBlockSection({
                     aria-label={t('lyricsAria', { title: song.title })}
                     className="group inline-flex max-w-full cursor-pointer items-center gap-2 text-left font-serif text-base leading-snug font-medium text-slate-900 no-underline transition-colors hover:text-[var(--plan-accent)] focus:outline-none focus-visible:text-[var(--plan-accent)] md:text-[17px]"
                   >
+                    <Music
+                      className="h-4 w-4 shrink-0 text-slate-500 transition-colors group-hover:text-[var(--plan-accent)]"
+                      aria-hidden="true"
+                    />
                     <span className="break-words">{song.title}</span>
                     <ArrowRight
                       className="h-3.5 w-3.5 shrink-0 opacity-65 transition-all group-hover:translate-x-1 group-hover:opacity-100"
@@ -256,8 +268,12 @@ function SongBlockSection({
                     />
                   </button>
                 ) : (
-                  <p className="break-words font-serif text-base leading-snug font-medium text-slate-900 md:text-[17px]">
-                    {song.title}
+                  <p className="inline-flex max-w-full items-center gap-2 break-words font-serif text-base leading-snug font-medium text-slate-900 md:text-[17px]">
+                    <Music
+                      className="h-4 w-4 shrink-0 text-slate-500"
+                      aria-hidden="true"
+                    />
+                    <span className="break-words">{song.title}</span>
                   </p>
                 )}
               </div>
@@ -353,6 +369,10 @@ function LiturgyBlockSection({
                   aria-label={t('readPassageAria', { reference: scriptureRef })}
                   className="group inline-flex max-w-full cursor-pointer items-center gap-2 text-left font-serif text-base leading-snug font-medium text-slate-900 no-underline transition-colors hover:text-[var(--plan-accent)] focus:outline-none focus-visible:text-[var(--plan-accent)] md:text-[17px]"
                 >
+                  <BookOpen
+                    className="h-4 w-4 shrink-0 text-slate-500 transition-colors group-hover:text-[var(--plan-accent)]"
+                    aria-hidden="true"
+                  />
                   <span className="break-words">{scriptureRef}</span>
                   <ArrowRight
                     className="h-3.5 w-3.5 shrink-0 opacity-65 transition-all group-hover:translate-x-1 group-hover:opacity-100"
@@ -361,8 +381,12 @@ function LiturgyBlockSection({
                   />
                 </button>
               ) : (
-                <p className="break-words font-serif text-base leading-snug font-medium text-slate-900 md:text-[17px]">
-                  {scriptureRef}
+                <p className="inline-flex max-w-full items-center gap-2 break-words font-serif text-base leading-snug font-medium text-slate-900 md:text-[17px]">
+                  <BookOpen
+                    className="h-4 w-4 shrink-0 text-slate-500"
+                    aria-hidden="true"
+                  />
+                  <span className="break-words">{scriptureRef}</span>
                 </p>
               )
             ) : hasScriptureText ? (
@@ -372,6 +396,10 @@ function LiturgyBlockSection({
                 aria-label={t('readPassageAria', { reference: stepLabel })}
                 className="group inline-flex max-w-full cursor-pointer items-center gap-2 text-left font-serif text-base leading-snug font-medium text-slate-900 no-underline transition-colors hover:text-[var(--plan-accent)] focus:outline-none focus-visible:text-[var(--plan-accent)] md:text-[17px]"
               >
+                <BookOpen
+                  className="h-4 w-4 shrink-0 text-slate-500 transition-colors group-hover:text-[var(--plan-accent)]"
+                  aria-hidden="true"
+                />
                 <span>{t('readPassageButton')}</span>
                 <ArrowRight
                   className="h-3.5 w-3.5 shrink-0 opacity-65 transition-all group-hover:translate-x-1 group-hover:opacity-100"

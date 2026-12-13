@@ -186,6 +186,7 @@
     "adorationKey": "Adoration",
     "kompaKey": "Kompa",
     "keyPrefix": "Key",
+    "keyLabel": "Key",
     "blockKeyLabel": "Block key",
     "customKeyLabel": "Custom key",
     "timelineTitle": "Order of Service",
