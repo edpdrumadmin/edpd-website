@@ -2,14 +2,23 @@ import { defineField, defineType } from 'sanity';
 import {
   getHymnBookReferenceCode,
   getHymnBookSectionLabel,
+  getWorshipCategoryLabel,
   HYMN_BOOK_SECTIONS,
   isFreeSongBook,
+  WORSHIP_CATEGORY_OPTIONS,
 } from '@/lib/hymnBooks';
 
 export const HYMN_BOOK_OPTIONS = HYMN_BOOK_SECTIONS.map((section) => ({
   title: section.titleFr,
   value: section.value,
 }));
+
+export const SANITY_WORSHIP_CATEGORY_OPTIONS = WORSHIP_CATEGORY_OPTIONS.map(
+  (option) => ({
+    title: option.titleFr,
+    value: option.value,
+  }),
+);
 
 export const songType = defineType({
   name: 'song',
@@ -63,6 +72,16 @@ export const songType = defineType({
         ),
     }),
     defineField({
+      name: 'worshipCategory',
+      title: 'Moment du culte (Adoration / Louange)',
+      type: 'string',
+      description:
+        'Classification liturgique pour aider les dirigeants à préparer les temps d’Adoration et de Louange.',
+      options: {
+        list: [...SANITY_WORSHIP_CATEGORY_OPTIONS],
+      },
+    }),
+    defineField({
       name: 'defaultKey',
       title: 'Tonalité habituelle',
       type: 'string',
@@ -99,9 +118,17 @@ export const songType = defineType({
       language: 'language',
       hymnBook: 'hymnBook',
       hymnNumber: 'hymnNumber',
+      worshipCategory: 'worshipCategory',
       defaultKey: 'defaultKey',
     },
-    prepare({ title, language, hymnBook, hymnNumber, defaultKey }) {
+    prepare({
+      title,
+      language,
+      hymnBook,
+      hymnNumber,
+      worshipCategory,
+      defaultKey,
+    }) {
       const parts: string[] = [];
       const rawBook = typeof hymnBook === 'string' ? hymnBook.trim() : '';
       const rawNumber = typeof hymnNumber === 'string' ? hymnNumber.trim() : '';
@@ -119,6 +146,15 @@ export const songType = defineType({
             ? `${rawNumber} • Répertoire général`
             : 'Répertoire général',
         );
+      }
+
+      const categoryLabel = getWorshipCategoryLabel(
+        typeof worshipCategory === 'string' ? worshipCategory : null,
+        'fr',
+        'short',
+      );
+      if (categoryLabel) {
+        parts.push(categoryLabel);
       }
 
       if (defaultKey) {

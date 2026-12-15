@@ -40,6 +40,7 @@ const WORSHIP_PLAN_PROJECTION = `{
           language,
           hymnBook,
           hymnNumber,
+          worshipCategory,
           defaultKey,
           lyrics
         }
@@ -74,6 +75,7 @@ const WORSHIP_PLAN_PROJECTION = `{
             language,
             hymnBook,
             hymnNumber,
+            worshipCategory,
             defaultKey,
             lyrics
           }
@@ -97,6 +99,7 @@ const WORSHIP_PLAN_PROJECTION = `{
         language,
         hymnBook,
         hymnNumber,
+        worshipCategory,
         defaultKey,
         lyrics
       }

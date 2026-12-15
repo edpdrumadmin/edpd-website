@@ -77,6 +77,7 @@ const ADMIN_WORSHIP_DATA_QUERY = `{
             language,
             hymnBook,
             hymnNumber,
+            worshipCategory,
             defaultKey,
             lyrics
           }
@@ -111,6 +112,7 @@ const ADMIN_WORSHIP_DATA_QUERY = `{
               language,
               hymnBook,
               hymnNumber,
+              worshipCategory,
               defaultKey,
               lyrics
             }
@@ -134,6 +136,7 @@ const ADMIN_WORSHIP_DATA_QUERY = `{
           language,
           hymnBook,
           hymnNumber,
+          worshipCategory,
           defaultKey,
           lyrics
         }
@@ -146,6 +149,7 @@ const ADMIN_WORSHIP_DATA_QUERY = `{
     language,
     hymnBook,
     hymnNumber,
+    worshipCategory,
     defaultKey,
     lyrics
   },

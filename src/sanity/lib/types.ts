@@ -4,6 +4,8 @@ import type { OutfitColorPreset } from '@/lib/outfitColors';
 
 export type SongLanguage = 'FR' | 'KR' | 'EN';
 
+export type WorshipCategory = 'adoration' | 'louange' | 'both';
+
 export type HymnBook =
   | 'CE_FR'
   | 'CE_KR'
@@ -32,11 +34,13 @@ export interface Song {
   language: SongLanguage;
   hymnBook?: HymnBook | null;
   hymnNumber?: string | null;
+  worshipCategory?: WorshipCategory | null;
   defaultKey?: string | null;
   lyrics?: string | null;
   lastSungDate?: string | null;
   lastSungLeader?: string | null;
   lastSungKey?: string | null;
+  lastSungMoment?: string | null;
   timesSung?: number | null;
 }
 
@@ -417,10 +421,12 @@ export interface PublicSong {
   language: SongLanguage;
   hymnBook?: HymnBook | null;
   hymnNumber?: string | null;
+  worshipCategory?: WorshipCategory | null;
   lyrics?: string | null;
   lastSungDate?: string | null;
   lastSungLeader?: string | null;
   lastSungKey?: string | null;
+  lastSungMoment?: string | null;
   timesSung?: number | null;
 }
 

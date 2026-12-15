@@ -8,6 +8,121 @@ export type HymnBookCode =
   | 'HCRL'
   | 'CHOEUR';
 
+export type WorshipCategoryValue = 'adoration' | 'louange' | 'both';
+export type WorshipCategoryFilter = 'ALL' | 'adoration' | 'louange';
+export type RepertoireQuickTab = 'adoration' | 'louange' | 'choeurs';
+
+export interface WorshipCategoryOption {
+  value: WorshipCategoryValue;
+  titleFr: string;
+  titleEn: string;
+  shortLabelFr: string;
+  shortLabelEn: string;
+}
+
+export const WORSHIP_CATEGORY_OPTIONS: readonly WorshipCategoryOption[] = [
+  {
+    value: 'adoration',
+    titleFr: 'Adoration (Recueillement / Solennel)',
+    titleEn: 'Worship / Adoration (Reflective / Solemn)',
+    shortLabelFr: 'Adoration',
+    shortLabelEn: 'Adoration',
+  },
+  {
+    value: 'louange',
+    titleFr: 'Louange (Célébration / Rythmé)',
+    titleEn: 'Praise (Celebration / Upbeat)',
+    shortLabelFr: 'Louange',
+    shortLabelEn: 'Praise',
+  },
+  {
+    value: 'both',
+    titleFr: 'Adoration & Louange',
+    titleEn: 'Adoration & Praise',
+    shortLabelFr: 'Adoration & Louange',
+    shortLabelEn: 'Adoration & Praise',
+  },
+] as const;
+
+export function normalizeWorshipCategory(
+  raw?: string | null,
+): WorshipCategoryValue | null {
+  const trimmed = raw?.trim().toLowerCase();
+  if (trimmed === 'adoration' || trimmed === 'louange' || trimmed === 'both') {
+    return trimmed;
+  }
+  return null;
+}
+
+export function matchesWorshipCategoryFilter(
+  rawCategory: string | null | undefined,
+  filter: WorshipCategoryFilter,
+): boolean {
+  if (filter === 'ALL') return true;
+  const normalized = normalizeWorshipCategory(rawCategory);
+  if (!normalized) return false;
+  if (normalized === 'both') return true;
+  return normalized === filter;
+}
+
+export function matchesRepertoireQuickTab(
+  song: {
+    hymnBook?: string | null;
+    worshipCategory?: string | null;
+    lastSungMoment?: string | null;
+  },
+  tab: RepertoireQuickTab,
+): boolean {
+  const isChorus = isFreeSongBook(song.hymnBook);
+  if (tab === 'choeurs') {
+    return isChorus;
+  }
+
+  const explicitCategory = normalizeWorshipCategory(song.worshipCategory);
+  if (explicitCategory) {
+    return explicitCategory === 'both' || explicitCategory === tab;
+  }
+
+  // Fallback for legacy songs without an explicit worshipCategory yet
+  if (isChorus) {
+    return false;
+  }
+
+  const moment = (song.lastSungMoment ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  const inferredLouange =
+    moment.includes('louange') ||
+    moment.includes('offrande') ||
+    moment.includes('praise') ||
+    moment.includes('offering');
+
+  if (tab === 'louange') {
+    return inferredLouange;
+  }
+
+  // Default untagged hymn book songs to Adoration so legacy songs stay visible
+  return !inferredLouange;
+}
+
+export function getWorshipCategoryLabel(
+  rawCategory?: string | null,
+  locale: AppLocale = 'fr',
+  variant: 'short' | 'full' = 'short',
+): string | null {
+  const normalized = normalizeWorshipCategory(rawCategory);
+  if (!normalized) return null;
+  const option = WORSHIP_CATEGORY_OPTIONS.find(
+    (item) => item.value === normalized,
+  );
+  if (!option) return null;
+  if (variant === 'full') {
+    return locale === 'en' ? option.titleEn : option.titleFr;
+  }
+  return locale === 'en' ? option.shortLabelEn : option.shortLabelFr;
+}
+
 export interface HymnBookSectionDefinition {
   value: HymnBookCode;
   titleFr: string;

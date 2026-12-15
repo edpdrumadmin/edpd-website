@@ -26,6 +26,7 @@ const PUBLIC_CHANTS_PROJECTION = `{
         language,
         hymnBook,
         hymnNumber,
+        worshipCategory,
         lyrics
       }
     }
@@ -55,6 +56,7 @@ export const PUBLIC_REPERTOIRE_SONGS_QUERY = defineQuery(`
     language,
     hymnBook,
     hymnNumber,
+    worshipCategory,
     lyrics
   }
 `);

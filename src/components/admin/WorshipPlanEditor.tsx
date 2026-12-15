@@ -3,11 +3,13 @@
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   BookOpen,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
   Copy,
   ExternalLink,
   History,
@@ -22,12 +24,20 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { QuickCreateSongModal } from '@/components/admin/QuickCreateSongModal';
 import {
   formatSongReference,
   formatWorshipDate,
 } from '@/components/worship/formatters';
 import { Link, useRouter } from '@/i18n/navigation';
 import type { AppLocale } from '@/i18n/routing';
+import {
+  getHymnBookSectionLabel,
+  getWorshipCategoryLabel,
+  matchesRepertoireQuickTab,
+  WORSHIP_CATEGORY_OPTIONS,
+  type RepertoireQuickTab,
+} from '@/lib/hymnBooks';
 import {
   HEX_COLOR_PATTERN,
   OUTFIT_COLORS,
@@ -36,6 +46,12 @@ import {
   type OutfitColorPreset,
 } from '@/lib/outfitColors';
 import {
+  extractSongSearchableText,
+  findExistingDuplicateSongIds,
+  findSongDuplicateMatches,
+  normalizeSearchText,
+} from '@/lib/searchNormalize';
+import {
   computeLeadersHistory,
   type LeaderHistoryEntry,
 } from '@/lib/songHistory';
@@ -43,6 +59,7 @@ import type {
   LiturgyBlockType,
   Song,
   SongLanguage,
+  WorshipCategory,
   WorshipPlan,
 } from '@/sanity/lib/types';
 
@@ -126,6 +143,8 @@ interface SongMutationResponse {
   ok?: boolean;
   error?: string;
   song?: Song;
+  existingSong?: Song;
+  deletedId?: string;
 }
 
 interface WorshipPlanEditorProps {
@@ -154,22 +173,40 @@ const MUSICAL_KEYS = [
 const MOMENT_SUGGESTIONS_FR = [
   'Adoration',
   'Louange',
-  'Louange (Offrande)',
   'Sainte-Cène',
-  'Appel / Prière',
-  'Sortie',
 ] as const;
 
 const MOMENT_SUGGESTIONS_EN = [
-  'Worship',
+  'Adoration',
   'Praise',
-  'Praise (Offering)',
-  'Communion',
-  'Altar Call / Prayer',
-  'Closing',
+  'Holy Communion',
 ] as const;
 
+function normalizeEditorSectionLabel(
+  raw: string,
+  defaultLabel: string,
+): string {
+  const cleaned = raw.trim();
+  if (!cleaned) return defaultLabel;
+  if (/^(\d+\s*[-–—:.]\s*)?(adoration|worship)(\s*\d+|\s*partie\s*[i12]+)?$/i.test(cleaned)) {
+    return 'Adoration';
+  }
+  if (/^(\d+\s*[-–—:.]\s*)?(louange|praise)(\s*\d+|\s*\(offrande\)|\s*\(offering\))?$/i.test(cleaned)) {
+    return 'Louange';
+  }
+  if (/^(\d+\s*[-–—:.]\s*)?(sainte[-\s]?c[eè]ne|holy\s*communion|communion)$/i.test(cleaned)) {
+    return 'Sainte-Cène';
+  }
+  return cleaned;
+}
+
 const HYMN_BOOKS = [
+  { value: 'CE_FR', label: "Chants d'Espérance (Français)" },
+  { value: 'CE_KR', label: "Chants d'Espérance (Créole)" },
+  { value: 'MJ', label: 'Mélodies Joyeuses' },
+  { value: 'VR', label: 'La Voix du Réveil' },
+  { value: 'HCRL', label: 'Haïti Chante avec Radio Lumière' },
+  { value: 'CHOEUR', label: 'Chœurs / Chants libres' },
   { value: 'CEF', label: "Chant d'espérance Français (CEF)" },
   { value: 'CEK', label: "Chant d'espérance Créole (CEK)" },
   { value: 'MJF', label: 'Mélodies Joyeuses Français (MJF)' },
@@ -287,7 +324,10 @@ function mapSanityItemsToEditor(
       mapped.push({
         _key: item._key || generateLocalKey('blk'),
         _type: 'songBlock',
-        momentLabel: item.momentLabel || defaultMomentLabel,
+        momentLabel: normalizeEditorSectionLabel(
+          item.momentLabel || defaultMomentLabel,
+          defaultMomentLabel,
+        ),
         blockKey: item.blockKey?.trim() || '',
         songs,
       });
@@ -377,21 +417,22 @@ function filterSongsList(
   songs: Song[],
   query: string,
   languageFilter: 'ALL' | SongLanguage = 'ALL',
+  quickTabFilter: RepertoireQuickTab | null = null,
 ): Song[] {
-  const q = query.trim().toLowerCase();
+  const normalizedQuery = normalizeSearchText(query);
   return songs.filter((song) => {
     if (languageFilter !== 'ALL' && song.language !== languageFilter) {
       return false;
     }
-    if (!q) return true;
-    const ref = formatSongReference(song)?.toLowerCase() ?? '';
-    return (
-      song.title.toLowerCase().includes(q) ||
-      ref.includes(q) ||
-      (song.hymnNumber?.toLowerCase().includes(q) ?? false) ||
-      (song.hymnBook?.toLowerCase().includes(q) ?? false) ||
-      song.language.toLowerCase().includes(q)
-    );
+    if (quickTabFilter && !matchesRepertoireQuickTab(song, quickTabFilter)) {
+      return false;
+    }
+    if (!normalizedQuery) return true;
+    const searchable = extractSongSearchableText(song);
+    if (searchable.includes(normalizedQuery)) {
+      return true;
+    }
+    return normalizeSearchText(song.language).includes(normalizedQuery);
   });
 }
 
@@ -412,6 +453,9 @@ export function WorshipPlanEditor({
   );
   const [isLeaderDrawerOpen, setIsLeaderDrawerOpen] = useState(false);
   const [selectedHistoryLeaderKey, setSelectedHistoryLeaderKey] = useState('');
+  const [expandedAdminHistoryIds, setExpandedAdminHistoryIds] = useState<
+    Record<string, boolean>
+  >({});
   const [draft, setDraft] = useState<PlanDraft | null>(null);
 
   const [isLoading, setIsLoading] = useState(true);
@@ -427,20 +471,43 @@ export function WorshipPlanEditor({
   const [blockSearchQueries, setBlockSearchQueries] = useState<
     Record<string, string>
   >({});
+  const [blockCategoryFilters, setBlockCategoryFilters] = useState<
+    Record<string, RepertoireQuickTab | null>
+  >({});
   const [openSearchBlockKey, setOpenSearchBlockKey] = useState<string | null>(
     null,
   );
+  const [quickCreateTarget, setQuickCreateTarget] = useState<{
+    list: 'orderOfService' | 'holyCommunion';
+    blockKey: string;
+    initialTitle: string;
+    initialCategory: RepertoireQuickTab;
+  } | null>(null);
 
   // Standalone Song Repertoire Sub-Tab state
   const [repertoireSearch, setRepertoireSearch] = useState('');
   const [repertoireLangFilter, setRepertoireLangFilter] = useState<
     'ALL' | SongLanguage
   >('ALL');
+  const [repertoireCategoryFilter, setRepertoireCategoryFilter] =
+    useState<RepertoireQuickTab | null>(null);
+  const [showDuplicatesOnly, setShowDuplicatesOnly] = useState(false);
+  const [confirmDeleteSongId, setConfirmDeleteSongId] = useState<string | null>(
+    null,
+  );
+  const [deletingSongId, setDeletingSongId] = useState<string | null>(null);
+  const [repertoireDeleteMessage, setRepertoireDeleteMessage] = useState<{
+    kind: 'success' | 'error';
+    text: string;
+  } | null>(null);
   const [editingSongId, setEditingSongId] = useState<string | null>(null);
   const [songTitle, setSongTitle] = useState('');
   const [songLanguage, setSongLanguage] = useState<SongLanguage>('FR');
   const [songHymnBook, setSongHymnBook] = useState('CEF');
   const [songHymnNumber, setSongHymnNumber] = useState('');
+  const [songWorshipCategory, setSongWorshipCategory] = useState<
+    '' | WorshipCategory
+  >('');
   const [songDefaultKey, setSongDefaultKey] = useState('');
   const [songLyrics, setSongLyrics] = useState('');
   const [isSavingSong, setIsSavingSong] = useState(false);
@@ -548,10 +615,65 @@ export function WorshipPlanEditor({
     );
   }, [draft, locale]);
 
-  const filteredRepertoireSongs = useMemo(
-    () => filterSongsList(songs, repertoireSearch, repertoireLangFilter),
-    [songs, repertoireSearch, repertoireLangFilter],
+  const duplicateSummary = useMemo(
+    () => findExistingDuplicateSongIds(songs),
+    [songs],
   );
+
+  const repertoireFormDuplicateCheck = useMemo(
+    () =>
+      findSongDuplicateMatches(
+        {
+          title: songTitle,
+          hymnNumber:
+            songHymnBook === 'Libre' || songHymnBook === 'CHOEUR'
+              ? ''
+              : songHymnNumber,
+          hymnBook: songHymnBook,
+          worshipCategory: songWorshipCategory,
+        },
+        songs,
+        editingSongId,
+      ),
+    [
+      songTitle,
+      songHymnNumber,
+      songHymnBook,
+      songWorshipCategory,
+      songs,
+      editingSongId,
+    ],
+  );
+
+  const filteredRepertoireSongs = useMemo(() => {
+    const base = filterSongsList(
+      songs,
+      repertoireSearch,
+      repertoireLangFilter,
+      repertoireCategoryFilter,
+    );
+
+    if (showDuplicatesOnly && duplicateSummary.extraCount > 0) {
+      return base
+        .filter((song) => duplicateSummary.duplicateSongIds.has(song._id))
+        .sort((a, b) => {
+          const normDiff = normalizeSearchText(a.title).localeCompare(
+            normalizeSearchText(b.title),
+          );
+          if (normDiff !== 0) return normDiff;
+          return a._id.localeCompare(b._id);
+        });
+    }
+
+    return base;
+  }, [
+    songs,
+    repertoireSearch,
+    repertoireLangFilter,
+    repertoireCategoryFilter,
+    showDuplicatesOnly,
+    duplicateSummary,
+  ]);
 
   const momentSuggestions =
     locale === 'en' ? MOMENT_SUGGESTIONS_EN : MOMENT_SUGGESTIONS_FR;
@@ -734,10 +856,19 @@ export function WorshipPlanEditor({
   // --- Order of service block handlers ---
   function handleAddSongBlock() {
     if (!draft) return;
+    const hasAdorationAlready = draft.orderOfService.some(
+      (item) =>
+        item._type === 'songBlock' &&
+        item.momentLabel.toLowerCase().includes('adoration'),
+    );
     const newBlock: EditorSongBlock = {
       _key: generateLocalKey('blk'),
       _type: 'songBlock',
-      momentLabel: locale === 'en' ? 'Worship' : 'Adoration',
+      momentLabel: hasAdorationAlready
+        ? locale === 'en'
+          ? 'Praise'
+          : 'Louange'
+        : 'Adoration',
       blockKey: '',
       songs: [],
     };
@@ -817,6 +948,7 @@ export function WorshipPlanEditor({
       ),
     });
     setBlockSearchQueries((prev) => ({ ...prev, [blockKey]: '' }));
+    setBlockCategoryFilters((prev) => ({ ...prev, [blockKey]: null }));
     setOpenSearchBlockKey(null);
   }
 
@@ -1000,6 +1132,7 @@ export function WorshipPlanEditor({
       ),
     );
     setBlockSearchQueries((prev) => ({ ...prev, [blockKey]: '' }));
+    setBlockCategoryFilters((prev) => ({ ...prev, [blockKey]: null }));
     setOpenSearchBlockKey(null);
   }
 
@@ -1077,6 +1210,109 @@ export function WorshipPlanEditor({
     );
   }
 
+  function openQuickCreateForBlock(
+    list: 'orderOfService' | 'holyCommunion',
+    blockKey: string,
+    momentLabel: string,
+    prefillQuery: string,
+    activeFilter: RepertoireQuickTab | null,
+  ) {
+    const inferredCategory: RepertoireQuickTab =
+      activeFilter ??
+      (momentLabel.toLowerCase().includes('louange') ||
+      momentLabel.toLowerCase().includes('praise')
+        ? 'louange'
+        : 'adoration');
+    setQuickCreateTarget({
+      list,
+      blockKey,
+      initialTitle: prefillQuery.trim(),
+      initialCategory: inferredCategory,
+    });
+  }
+
+  function handleQuickSongCreated(newSong: Song) {
+    setSongs((prev) => {
+      const withoutDup = prev.filter((item) => item._id !== newSong._id);
+      return [...withoutDup, newSong].sort((a, b) =>
+        a.title.localeCompare(b.title),
+      );
+    });
+
+    if (quickCreateTarget) {
+      if (quickCreateTarget.list === 'holyCommunion') {
+        handleInsertSongIntoCommunionBlock(quickCreateTarget.blockKey, newSong);
+      } else {
+        handleInsertSongIntoBlock(quickCreateTarget.blockKey, newSong);
+      }
+    }
+
+    setQuickCreateTarget(null);
+  }
+
+  function handleQuickSelectExistingSong(existingSong: Song) {
+    if (quickCreateTarget) {
+      if (quickCreateTarget.list === 'holyCommunion') {
+        handleInsertSongIntoCommunionBlock(
+          quickCreateTarget.blockKey,
+          existingSong,
+        );
+      } else {
+        handleInsertSongIntoBlock(quickCreateTarget.blockKey, existingSong);
+      }
+    }
+    setQuickCreateTarget(null);
+  }
+
+  async function handleDeleteRepertoireSong(song: Song) {
+    setRepertoireDeleteMessage(null);
+    setDeletingSongId(song._id);
+    try {
+      const response = await fetch(
+        `/api/admin/songs?id=${encodeURIComponent(song._id)}`,
+        {
+          method: 'DELETE',
+        },
+      );
+
+      if (response.status === 401) {
+        onSessionExpired?.();
+        return;
+      }
+
+      const data = (await response.json()) as SongMutationResponse;
+      if (!response.ok || !data.ok) {
+        setRepertoireDeleteMessage({
+          kind: 'error',
+          text:
+            data.error === 'song_referenced'
+              ? t('repertoire.errorDeleteReferenced')
+              : data.error === 'sanity_write_unconfigured'
+                ? t('errorWriteToken')
+                : t('repertoire.errorDelete'),
+        });
+        return;
+      }
+
+      setSongs((prev) => prev.filter((item) => item._id !== song._id));
+      if (editingSongId === song._id) {
+        handleResetSongForm();
+      }
+      setConfirmDeleteSongId(null);
+      setRepertoireDeleteMessage({
+        kind: 'success',
+        text: t('repertoire.deletedFeedback', { title: song.title }),
+      });
+    } catch {
+      setRepertoireDeleteMessage({
+        kind: 'error',
+        text: t('repertoire.errorDelete'),
+      });
+    } finally {
+      setDeletingSongId(null);
+    }
+  }
+
   // --- Standalone Song Repertoire Sub-Tab handlers ---
   function handleResetSongForm() {
     setEditingSongId(null);
@@ -1084,6 +1320,7 @@ export function WorshipPlanEditor({
     setSongLanguage('FR');
     setSongHymnBook('CEF');
     setSongHymnNumber('');
+    setSongWorshipCategory('');
     setSongDefaultKey('');
     setSongLyrics('');
     setSongFormError(null);
@@ -1095,6 +1332,7 @@ export function WorshipPlanEditor({
     setSongLanguage(song.language || 'FR');
     setSongHymnBook(song.hymnBook || 'Libre');
     setSongHymnNumber(song.hymnNumber || '');
+    setSongWorshipCategory(song.worshipCategory || '');
     setSongDefaultKey(song.defaultKey || '');
     setSongLyrics(song.lyrics || '');
     setSongFormError(null);
@@ -1111,6 +1349,11 @@ export function WorshipPlanEditor({
       return;
     }
 
+    if (repertoireFormDuplicateCheck.exactMatch) {
+      setSongFormError(t('repertoire.errorDuplicate'));
+      return;
+    }
+
     setIsSavingSong(true);
     try {
       const isEditing = Boolean(editingSongId);
@@ -1122,7 +1365,11 @@ export function WorshipPlanEditor({
           title: songTitle.trim(),
           language: songLanguage,
           hymnBook: songHymnBook,
-          hymnNumber: songHymnBook === 'Libre' ? '' : songHymnNumber.trim(),
+          hymnNumber:
+            songHymnBook === 'Libre' || songHymnBook === 'CHOEUR'
+              ? ''
+              : songHymnNumber.trim(),
+          worshipCategory: songWorshipCategory,
           defaultKey: songDefaultKey.trim(),
           lyrics: songLyrics.trim(),
         }),
@@ -1134,6 +1381,10 @@ export function WorshipPlanEditor({
       }
 
       const data = (await response.json()) as SongMutationResponse;
+      if (response.status === 409) {
+        setSongFormError(t('repertoire.errorDuplicate'));
+        return;
+      }
       if (!response.ok || !data.ok || !data.song) {
         if (data.error === 'sanity_write_unconfigured') {
           setSongFormError(t('errorWriteToken'));
@@ -1625,9 +1876,10 @@ export function WorshipPlanEditor({
                       <select
                         id="admin-leader-history-select"
                         value={activeHistoryLeader.normalizedKey}
-                        onChange={(event) =>
-                          setSelectedHistoryLeaderKey(event.target.value)
-                        }
+                        onChange={(event) => {
+                          setSelectedHistoryLeaderKey(event.target.value);
+                          setExpandedAdminHistoryIds({});
+                        }}
                         className="w-full px-3 py-2 text-sm border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
                       >
                         {leadersHistory.map((entry) => {
@@ -1661,121 +1913,106 @@ export function WorshipPlanEditor({
                     </button>
                   </div>
 
-                  <div className="rounded-sm border border-stone-200 bg-white p-4 space-y-3">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-stone-200 pb-2.5">
-                      <div>
-                        <p className="text-[11px] uppercase tracking-[0.16em] font-medium text-amber-800">
-                          {t('leaderDrawer.latestLabel')} ·{' '}
-                          {formatWorshipDate(
-                            activeHistoryLeader.lastService.date,
-                            locale as AppLocale,
-                            'long',
-                          )}
-                        </p>
-                        <p className="mt-0.5 font-serif text-base font-semibold text-slate-950">
-                          {activeHistoryLeader.leaderName}
-                        </p>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
-                        {activeHistoryLeader.lastService.primaryKey && (
-                          <span className="inline-flex items-center gap-1 font-medium text-slate-800">
-                            <Music2
-                              className="w-3.5 h-3.5 text-slate-400"
-                              aria-hidden="true"
-                            />
-                            <span>
-                              {t('leaderDrawer.keyLabel')}:{' '}
-                              {activeHistoryLeader.lastService.primaryKey}
-                            </span>
-                          </span>
-                        )}
-                        {activeHistoryLeader.lastService.choristers.length >
-                          0 && (
-                          <span className="inline-flex items-center gap-1 text-slate-500">
-                            <Users
-                              className="w-3.5 h-3.5 text-slate-400"
-                              aria-hidden="true"
-                            />
-                            <span>
-                              {activeHistoryLeader.lastService.choristers.join(
-                                ', ',
+                  {/* Compact Closed List of Sundays -> Click to Expand Songs */}
+                  <div className="rounded-sm border border-stone-200 bg-white divide-y divide-stone-200 max-h-96 overflow-y-auto">
+                    {[
+                      activeHistoryLeader.lastService,
+                      ...activeHistoryLeader.previousServices,
+                    ].map((service) => {
+                      const isServiceOpen = Boolean(
+                        expandedAdminHistoryIds[service.planId],
+                      );
+                      return (
+                        <div key={service.planId}>
+                          <button
+                            type="button"
+                            aria-expanded={isServiceOpen}
+                            onClick={() =>
+                              setExpandedAdminHistoryIds((prev) => ({
+                                ...prev,
+                                [service.planId]: !prev[service.planId],
+                              }))
+                            }
+                            className="w-full cursor-pointer px-3.5 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-stone-50/80 transition-colors"
+                          >
+                            <span className="font-serif text-sm font-semibold text-slate-950">
+                              {formatWorshipDate(
+                                service.date,
+                                locale as AppLocale,
+                                'compactLong',
                               )}
                             </span>
-                          </span>
-                        )}
-                      </div>
-                    </div>
+                            <span className="flex items-center gap-2 text-xs font-medium text-slate-500 shrink-0">
+                              <span>
+                                {t('leaderDrawer.songCount', {
+                                  count: service.songs.length,
+                                })}
+                              </span>
+                              {isServiceOpen ? (
+                                <ChevronDown
+                                  className="w-3.5 h-3.5 text-slate-900"
+                                  aria-hidden="true"
+                                />
+                              ) : (
+                                <ChevronRight
+                                  className="w-3.5 h-3.5 text-slate-400"
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </span>
+                          </button>
 
-                    {activeHistoryLeader.lastService.songBlocks.length === 0 ? (
-                      <p className="text-xs italic text-slate-500">
-                        {t('leaderDrawer.noSongs')}
-                      </p>
-                    ) : (
-                      <div className="space-y-3">
-                        {activeHistoryLeader.lastService.songBlocks.map(
-                          (block, idx) => (
-                            <div
-                              key={`${block.momentLabel}-${idx}`}
-                              className="space-y-1.5"
-                            >
-                              <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.14em] text-slate-500">
-                                <span className="font-semibold text-slate-700">
-                                  {block.momentLabel}
-                                </span>
-                                {block.blockKey && (
-                                  <span className="inline-flex items-center gap-1 font-medium text-slate-600">
-                                    <Music2
-                                      className="w-3 h-3 text-slate-400"
-                                      aria-hidden="true"
-                                    />
-                                    <span>{block.blockKey}</span>
-                                  </span>
-                                )}
-                              </div>
-                              <ul className="divide-y divide-stone-100 border-t border-stone-100">
-                                {block.songs.map((item) => {
-                                  const ref = formatSongReference({
-                                    hymnBook: item.hymnBook,
-                                    hymnNumber: item.hymnNumber,
-                                  });
-                                  return (
-                                    <li
-                                      key={item._key}
-                                      className="py-1.5 flex items-center justify-between gap-2 text-xs"
-                                    >
-                                      <span className="flex items-center gap-1.5 min-w-0">
-                                        <Music
-                                          className="w-3.5 h-3.5 text-slate-400 shrink-0"
-                                          aria-hidden="true"
-                                        />
-                                        <span className="font-serif text-sm text-slate-900 truncate">
-                                          {item.title}
-                                        </span>
-                                        {ref && (
-                                          <span className="text-[11px] uppercase tracking-[0.12em] text-amber-700 shrink-0">
-                                            · {ref}
-                                          </span>
-                                        )}
-                                      </span>
-                                      {item.key && (
-                                        <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 shrink-0">
-                                          <Music2
-                                            className="w-3 h-3 text-slate-400"
+                          {isServiceOpen && (
+                            <div className="border-t border-stone-200 bg-stone-50/40 px-3.5 py-2">
+                              {service.songs.length === 0 ? (
+                                <p className="py-1.5 text-xs italic text-slate-500">
+                                  {t('leaderDrawer.noSongs')}
+                                </p>
+                              ) : (
+                                <ul className="divide-y divide-stone-200/70">
+                                  {service.songs.map((item) => {
+                                    const ref = formatSongReference({
+                                      hymnBook: item.hymnBook,
+                                      hymnNumber: item.hymnNumber,
+                                    });
+                                    return (
+                                      <li
+                                        key={item._key}
+                                        className="py-1.5 flex items-center justify-between gap-2 text-xs"
+                                      >
+                                        <span className="flex items-center gap-1.5 min-w-0">
+                                          <Music
+                                            className="w-3.5 h-3.5 text-slate-400 shrink-0"
                                             aria-hidden="true"
                                           />
-                                          <span>{item.key}</span>
+                                          <span className="font-serif text-sm text-slate-900 truncate">
+                                            {item.title}
+                                          </span>
+                                          {ref && (
+                                            <span className="text-[11px] uppercase tracking-[0.12em] text-amber-700 shrink-0">
+                                              · {ref}
+                                            </span>
+                                          )}
                                         </span>
-                                      )}
-                                    </li>
-                                  );
-                                })}
-                              </ul>
+                                        {item.key && (
+                                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-900 shrink-0">
+                                            <Music2
+                                              className="w-3 h-3 text-slate-600"
+                                              aria-hidden="true"
+                                            />
+                                            <span>{item.key}</span>
+                                          </span>
+                                        )}
+                                      </li>
+                                    );
+                                  })}
+                                </ul>
+                              )}
                             </div>
-                          ),
-                        )}
-                      </div>
-                    )}
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -2197,12 +2434,18 @@ export function WorshipPlanEditor({
 
                     if (block._type === 'songBlock') {
                       const query = blockSearchQueries[block._key] ?? '';
+                      const blockCategory =
+                        blockCategoryFilters[block._key] ?? null;
                       const isSearchOpen =
-                        openSearchBlockKey === block._key || query.trim().length > 0;
-                      const matchingSongs = filterSongsList(songs, query).slice(
-                        0,
-                        25,
-                      );
+                        openSearchBlockKey === block._key ||
+                        query.trim().length > 0 ||
+                        blockCategory !== null;
+                      const matchingSongs = filterSongsList(
+                        songs,
+                        query,
+                        'ALL',
+                        blockCategory,
+                      ).slice(0, 25);
 
                       return (
                         <div
@@ -2226,19 +2469,30 @@ export function WorshipPlanEditor({
                               className="w-4 h-4 text-slate-500 shrink-0"
                               aria-hidden="true"
                             />
-                            <input
-                              type="text"
-                              list="edpd-moment-suggestions"
+                            <select
                               value={block.momentLabel}
                               onChange={(e) =>
                                 handleUpdateSongBlock(block._key, {
                                   momentLabel: e.target.value,
                                 })
                               }
-                              placeholder={t('momentLabelPlaceholder')}
                               aria-label={t('momentLabelAria')}
                               className="flex-1 min-w-[160px] px-2.5 py-1 text-sm font-semibold border border-stone-300 rounded-sm bg-white text-slate-950 focus:outline-none focus:border-slate-900"
-                            />
+                            >
+                              {momentSuggestions.map((label) => (
+                                <option key={label} value={label}>
+                                  {label}
+                                </option>
+                              ))}
+                              {!(momentSuggestions as readonly string[]).includes(
+                                block.momentLabel,
+                              ) &&
+                                block.momentLabel.trim() && (
+                                  <option value={block.momentLabel}>
+                                    {block.momentLabel}
+                                  </option>
+                                )}
+                            </select>
 
                             {/* Block key + outfit color swatch */}
                             <div className="flex items-center gap-1.5">
@@ -2432,105 +2686,218 @@ export function WorshipPlanEditor({
                             )}
                           </div>
 
-                          {/* Inline Instant-Search Song Selector (NO lyrics upload form inside block) */}
+                          {/* Inline Instant-Search Song Selector + Quick Create Song Modal Trigger */}
                           <div className="px-4 py-3 bg-stone-50/50 border-t border-stone-100 space-y-2">
-                            <div className="relative">
-                              <Search
-                                className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                                aria-hidden="true"
-                              />
-                              <input
-                                type="search"
-                                value={query}
-                                onFocus={() => setOpenSearchBlockKey(block._key)}
-                                onChange={(e) => {
-                                  setOpenSearchBlockKey(block._key);
-                                  setBlockSearchQueries((prev) => ({
-                                    ...prev,
-                                    [block._key]: e.target.value,
-                                  }));
-                                }}
-                                placeholder={t('pickerPlaceholder')}
-                                aria-label={t('pickerTitle')}
-                                className="w-full pl-9 pr-9 py-2 text-xs border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
-                              />
-                              {isSearchOpen && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setOpenSearchBlockKey(null);
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                              <div className="relative flex-1 min-w-0">
+                                <Search
+                                  className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                                  aria-hidden="true"
+                                />
+                                <input
+                                  type="search"
+                                  value={query}
+                                  onFocus={() => setOpenSearchBlockKey(block._key)}
+                                  onChange={(e) => {
+                                    setOpenSearchBlockKey(block._key);
                                     setBlockSearchQueries((prev) => ({
                                       ...prev,
-                                      [block._key]: '',
+                                      [block._key]: e.target.value,
                                     }));
                                   }}
-                                  aria-label={t('closeSearchAria')}
-                                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-900"
-                                >
-                                  <X className="w-3.5 h-3.5" aria-hidden="true" />
-                                </button>
-                              )}
+                                  placeholder={t('pickerPlaceholder')}
+                                  aria-label={t('pickerTitle')}
+                                  className="w-full pl-9 pr-9 py-2 text-xs border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                                />
+                                {isSearchOpen && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setOpenSearchBlockKey(null);
+                                      setBlockSearchQueries((prev) => ({
+                                        ...prev,
+                                        [block._key]: '',
+                                      }));
+                                      setBlockCategoryFilters((prev) => ({
+                                        ...prev,
+                                        [block._key]: null,
+                                      }));
+                                    }}
+                                    aria-label={t('closeSearchAria')}
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-900"
+                                  >
+                                    <X className="w-3.5 h-3.5" aria-hidden="true" />
+                                  </button>
+                                )}
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  openQuickCreateForBlock(
+                                    'orderOfService',
+                                    block._key,
+                                    block.momentLabel,
+                                    query,
+                                    blockCategory,
+                                  )
+                                }
+                                className="inline-flex cursor-pointer items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium border border-stone-300 rounded-sm bg-white text-slate-800 hover:border-slate-900 hover:text-slate-950 transition-colors shrink-0 whitespace-nowrap"
+                              >
+                                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>{t('quickNewSongButton')}</span>
+                              </button>
                             </div>
 
                             {isSearchOpen && (
-                              <div className="border border-stone-200 rounded-sm bg-white max-h-56 overflow-y-auto divide-y divide-stone-100">
-                                {matchingSongs.length === 0 ? (
-                                  <div className="p-3 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
-                                    <span>{t('pickerNoResults')}</span>
-                                    <button
-                                      type="button"
-                                      onClick={() => setActiveSubTab('songs')}
-                                      className="font-medium text-slate-950 underline underline-offset-4 hover:text-amber-800"
-                                    >
-                                      {t('openRepertoireLink')}
-                                    </button>
-                                  </div>
-                                ) : (
-                                  matchingSongs.map((song) => {
-                                    const ref = formatSongReference(song);
-                                    const formattedLastDate = song.lastSungDate
-                                      ? formatWorshipDate(
-                                          song.lastSungDate,
-                                          locale as AppLocale,
-                                          'short',
-                                        )
-                                      : null;
-                                    return (
+                              <div className="border border-stone-200 rounded-sm bg-white overflow-hidden">
+                                {/* 3 Quick Filters: Adoration | Louange | Chœurs */}
+                                <div className="px-3 py-2 bg-stone-50/80 border-b border-stone-200 flex items-center justify-between gap-2">
+                                  <div
+                                    role="group"
+                                    aria-label={t('repertoire.momentFilterAria')}
+                                    className="inline-flex rounded-sm border border-stone-300 bg-white divide-x divide-stone-300 overflow-hidden"
+                                  >
+                                    {(
+                                      [
+                                        {
+                                          value: 'adoration',
+                                          label: t('repertoire.momentAdoration'),
+                                        },
+                                        {
+                                          value: 'louange',
+                                          label: t('repertoire.momentLouange'),
+                                        },
+                                        {
+                                          value: 'choeurs',
+                                          label: t('repertoire.momentChoeurs'),
+                                        },
+                                      ] as const
+                                    ).map((option) => (
                                       <button
-                                        key={song._id}
+                                        key={option.value}
+                                        type="button"
+                                        aria-pressed={blockCategory === option.value}
+                                        onClick={() => {
+                                          setOpenSearchBlockKey(block._key);
+                                          setBlockCategoryFilters((prev) => ({
+                                            ...prev,
+                                            [block._key]:
+                                              prev[block._key] === option.value
+                                                ? null
+                                                : option.value,
+                                          }));
+                                        }}
+                                        className={`cursor-pointer px-2.5 py-1 text-[11px] font-semibold tracking-wide transition-colors ${
+                                          blockCategory === option.value
+                                            ? 'bg-slate-950 text-white'
+                                            : 'text-slate-700 hover:bg-stone-50 hover:text-slate-950'
+                                        }`}
+                                      >
+                                        {option.label}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+
+                                <div className="max-h-56 overflow-y-auto divide-y divide-stone-100">
+                                  {matchingSongs.length === 0 ? (
+                                    <div className="p-3 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
+                                      <span>{t('pickerNoResults')}</span>
+                                      <button
                                         type="button"
                                         onClick={() =>
-                                          handleInsertSongIntoBlock(
+                                          openQuickCreateForBlock(
+                                            'orderOfService',
                                             block._key,
-                                            song,
+                                            block.momentLabel,
+                                            query,
+                                            blockCategory,
                                           )
                                         }
-                                        className="w-full text-left px-3 py-2 hover:bg-stone-50 flex items-center justify-between gap-3 transition-colors"
+                                        className="inline-flex cursor-pointer items-center gap-1 rounded-sm border border-slate-950 bg-slate-950 px-2.5 py-1 text-xs font-medium text-white hover:bg-slate-800 transition-colors"
                                       >
-                                        <div className="min-w-0 flex-1">
-                                          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                                            <p className="text-xs font-medium text-slate-950 truncate">
+                                        <Plus className="w-3 h-3" aria-hidden="true" />
+                                        <span>{t('quickNewSongButton')}</span>
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    matchingSongs.map((song) => {
+                                      const ref = formatSongReference(song);
+                                      const categoryLabel =
+                                        getWorshipCategoryLabel(
+                                          song.worshipCategory,
+                                          locale as AppLocale,
+                                          'short',
+                                        );
+                                      const formattedLastDate = song.lastSungDate
+                                        ? formatWorshipDate(
+                                            song.lastSungDate,
+                                            locale as AppLocale,
+                                            'short',
+                                          )
+                                        : null;
+                                      return (
+                                        <button
+                                          key={song._id}
+                                          type="button"
+                                          onClick={() =>
+                                            handleInsertSongIntoBlock(
+                                              block._key,
+                                              song,
+                                            )
+                                          }
+                                          className="w-full text-left px-3 py-2.5 hover:bg-stone-50 flex items-center justify-between gap-3 transition-colors"
+                                        >
+                                          <div className="min-w-0 flex-1 space-y-0.5">
+                                            <p className="text-xs font-semibold text-slate-950 truncate">
                                               {song.title}
                                             </p>
-                                            <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                                            <p className="text-[11px] uppercase tracking-[0.14em] text-slate-500 flex flex-wrap items-center gap-x-1.5">
+                                              <span>
+                                                {[ref, song.language]
+                                                  .filter(Boolean)
+                                                  .join(' · ')}
+                                              </span>
+                                              {categoryLabel && (
+                                                <>
+                                                  <span aria-hidden="true" className="text-stone-300">
+                                                    ·
+                                                  </span>
+                                                  <span className="font-semibold text-[#1E1B4B]">
+                                                    {categoryLabel}
+                                                  </span>
+                                                </>
+                                              )}
+                                            </p>
+                                            <p className="text-[11px] text-slate-700 flex flex-wrap items-center gap-x-1.5">
                                               {formattedLastDate ? (
                                                 <>
-                                                  <span>
-                                                    {t('repertoire.lastSungShort', {
-                                                      date: formattedLastDate,
-                                                    })}
-                                                  </span>
-                                                  {song.lastSungKey && (
+                                                  <strong className="font-semibold text-slate-900">
+                                                    {t('repertoire.lastSungBoldPrefix')}
+                                                    {formattedLastDate}
+                                                  </strong>
+                                                  {song.lastSungLeader && (
                                                     <>
-                                                      <span
-                                                        aria-hidden="true"
-                                                        className="text-stone-300"
-                                                      >
+                                                      <span aria-hidden="true" className="text-stone-300">
                                                         ·
                                                       </span>
-                                                      <span className="inline-flex items-center gap-0.5 font-medium text-slate-600">
+                                                      <span>
+                                                        {t('repertoire.leaderBoldPrefix')}
+                                                        <strong className="font-semibold text-slate-900">
+                                                          {song.lastSungLeader}
+                                                        </strong>
+                                                      </span>
+                                                    </>
+                                                  )}
+                                                  {song.lastSungKey && (
+                                                    <>
+                                                      <span aria-hidden="true" className="text-stone-300">
+                                                        ·
+                                                      </span>
+                                                      <span className="inline-flex items-center gap-0.5 font-semibold text-slate-900">
                                                         <Music2
-                                                          className="w-2.5 h-2.5 text-slate-400"
+                                                          className="w-2.5 h-2.5 text-slate-600"
                                                           aria-hidden="true"
                                                         />
                                                         <span>
@@ -2541,37 +2908,32 @@ export function WorshipPlanEditor({
                                                   )}
                                                 </>
                                               ) : (
-                                                <span>
+                                                <strong className="font-semibold text-slate-900">
                                                   {t('repertoire.neverSungShort')}
-                                                </span>
+                                                </strong>
                                               )}
-                                            </span>
+                                            </p>
                                           </div>
-                                          <p className="text-[11px] uppercase tracking-[0.14em] text-slate-500">
-                                            {[ref, song.language]
-                                              .filter(Boolean)
-                                              .join(' · ')}
-                                          </p>
-                                        </div>
-                                        <div className="flex items-center gap-2 shrink-0 text-xs text-slate-600">
-                                          {song.defaultKey && (
-                                            <span className="inline-flex items-center gap-1 font-medium">
-                                              <Music2
-                                                className="w-3 h-3 text-slate-400"
-                                                aria-hidden="true"
-                                              />
-                                              <span>{song.defaultKey}</span>
-                                            </span>
-                                          )}
-                                          <Plus
-                                            className="w-3.5 h-3.5 text-slate-500"
-                                            aria-hidden="true"
-                                          />
-                                        </div>
-                                      </button>
-                                    );
-                                  })
-                                )}
+                                          <div className="flex items-center gap-2 shrink-0 text-xs text-slate-600">
+                                            {song.defaultKey && (
+                                              <span className="inline-flex items-center gap-1 font-medium">
+                                                <Music2
+                                                  className="w-3 h-3 text-slate-400"
+                                                  aria-hidden="true"
+                                                />
+                                                <span>{song.defaultKey}</span>
+                                              </span>
+                                            )}
+                                            <Plus
+                                              className="w-3.5 h-3.5 text-slate-500"
+                                              aria-hidden="true"
+                                            />
+                                          </div>
+                                        </button>
+                                      );
+                                    })
+                                  )}
+                                </div>
                               </div>
                             )}
 
@@ -2853,12 +3215,17 @@ export function WorshipPlanEditor({
 
                           if (block._type === 'songBlock') {
                             const query = blockSearchQueries[block._key] ?? '';
+                            const blockCategory =
+                              blockCategoryFilters[block._key] ?? null;
                             const isSearchOpen =
                               openSearchBlockKey === block._key ||
-                              query.trim().length > 0;
+                              query.trim().length > 0 ||
+                              blockCategory !== null;
                             const matchingSongs = filterSongsList(
                               songs,
                               query,
+                              'ALL',
+                              blockCategory,
                             ).slice(0, 25);
 
                             return (
@@ -2882,8 +3249,7 @@ export function WorshipPlanEditor({
                                     className="w-3.5 h-3.5 text-slate-500 shrink-0"
                                     aria-hidden="true"
                                   />
-                                  <input
-                                    type="text"
+                                  <select
                                     value={block.momentLabel}
                                     onChange={(e) =>
                                       handleUpdateCommunionSongBlock(
@@ -2891,10 +3257,23 @@ export function WorshipPlanEditor({
                                         { momentLabel: e.target.value },
                                       )
                                     }
-                                    placeholder={t('momentLabelPlaceholder')}
                                     aria-label={t('momentLabelAria')}
                                     className="flex-1 min-w-[140px] px-2 py-1 text-xs font-semibold border border-stone-300 rounded-sm bg-white text-slate-950 focus:outline-none focus:border-slate-900"
-                                  />
+                                  >
+                                    {momentSuggestions.map((label) => (
+                                      <option key={label} value={label}>
+                                        {label}
+                                      </option>
+                                    ))}
+                                    {!(momentSuggestions as readonly string[]).includes(
+                                      block.momentLabel,
+                                    ) &&
+                                      block.momentLabel.trim() && (
+                                        <option value={block.momentLabel}>
+                                          {block.momentLabel}
+                                        </option>
+                                      )}
+                                  </select>
 
                                   <div className="flex items-center gap-1.5">
                                     <Music2
@@ -3088,107 +3467,251 @@ export function WorshipPlanEditor({
                                   )}
                                 </div>
 
-                                {/* Inline Song Search inside Communion Song Block */}
+                                {/* Inline Song Search inside Communion Song Block + Quick Create */}
                                 <div className="px-3.5 py-2.5 bg-stone-50/50 border-t border-stone-100 space-y-2">
-                                  <div className="relative">
-                                    <Search
-                                      className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                                      aria-hidden="true"
-                                    />
-                                    <input
-                                      type="search"
-                                      value={query}
-                                      onFocus={() =>
-                                        setOpenSearchBlockKey(block._key)
-                                      }
-                                      onChange={(e) => {
-                                        setOpenSearchBlockKey(block._key);
-                                        setBlockSearchQueries((prev) => ({
-                                          ...prev,
-                                          [block._key]: e.target.value,
-                                        }));
-                                      }}
-                                      placeholder={t(
-                                        'communion.songSearchPlaceholder',
-                                      )}
-                                      aria-label={t('communion.songsLabel')}
-                                      className="w-full pl-8 pr-8 py-1.5 text-xs border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
-                                    />
-                                    {isSearchOpen && (
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setOpenSearchBlockKey(null);
+                                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                                    <div className="relative flex-1 min-w-0">
+                                      <Search
+                                        className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                                        aria-hidden="true"
+                                      />
+                                      <input
+                                        type="search"
+                                        value={query}
+                                        onFocus={() =>
+                                          setOpenSearchBlockKey(block._key)
+                                        }
+                                        onChange={(e) => {
+                                          setOpenSearchBlockKey(block._key);
                                           setBlockSearchQueries((prev) => ({
                                             ...prev,
-                                            [block._key]: '',
+                                            [block._key]: e.target.value,
                                           }));
                                         }}
-                                        aria-label={t('closeSearchAria')}
-                                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-900"
-                                      >
-                                        <X
-                                          className="w-3.5 h-3.5"
-                                          aria-hidden="true"
-                                        />
-                                      </button>
-                                    )}
+                                        placeholder={t(
+                                          'communion.songSearchPlaceholder',
+                                        )}
+                                        aria-label={t('communion.songsLabel')}
+                                        className="w-full pl-8 pr-8 py-1.5 text-xs border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                                      />
+                                      {isSearchOpen && (
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setOpenSearchBlockKey(null);
+                                            setBlockSearchQueries((prev) => ({
+                                              ...prev,
+                                              [block._key]: '',
+                                            }));
+                                            setBlockCategoryFilters((prev) => ({
+                                              ...prev,
+                                              [block._key]: null,
+                                            }));
+                                          }}
+                                          aria-label={t('closeSearchAria')}
+                                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-900"
+                                        >
+                                          <X
+                                            className="w-3.5 h-3.5"
+                                            aria-hidden="true"
+                                          />
+                                        </button>
+                                      )}
+                                    </div>
+
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        openQuickCreateForBlock(
+                                          'holyCommunion',
+                                          block._key,
+                                          block.momentLabel,
+                                          query,
+                                          blockCategory,
+                                        )
+                                      }
+                                      className="inline-flex cursor-pointer items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-stone-300 rounded-sm bg-white text-slate-800 hover:border-slate-900 hover:text-slate-950 transition-colors shrink-0 whitespace-nowrap"
+                                    >
+                                      <Plus
+                                        className="w-3.5 h-3.5"
+                                        aria-hidden="true"
+                                      />
+                                      <span>{t('quickNewSongButton')}</span>
+                                    </button>
                                   </div>
 
                                   {isSearchOpen && (
-                                    <div className="border border-stone-200 rounded-sm bg-white max-h-48 overflow-y-auto divide-y divide-stone-100">
-                                      {matchingSongs.length === 0 ? (
-                                        <div className="p-2.5 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
-                                          <span>{t('pickerNoResults')}</span>
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              setActiveSubTab('songs')
-                                            }
-                                            className="font-medium text-slate-950 underline underline-offset-4 hover:text-amber-800"
-                                          >
-                                            {t('openRepertoireLink')}
-                                          </button>
-                                        </div>
-                                      ) : (
-                                        matchingSongs.map((song) => {
-                                          const ref = formatSongReference(song);
-                                          const formattedLastDate =
-                                            song.lastSungDate
-                                              ? formatWorshipDate(
-                                                  song.lastSungDate,
-                                                  locale as AppLocale,
-                                                  'short',
-                                                )
-                                              : null;
-                                          return (
+                                    <div className="border border-stone-200 rounded-sm bg-white overflow-hidden">
+                                      {/* 3 Quick Filters: Adoration | Louange | Chœurs */}
+                                      <div className="px-3 py-1.5 bg-stone-50/80 border-b border-stone-200 flex items-center justify-between gap-2">
+                                        <div
+                                          role="group"
+                                          aria-label={t('repertoire.momentFilterAria')}
+                                          className="inline-flex rounded-sm border border-stone-300 bg-white divide-x divide-stone-300 overflow-hidden"
+                                        >
+                                          {(
+                                            [
+                                              {
+                                                value: 'adoration',
+                                                label: t(
+                                                  'repertoire.momentAdoration',
+                                                ),
+                                              },
+                                              {
+                                                value: 'louange',
+                                                label: t(
+                                                  'repertoire.momentLouange',
+                                                ),
+                                              },
+                                              {
+                                                value: 'choeurs',
+                                                label: t(
+                                                  'repertoire.momentChoeurs',
+                                                ),
+                                              },
+                                            ] as const
+                                          ).map((option) => (
                                             <button
-                                              key={song._id}
+                                              key={option.value}
+                                              type="button"
+                                              aria-pressed={
+                                                blockCategory === option.value
+                                              }
+                                              onClick={() => {
+                                                setOpenSearchBlockKey(
+                                                  block._key,
+                                                );
+                                                setBlockCategoryFilters(
+                                                  (prev) => ({
+                                                    ...prev,
+                                                    [block._key]:
+                                                      prev[block._key] ===
+                                                      option.value
+                                                        ? null
+                                                        : option.value,
+                                                  }),
+                                                );
+                                              }}
+                                              className={`cursor-pointer px-2.5 py-1 text-[11px] font-semibold tracking-wide transition-colors ${
+                                                blockCategory === option.value
+                                                  ? 'bg-slate-950 text-white'
+                                                  : 'text-slate-700 hover:bg-stone-50 hover:text-slate-950'
+                                              }`}
+                                            >
+                                              {option.label}
+                                            </button>
+                                          ))}
+                                        </div>
+                                      </div>
+
+                                      <div className="max-h-48 overflow-y-auto divide-y divide-stone-100">
+                                        {matchingSongs.length === 0 ? (
+                                          <div className="p-2.5 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
+                                            <span>{t('pickerNoResults')}</span>
+                                            <button
                                               type="button"
                                               onClick={() =>
-                                                handleInsertSongIntoCommunionBlock(
+                                                openQuickCreateForBlock(
+                                                  'holyCommunion',
                                                   block._key,
-                                                  song,
+                                                  block.momentLabel,
+                                                  query,
+                                                  blockCategory,
                                                 )
                                               }
-                                              className="w-full text-left px-3 py-2 hover:bg-stone-50 flex items-center justify-between gap-3 transition-colors"
+                                              className="inline-flex cursor-pointer items-center gap-1 rounded-sm border border-slate-950 bg-slate-950 px-2.5 py-1 text-xs font-medium text-white hover:bg-slate-800 transition-colors"
                                             >
-                                              <div className="min-w-0 flex-1">
-                                                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                                                  <p className="text-xs font-medium text-slate-950 truncate">
+                                              <Plus
+                                                className="w-3 h-3"
+                                                aria-hidden="true"
+                                              />
+                                              <span>
+                                                {t('quickNewSongButton')}
+                                              </span>
+                                            </button>
+                                          </div>
+                                        ) : (
+                                          matchingSongs.map((song) => {
+                                            const ref = formatSongReference(song);
+                                            const categoryLabel =
+                                              getWorshipCategoryLabel(
+                                                song.worshipCategory,
+                                                locale as AppLocale,
+                                                'short',
+                                              );
+                                            const formattedLastDate =
+                                              song.lastSungDate
+                                                ? formatWorshipDate(
+                                                    song.lastSungDate,
+                                                    locale as AppLocale,
+                                                    'short',
+                                                  )
+                                                : null;
+                                            return (
+                                              <button
+                                                key={song._id}
+                                                type="button"
+                                                onClick={() =>
+                                                  handleInsertSongIntoCommunionBlock(
+                                                    block._key,
+                                                    song,
+                                                  )
+                                                }
+                                                className="w-full text-left px-3 py-2.5 hover:bg-stone-50 flex items-center justify-between gap-3 transition-colors"
+                                              >
+                                                <div className="min-w-0 flex-1 space-y-0.5">
+                                                  <p className="text-xs font-semibold text-slate-950 truncate">
                                                     {song.title}
                                                   </p>
-                                                  <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                                                  <p className="text-[11px] uppercase tracking-[0.14em] text-slate-500 flex flex-wrap items-center gap-x-1.5">
+                                                    <span>
+                                                      {[ref, song.language]
+                                                        .filter(Boolean)
+                                                        .join(' · ')}
+                                                    </span>
+                                                    {categoryLabel && (
+                                                      <>
+                                                        <span
+                                                          aria-hidden="true"
+                                                          className="text-stone-300"
+                                                        >
+                                                          ·
+                                                        </span>
+                                                        <span className="font-semibold text-[#1E1B4B]">
+                                                          {categoryLabel}
+                                                        </span>
+                                                      </>
+                                                    )}
+                                                  </p>
+                                                  <p className="text-[11px] text-slate-700 flex flex-wrap items-center gap-x-1.5">
                                                     {formattedLastDate ? (
                                                       <>
-                                                        <span>
+                                                        <strong className="font-semibold text-slate-900">
                                                           {t(
-                                                            'repertoire.lastSungShort',
-                                                            {
-                                                              date: formattedLastDate,
-                                                            },
+                                                            'repertoire.lastSungBoldPrefix',
                                                           )}
-                                                        </span>
+                                                          {formattedLastDate}
+                                                        </strong>
+                                                        {song.lastSungLeader && (
+                                                          <>
+                                                            <span
+                                                              aria-hidden="true"
+                                                              className="text-stone-300"
+                                                            >
+                                                              ·
+                                                            </span>
+                                                            <span>
+                                                              {t(
+                                                                'repertoire.leaderBoldPrefix',
+                                                              )}
+                                                              <strong className="font-semibold text-slate-900">
+                                                                {
+                                                                  song.lastSungLeader
+                                                                }
+                                                              </strong>
+                                                            </span>
+                                                          </>
+                                                        )}
                                                         {song.lastSungKey && (
                                                           <>
                                                             <span
@@ -3197,9 +3720,9 @@ export function WorshipPlanEditor({
                                                             >
                                                               ·
                                                             </span>
-                                                            <span className="inline-flex items-center gap-0.5 font-medium text-slate-600">
+                                                            <span className="inline-flex items-center gap-0.5 font-semibold text-slate-900">
                                                               <Music2
-                                                                className="w-2.5 h-2.5 text-slate-400"
+                                                                className="w-2.5 h-2.5 text-slate-600"
                                                                 aria-hidden="true"
                                                               />
                                                               <span>
@@ -3210,41 +3733,36 @@ export function WorshipPlanEditor({
                                                         )}
                                                       </>
                                                     ) : (
-                                                      <span>
+                                                      <strong className="font-semibold text-slate-900">
                                                         {t(
                                                           'repertoire.neverSungShort',
                                                         )}
-                                                      </span>
+                                                      </strong>
                                                     )}
-                                                  </span>
+                                                  </p>
                                                 </div>
-                                                <p className="text-[11px] uppercase tracking-[0.14em] text-slate-500">
-                                                  {[ref, song.language]
-                                                    .filter(Boolean)
-                                                    .join(' · ')}
-                                                </p>
-                                              </div>
-                                              <div className="flex items-center gap-2 shrink-0 text-xs text-slate-600">
-                                                {song.defaultKey && (
-                                                  <span className="inline-flex items-center gap-1 font-medium">
-                                                    <Music2
-                                                      className="w-3 h-3 text-slate-400"
-                                                      aria-hidden="true"
-                                                    />
-                                                    <span>
-                                                      {song.defaultKey}
+                                                <div className="flex items-center gap-2 shrink-0 text-xs text-slate-600">
+                                                  {song.defaultKey && (
+                                                    <span className="inline-flex items-center gap-1 font-medium">
+                                                      <Music2
+                                                        className="w-3 h-3 text-slate-400"
+                                                        aria-hidden="true"
+                                                      />
+                                                      <span>
+                                                        {song.defaultKey}
+                                                      </span>
                                                     </span>
-                                                  </span>
-                                                )}
-                                                <Plus
-                                                  className="w-3.5 h-3.5 text-slate-500"
-                                                  aria-hidden="true"
-                                                />
-                                              </div>
-                                            </button>
-                                          );
-                                        })
-                                      )}
+                                                  )}
+                                                  <Plus
+                                                    className="w-3.5 h-3.5 text-slate-500"
+                                                    aria-hidden="true"
+                                                  />
+                                                </div>
+                                              </button>
+                                            );
+                                          })
+                                        )}
+                                      </div>
                                     </div>
                                   )}
                                 </div>
@@ -3561,22 +4079,65 @@ export function WorshipPlanEditor({
                   </h2>
                 </div>
 
-                {/* Language Filter (editorial, zero pill badges) */}
-                <div className="flex items-center gap-1 border border-stone-300 rounded-sm bg-white p-0.5">
-                  {(['ALL', 'FR', 'KR', 'EN'] as const).map((lang) => (
-                    <button
-                      key={lang}
-                      type="button"
-                      onClick={() => setRepertoireLangFilter(lang)}
-                      className={`px-2.5 py-1 text-[11px] uppercase tracking-[0.14em] font-medium rounded-sm transition-colors ${
-                        repertoireLangFilter === lang
-                          ? 'bg-slate-950 text-white'
-                          : 'text-slate-600 hover:text-slate-950'
-                      }`}
-                    >
-                      {lang === 'ALL' ? t('repertoire.filterAll') : lang}
-                    </button>
-                  ))}
+                {/* Language & Worship Moment Filters (editorial, zero pill badges) */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <div
+                    role="group"
+                    aria-label={t('repertoire.momentFilterAria')}
+                    className="flex items-center gap-1 border border-stone-300 rounded-sm bg-white p-0.5"
+                  >
+                    {(
+                      [
+                        {
+                          value: 'adoration',
+                          label: t('repertoire.momentAdoration'),
+                        },
+                        {
+                          value: 'louange',
+                          label: t('repertoire.momentLouange'),
+                        },
+                        {
+                          value: 'choeurs',
+                          label: t('repertoire.momentChoeurs'),
+                        },
+                      ] as const
+                    ).map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        aria-pressed={repertoireCategoryFilter === option.value}
+                        onClick={() =>
+                          setRepertoireCategoryFilter((prev) =>
+                            prev === option.value ? null : option.value,
+                          )
+                        }
+                        className={`cursor-pointer px-2.5 py-1 text-[11px] uppercase tracking-[0.12em] font-semibold rounded-sm transition-colors ${
+                          repertoireCategoryFilter === option.value
+                            ? 'bg-slate-950 text-white'
+                            : 'text-slate-600 hover:text-slate-950'
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center gap-1 border border-stone-300 rounded-sm bg-white p-0.5">
+                    {(['ALL', 'FR', 'KR', 'EN'] as const).map((lang) => (
+                      <button
+                        key={lang}
+                        type="button"
+                        onClick={() => setRepertoireLangFilter(lang)}
+                        className={`px-2.5 py-1 text-[11px] uppercase tracking-[0.14em] font-medium rounded-sm transition-colors ${
+                          repertoireLangFilter === lang
+                            ? 'bg-slate-950 text-white'
+                            : 'text-slate-600 hover:text-slate-950'
+                        }`}
+                      >
+                        {lang === 'ALL' ? t('repertoire.filterAll') : lang}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 
@@ -3593,6 +4154,53 @@ export function WorshipPlanEditor({
                   className="w-full pl-9 pr-3 py-2 text-sm border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
                 />
               </div>
+
+              {/* Duplicate Detection Banner with Quick Filter */}
+              {duplicateSummary.extraCount > 0 && (
+                <div className="border border-amber-300 bg-amber-50/70 rounded-sm px-3.5 py-2.5 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-semibold">
+                    <AlertTriangle
+                      className="w-3.5 h-3.5 text-amber-700 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {t('repertoire.duplicateBanner', {
+                        count: duplicateSummary.extraCount,
+                      })}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowDuplicatesOnly((prev) => !prev)}
+                    className={`cursor-pointer rounded-sm border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                      showDuplicatesOnly
+                        ? 'border-slate-950 bg-slate-950 text-white'
+                        : 'border-amber-400 bg-white text-amber-950 hover:border-slate-950 hover:text-slate-950'
+                    }`}
+                  >
+                    {showDuplicatesOnly
+                      ? t('repertoire.showAllSongsButton')
+                      : t('repertoire.showDuplicatesButton')}
+                  </button>
+                </div>
+              )}
+
+              {repertoireDeleteMessage && (
+                <div
+                  role={
+                    repertoireDeleteMessage.kind === 'error'
+                      ? 'alert'
+                      : 'status'
+                  }
+                  className={`rounded-sm border px-3 py-2 text-xs ${
+                    repertoireDeleteMessage.kind === 'error'
+                      ? 'border-red-200 bg-red-50 text-red-800'
+                      : 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                  }`}
+                >
+                  {repertoireDeleteMessage.text}
+                </div>
+              )}
             </div>
 
             <div className="divide-y divide-stone-100 max-h-[640px] overflow-y-auto">
@@ -3603,7 +4211,17 @@ export function WorshipPlanEditor({
               ) : (
                 filteredRepertoireSongs.map((song) => {
                   const ref = formatSongReference(song);
+                  const categoryLabel = getWorshipCategoryLabel(
+                    song.worshipCategory,
+                    locale as AppLocale,
+                    'short',
+                  );
                   const isSelectedForEdit = editingSongId === song._id;
+                  const isDuplicateSong = duplicateSummary.duplicateSongIds.has(
+                    song._id,
+                  );
+                  const isConfirmingDelete = confirmDeleteSongId === song._id;
+                  const isDeletingThis = deletingSongId === song._id;
                   const hasLyrics = Boolean(song.lyrics?.trim());
                   const formattedLastDate = song.lastSungDate
                     ? formatWorshipDate(
@@ -3625,77 +4243,31 @@ export function WorshipPlanEditor({
                           className="w-4 h-4 text-slate-400 mt-0.5 shrink-0"
                           aria-hidden="true"
                         />
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex items-center gap-2 min-w-0">
                             <p className="text-sm font-semibold text-slate-950 truncate">
                               {song.title}
                             </p>
-                            {formattedLastDate ? (
-                              <span className="inline-flex flex-wrap items-center gap-1 text-xs text-slate-500">
-                                <span>
-                                  {t('repertoire.lastSungShort', {
-                                    date: formattedLastDate,
-                                  })}
-                                </span>
-                                {song.lastSungLeader && (
-                                  <>
-                                    <span
-                                      aria-hidden="true"
-                                      className="text-stone-300"
-                                    >
-                                      ·
-                                    </span>
-                                    <span>
-                                      {t('repertoire.leaderShort', {
-                                        name: song.lastSungLeader,
-                                      })}
-                                    </span>
-                                  </>
-                                )}
-                                {song.lastSungKey && (
-                                  <>
-                                    <span
-                                      aria-hidden="true"
-                                      className="text-stone-300"
-                                    >
-                                      ·
-                                    </span>
-                                    <span className="inline-flex items-center gap-0.5 font-medium text-slate-600">
-                                      <Music2
-                                        className="w-3 h-3 text-slate-400"
-                                        aria-hidden="true"
-                                      />
-                                      <span>{song.lastSungKey}</span>
-                                    </span>
-                                  </>
-                                )}
-                                {typeof song.timesSung === 'number' &&
-                                  song.timesSung > 1 && (
-                                    <>
-                                      <span
-                                        aria-hidden="true"
-                                        className="text-stone-300"
-                                      >
-                                        ·
-                                      </span>
-                                      <span className="text-[11px] text-slate-400 tabular-nums">
-                                        {t('repertoire.timesSungShort', {
-                                          count: song.timesSung,
-                                        })}
-                                      </span>
-                                    </>
-                                  )}
-                              </span>
-                            ) : (
-                              <span className="text-xs text-slate-500">
-                                {t('repertoire.neverSungFull')}
+                            {isDuplicateSong && (
+                              <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-800">
+                                · {t('repertoire.duplicateTag')}
                               </span>
                             )}
                           </div>
-                          <p className="mt-0.5 text-[11px] uppercase tracking-[0.14em] text-slate-500 flex flex-wrap items-center gap-x-2">
+                          <p className="text-[11px] uppercase tracking-[0.14em] text-slate-500 flex flex-wrap items-center gap-x-2">
                             <span>
                               {[ref, song.language].filter(Boolean).join(' · ')}
                             </span>
+                            {categoryLabel && (
+                              <>
+                                <span aria-hidden="true" className="text-stone-300">
+                                  ·
+                                </span>
+                                <span className="font-semibold text-[#1E1B4B]">
+                                  {categoryLabel}
+                                </span>
+                              </>
+                            )}
                             {song.defaultKey && (
                               <span className="inline-flex items-center gap-0.5 text-slate-700 font-semibold">
                                 <Music2
@@ -3712,17 +4284,119 @@ export function WorshipPlanEditor({
                                 : t('repertoire.noLyrics')}
                             </span>
                           </p>
+                          <p className="text-xs text-slate-700 flex flex-wrap items-center gap-x-1.5">
+                            {formattedLastDate ? (
+                              <>
+                                <strong className="font-semibold text-slate-900">
+                                  {t('repertoire.lastSungBoldPrefix')}
+                                  {formattedLastDate}
+                                </strong>
+                                {song.lastSungLeader && (
+                                  <>
+                                    <span
+                                      aria-hidden="true"
+                                      className="text-stone-300"
+                                    >
+                                      ·
+                                    </span>
+                                    <span>
+                                      {t('repertoire.leaderBoldPrefix')}
+                                      <strong className="font-semibold text-slate-900">
+                                        {song.lastSungLeader}
+                                      </strong>
+                                    </span>
+                                  </>
+                                )}
+                                {song.lastSungKey && (
+                                  <>
+                                    <span
+                                      aria-hidden="true"
+                                      className="text-stone-300"
+                                    >
+                                      ·
+                                    </span>
+                                    <span className="inline-flex items-center gap-0.5 font-semibold text-slate-900">
+                                      <Music2
+                                        className="w-3 h-3 text-slate-600"
+                                        aria-hidden="true"
+                                      />
+                                      <span>{song.lastSungKey}</span>
+                                    </span>
+                                  </>
+                                )}
+                                {typeof song.timesSung === 'number' &&
+                                  song.timesSung > 1 && (
+                                    <>
+                                      <span
+                                        aria-hidden="true"
+                                        className="text-stone-300"
+                                      >
+                                        ·
+                                      </span>
+                                      <span className="text-[11px] font-medium text-slate-500 tabular-nums">
+                                        {t('repertoire.timesSungShort', {
+                                          count: song.timesSung,
+                                        })}
+                                      </span>
+                                    </>
+                                  )}
+                              </>
+                            ) : (
+                              <strong className="font-semibold text-slate-900">
+                                {t('repertoire.neverSungFull')}
+                              </strong>
+                            )}
+                          </p>
                         </div>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => handleStartEditSong(song)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-stone-300 rounded-sm bg-white text-slate-700 hover:border-slate-900 hover:text-slate-950 transition-colors shrink-0"
-                      >
-                        <Pencil className="w-3 h-3" aria-hidden="true" />
-                        <span>{t('repertoire.editButton')}</span>
-                      </button>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {isConfirmingDelete ? (
+                          <>
+                            <button
+                              type="button"
+                              disabled={isDeletingThis}
+                              onClick={() => void handleDeleteRepertoireSong(song)}
+                              className="cursor-pointer rounded-sm border border-red-700 bg-red-700 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-red-800 disabled:opacity-50"
+                            >
+                              {isDeletingThis
+                                ? t('repertoire.deletingButton')
+                                : t('repertoire.confirmDeleteButton')}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isDeletingThis}
+                              onClick={() => setConfirmDeleteSongId(null)}
+                              className="cursor-pointer rounded-sm border border-stone-300 bg-white px-2 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-900"
+                            >
+                              {t('repertoire.cancelDeleteButton')}
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleStartEditSong(song)}
+                              className="inline-flex cursor-pointer items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-stone-300 rounded-sm bg-white text-slate-700 hover:border-slate-900 hover:text-slate-950 transition-colors"
+                            >
+                              <Pencil className="w-3 h-3" aria-hidden="true" />
+                              <span>{t('repertoire.editButton')}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setRepertoireDeleteMessage(null);
+                                setConfirmDeleteSongId(song._id);
+                              }}
+                              aria-label={t('repertoire.deleteButton')}
+                              title={t('repertoire.deleteButton')}
+                              className="inline-flex cursor-pointer items-center justify-center p-1.5 border border-stone-300 rounded-sm bg-white text-slate-500 hover:border-red-300 hover:bg-red-50 hover:text-red-700 transition-colors"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </div>
                   );
                 })
@@ -3774,6 +4448,61 @@ export function WorshipPlanEditor({
                 />
               </div>
 
+              {/* Real-Time Anti-Duplicate Detection inside Repertoire Form */}
+              {repertoireFormDuplicateCheck.similarSongs.length > 0 && (
+                <div
+                  role="status"
+                  className="border border-amber-300 bg-amber-50/70 rounded-sm p-3 text-xs space-y-2"
+                >
+                  <p className="flex items-center gap-1.5 font-semibold text-amber-950">
+                    <AlertTriangle
+                      className="h-3.5 w-3.5 shrink-0 text-amber-700"
+                      aria-hidden="true"
+                    />
+                    <span>{t('repertoire.similarFoundHeading')}</span>
+                  </p>
+                  <ul className="divide-y divide-amber-200/80">
+                    {repertoireFormDuplicateCheck.similarSongs.map((existing) => {
+                      const existingRef = formatSongReference(existing);
+                      const existingBook = getHymnBookSectionLabel(
+                        existing.hymnBook,
+                        locale as AppLocale,
+                        'short',
+                      );
+                      return (
+                        <li
+                          key={existing._id}
+                          className="py-1.5 first:pt-0 last:pb-0 flex items-center justify-between gap-2"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-serif text-sm font-semibold text-slate-950 truncate">
+                              {existing.title}
+                            </p>
+                            <p className="text-[11px] uppercase tracking-[0.12em] text-slate-600">
+                              {[existingRef, existingBook, existing.language]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleStartEditSong(existing)}
+                            className="shrink-0 cursor-pointer rounded-sm border border-slate-950 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-950 transition hover:bg-slate-950 hover:text-white"
+                          >
+                            {t('repertoire.useExistingButton')}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {repertoireFormDuplicateCheck.exactMatch && (
+                    <p className="border-t border-amber-200/80 pt-2 font-semibold text-red-800">
+                      {t('repertoire.errorDuplicate')}
+                    </p>
+                  )}
+                </div>
+              )}
+
               {/* Language selector (FR / KR / EN) */}
               <div>
                 <span className="block text-[11px] uppercase tracking-[0.16em] font-medium text-slate-600 mb-1.5">
@@ -3807,7 +4536,9 @@ export function WorshipPlanEditor({
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
                 <div
                   className={
-                    songHymnBook === 'Libre' ? 'sm:col-span-12' : 'sm:col-span-8'
+                    songHymnBook === 'Libre' || songHymnBook === 'CHOEUR'
+                      ? 'sm:col-span-12'
+                      : 'sm:col-span-8'
                   }
                 >
                   <label
@@ -3830,7 +4561,7 @@ export function WorshipPlanEditor({
                   </select>
                 </div>
 
-                {songHymnBook !== 'Libre' && (
+                {songHymnBook !== 'Libre' && songHymnBook !== 'CHOEUR' && (
                   <div className="sm:col-span-4">
                     <label
                       htmlFor="rep-song-number"
@@ -3848,6 +4579,33 @@ export function WorshipPlanEditor({
                     />
                   </div>
                 )}
+              </div>
+
+              {/* Worship Moment Classification: Adoration / Louange / Both */}
+              <div>
+                <label
+                  htmlFor="rep-song-category"
+                  className="block text-[11px] uppercase tracking-[0.16em] font-medium text-slate-600 mb-1.5"
+                >
+                  {t('repertoire.worshipCategoryLabel')}
+                </label>
+                <select
+                  id="rep-song-category"
+                  value={songWorshipCategory}
+                  onChange={(e) =>
+                    setSongWorshipCategory(
+                      e.target.value as '' | WorshipCategory,
+                    )
+                  }
+                  className="w-full px-3 py-2 text-sm border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                >
+                  <option value="">{t('repertoire.worshipCategoryNone')}</option>
+                  {WORSHIP_CATEGORY_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {locale === 'en' ? option.titleEn : option.titleFr}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               {/* Default Key */}
@@ -3912,8 +4670,10 @@ export function WorshipPlanEditor({
 
               <button
                 type="submit"
-                disabled={isSavingSong}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold bg-slate-950 text-white rounded-sm hover:bg-slate-800 disabled:opacity-60 transition-colors"
+                disabled={
+                  isSavingSong || Boolean(repertoireFormDuplicateCheck.exactMatch)
+                }
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold bg-slate-950 text-white rounded-sm hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40 transition-colors"
               >
                 <Save className="w-4 h-4" aria-hidden="true" />
                 <span>
@@ -3928,6 +4688,17 @@ export function WorshipPlanEditor({
           </div>
         </div>
       )}
+
+      <QuickCreateSongModal
+        isOpen={Boolean(quickCreateTarget)}
+        existingSongs={songs}
+        initialTitle={quickCreateTarget?.initialTitle ?? ''}
+        initialCategory={quickCreateTarget?.initialCategory ?? 'adoration'}
+        onClose={() => setQuickCreateTarget(null)}
+        onSongCreated={handleQuickSongCreated}
+        onSelectExistingSong={handleQuickSelectExistingSong}
+        onSessionExpired={onSessionExpired}
+      />
     </div>
   );
 }

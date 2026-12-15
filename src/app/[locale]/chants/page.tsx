@@ -101,6 +101,7 @@ async function ChantsContent({
       lastSungDate: usage?.lastSungDate ?? null,
       lastSungLeader: usage?.lastSungLeader ?? null,
       lastSungKey: usage?.lastSungKey ?? null,
+      lastSungMoment: usage?.lastSungMoment ?? null,
       timesSung: usage?.timesSung ?? 0,
     };
   });
@@ -117,6 +118,7 @@ async function ChantsContent({
           lastSungDate: usage?.lastSungDate ?? null,
           lastSungLeader: usage?.lastSungLeader ?? null,
           lastSungKey: usage?.lastSungKey ?? null,
+          lastSungMoment: usage?.lastSungMoment ?? null,
           timesSung: usage?.timesSung ?? 0,
         },
       };

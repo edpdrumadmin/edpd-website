@@ -31,7 +31,7 @@ export function formatSongReference(
 export function formatWorshipDate(
   isoDate: string,
   locale: AppLocale,
-  style: 'long' | 'short' = 'long',
+  style: 'long' | 'short' | 'compactLong' = 'long',
 ): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
   if (!match) {
@@ -46,7 +46,7 @@ export function formatWorshipDate(
 
   const formatted = new Intl.DateTimeFormat(intlLocale, {
     timeZone: 'UTC',
-    weekday: style === 'long' ? 'long' : undefined,
+    weekday: style === 'long' || style === 'compactLong' ? 'long' : undefined,
     day: 'numeric',
     month: style === 'long' ? 'long' : 'short',
     year: 'numeric',

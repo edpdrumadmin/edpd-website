@@ -1,9 +1,14 @@
+import { isFreeSongBook, normalizeWorshipCategory } from '@/lib/hymnBooks';
+import { normalizeSearchText } from '@/lib/searchNormalize';
 import type { DressCode, Song } from '@/sanity/lib/types';
+
+export type NormalizedSectionBucket = 'adoration' | 'louange' | 'choeurs';
 
 export interface SongUsageHistory {
   lastSungDate: string | null;
   lastSungLeader: string | null;
   lastSungKey: string | null;
+  lastSungMoment?: string | null;
   timesSung: number;
 }
 
@@ -95,6 +100,7 @@ export interface LeaderHistoryEntry {
 interface ExtractedPlanSongUsage {
   songId: string;
   effectiveKey: string | null;
+  momentLabel: string | null;
 }
 
 function cleanText(value?: string | null): string | null {
@@ -120,6 +126,7 @@ function collectBlockUsages(
   for (const block of blocks) {
     if (!block || (block._type && block._type !== 'songBlock')) continue;
     const blockKey = cleanText(block.blockKey);
+    const momentLabel = cleanText(block.momentLabel);
     const entries = block.songs;
     if (!Array.isArray(entries)) continue;
 
@@ -133,14 +140,14 @@ function collectBlockUsages(
         blockKey ||
         cleanText(entry?.song?.defaultKey);
 
-      sink.push({ songId, effectiveKey });
+      sink.push({ songId, effectiveKey, momentLabel });
     }
   }
 }
 
 function collectPlanSongUsages(
   plan: SongHistoryPlanInput,
-): Map<string, string | null> {
+): Map<string, { effectiveKey: string | null; momentLabel: string | null }> {
   const rawUsages: ExtractedPlanSongUsage[] = [];
 
   // 1. Main order of service song blocks
@@ -158,19 +165,32 @@ function collectPlanSongUsages(
           cleanText(entry?.key) ||
           cleanText(entry?.customKey) ||
           cleanText(entry?.song?.defaultKey);
-        rawUsages.push({ songId, effectiveKey });
+        rawUsages.push({
+          songId,
+          effectiveKey,
+          momentLabel: 'Sainte-Cène',
+        });
       }
     }
   }
 
   // Deduplicate per service plan while preserving the first resolved non-null key
-  const uniqueBySongId = new Map<string, string | null>();
+  const uniqueBySongId = new Map<
+    string,
+    { effectiveKey: string | null; momentLabel: string | null }
+  >();
   for (const usage of rawUsages) {
     const existing = uniqueBySongId.get(usage.songId);
     if (existing === undefined) {
-      uniqueBySongId.set(usage.songId, usage.effectiveKey);
-    } else if (existing === null && usage.effectiveKey !== null) {
-      uniqueBySongId.set(usage.songId, usage.effectiveKey);
+      uniqueBySongId.set(usage.songId, {
+        effectiveKey: usage.effectiveKey,
+        momentLabel: usage.momentLabel,
+      });
+    } else if (existing.effectiveKey === null && usage.effectiveKey !== null) {
+      uniqueBySongId.set(usage.songId, {
+        effectiveKey: usage.effectiveKey,
+        momentLabel: existing.momentLabel ?? usage.momentLabel,
+      });
     }
   }
 
@@ -363,18 +383,20 @@ export function computeSongUsageHistory(
     const leaderName = cleanText(plan.leader);
     const songUsages = collectPlanSongUsages(plan);
 
-    for (const [songId, usedKey] of songUsages.entries()) {
+    for (const [songId, usage] of songUsages.entries()) {
       const current = history[songId] ?? {
         lastSungDate: null,
         lastSungLeader: null,
         lastSungKey: null,
+        lastSungMoment: null,
         timesSung: 0,
       };
 
       if (current.lastSungDate === null) {
         current.lastSungDate = planDate;
         current.lastSungLeader = leaderName;
-        current.lastSungKey = usedKey;
+        current.lastSungKey = usage.effectiveKey;
+        current.lastSungMoment = usage.momentLabel;
       }
 
       current.timesSung += 1;
@@ -407,6 +429,7 @@ export function enrichSongsWithUsageHistory<T extends Pick<Song, '_id'>>(
       lastSungDate: usage.lastSungDate,
       lastSungLeader: usage.lastSungLeader,
       lastSungKey: usage.lastSungKey,
+      lastSungMoment: usage.lastSungMoment ?? null,
       timesSung: usage.timesSung,
     };
   });
@@ -472,4 +495,96 @@ export function computeLeadersHistory(
       sensitivity: 'base',
     });
   });
+}
+
+/**
+ * Unifies worship plan section label variants and song metadata into one of
+ * the 3 canonical buckets: 'adoration', 'louange', or 'choeurs'.
+ */
+export function normalizeSectionBucket(
+  sectionTitle?: string | null,
+  song?: {
+    hymnBook?: string | null;
+    worshipCategory?: string | null;
+    lastSungMoment?: string | null;
+  } | null,
+): NormalizedSectionBucket {
+  const normalizedTitle = normalizeSearchText(sectionTitle ?? '');
+  const normalizedMoment = normalizeSearchText(song?.lastSungMoment ?? '');
+  const explicitCategory = normalizeWorshipCategory(song?.worshipCategory);
+
+  if (
+    isFreeSongBook(song?.hymnBook) ||
+    normalizedTitle.includes('choeur') ||
+    normalizedTitle.includes('chorus')
+  ) {
+    return 'choeurs';
+  }
+
+  if (
+    explicitCategory === 'louange' ||
+    normalizedTitle.includes('louange') ||
+    normalizedTitle.includes('offrande') ||
+    normalizedTitle.includes('praise') ||
+    normalizedTitle.includes('offering')
+  ) {
+    return 'louange';
+  }
+
+  if (
+    explicitCategory === 'adoration' ||
+    normalizedTitle.includes('adoration') ||
+    normalizedTitle.includes('worship')
+  ) {
+    return 'adoration';
+  }
+
+  if (
+    normalizedMoment.includes('louange') ||
+    normalizedMoment.includes('offrande') ||
+    normalizedMoment.includes('praise') ||
+    normalizedMoment.includes('offering')
+  ) {
+    return 'louange';
+  }
+
+  return 'adoration';
+}
+
+/**
+ * Evaluates whether a song belongs in a given unified tab ('adoration', 'louange', or 'choeurs').
+ * Songs tagged 'both' appear in both Adoration and Louange.
+ */
+export function songMatchesSectionBucket(
+  song: {
+    hymnBook?: string | null;
+    worshipCategory?: string | null;
+    lastSungMoment?: string | null;
+  },
+  bucket: NormalizedSectionBucket,
+  sectionTitle?: string | null,
+): boolean {
+  if (bucket === 'choeurs') {
+    return (
+      isFreeSongBook(song.hymnBook) ||
+      normalizeSectionBucket(sectionTitle, song) === 'choeurs'
+    );
+  }
+
+  const explicitCategory = normalizeWorshipCategory(song.worshipCategory);
+  if (explicitCategory === 'both') {
+    return true;
+  }
+  if (explicitCategory === 'adoration') {
+    return bucket === 'adoration';
+  }
+  if (explicitCategory === 'louange') {
+    return bucket === 'louange';
+  }
+
+  if (isFreeSongBook(song.hymnBook)) {
+    return false;
+  }
+
+  return normalizeSectionBucket(sectionTitle, song) === bucket;
 }

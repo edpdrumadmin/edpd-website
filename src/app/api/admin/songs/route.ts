@@ -5,8 +5,13 @@ import {
   canAccessWorshipAdmin,
   getAdminSessionFromCookies,
 } from '@/lib/adminAuth';
+import { findSongDuplicateMatches } from '@/lib/searchNormalize';
 import { apiVersion, dataset, isSanityConfigured, projectId } from '@/sanity/env';
-import type { Song, SongLanguage } from '@/sanity/lib/types';
+import type {
+  Song,
+  SongLanguage,
+  WorshipCategory,
+} from '@/sanity/lib/types';
 
 interface SongWritePayload {
   _id?: unknown;
@@ -14,8 +19,19 @@ interface SongWritePayload {
   language?: unknown;
   hymnBook?: unknown;
   hymnNumber?: unknown;
+  worshipCategory?: unknown;
   defaultKey?: unknown;
   lyrics?: unknown;
+}
+
+function normalizeWorshipCategoryValue(
+  raw: unknown,
+): WorshipCategory | null {
+  const cleaned = cleanString(raw, 24).toLowerCase();
+  if (cleaned === 'adoration' || cleaned === 'louange' || cleaned === 'both') {
+    return cleaned;
+  }
+  return null;
 }
 
 function cleanString(value: unknown, maxLength: number): string {
@@ -80,6 +96,7 @@ export async function GET() {
         language,
         hymnBook,
         hymnNumber,
+        worshipCategory,
         defaultKey,
         lyrics
       }`,
@@ -134,6 +151,7 @@ export async function POST(request: Request) {
     hymnBook === 'CHOEUR' || hymnBook === 'Libre'
       ? ''
       : cleanString(payload.hymnNumber, 24);
+  const worshipCategory = normalizeWorshipCategoryValue(payload.worshipCategory);
   const defaultKey = cleanString(payload.defaultKey, 24);
   const lyrics = cleanString(payload.lyrics, 12000);
 
@@ -146,12 +164,48 @@ export async function POST(request: Request) {
       token: sanityWriteToken,
     });
 
+    // Server-side anti-duplicate check before creating in Sanity
+    const existingSongs = await writeClient.fetch<Song[]>(
+      `*[_type == "song" && defined(title)] {
+        _id,
+        title,
+        language,
+        hymnBook,
+        hymnNumber,
+        worshipCategory,
+        defaultKey,
+        lyrics
+      }`,
+    );
+
+    const { exactMatch } = findSongDuplicateMatches(
+      {
+        title,
+        hymnNumber,
+        hymnBook,
+        worshipCategory,
+      },
+      existingSongs ?? [],
+    );
+
+    if (exactMatch) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: 'Ce chant existe déjà dans le répertoire.',
+          existingSong: exactMatch,
+        },
+        { status: 409 },
+      );
+    }
+
     const created = await writeClient.create({
       _type: 'song',
       title,
       language,
       hymnBook,
       ...(hymnNumber ? { hymnNumber } : {}),
+      ...(worshipCategory ? { worshipCategory } : {}),
       ...(defaultKey ? { defaultKey } : {}),
       ...(lyrics ? { lyrics } : {}),
     });
@@ -165,6 +219,7 @@ export async function POST(request: Request) {
       language,
       hymnBook,
       hymnNumber: hymnNumber || null,
+      worshipCategory,
       defaultKey: defaultKey || null,
       lyrics: lyrics || null,
     };
@@ -226,6 +281,7 @@ export async function PATCH(request: Request) {
     hymnBook === 'CHOEUR' || hymnBook === 'Libre'
       ? ''
       : cleanString(payload.hymnNumber, 24);
+  const worshipCategory = normalizeWorshipCategoryValue(payload.worshipCategory);
   const defaultKey = cleanString(payload.defaultKey, 24);
   const lyrics = cleanString(payload.lyrics, 12000);
 
@@ -238,17 +294,54 @@ export async function PATCH(request: Request) {
       token: sanityWriteToken,
     });
 
+    const existingSongs = await writeClient.fetch<Song[]>(
+      `*[_type == "song" && defined(title)] {
+        _id,
+        title,
+        language,
+        hymnBook,
+        hymnNumber,
+        worshipCategory,
+        defaultKey,
+        lyrics
+      }`,
+    );
+
+    const { exactMatch } = findSongDuplicateMatches(
+      {
+        title,
+        hymnNumber,
+        hymnBook,
+        worshipCategory,
+      },
+      existingSongs ?? [],
+      songId,
+    );
+
+    if (exactMatch) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: 'Ce chant existe déjà dans le répertoire.',
+          existingSong: exactMatch,
+        },
+        { status: 409 },
+      );
+    }
+
     const patch = writeClient.patch(songId).set({
       title,
       language,
       hymnBook,
       ...(hymnNumber ? { hymnNumber } : {}),
+      ...(worshipCategory ? { worshipCategory } : {}),
       ...(defaultKey ? { defaultKey } : {}),
       ...(lyrics ? { lyrics } : {}),
     });
 
     const unsetFields: string[] = [];
     if (!hymnNumber) unsetFields.push('hymnNumber');
+    if (!worshipCategory) unsetFields.push('worshipCategory');
     if (!defaultKey) unsetFields.push('defaultKey');
     if (!lyrics) unsetFields.push('lyrics');
     if (unsetFields.length > 0) {
@@ -266,6 +359,7 @@ export async function PATCH(request: Request) {
       language,
       hymnBook,
       hymnNumber: hymnNumber || null,
+      worshipCategory,
       defaultKey: defaultKey || null,
       lyrics: lyrics || null,
     };
@@ -278,6 +372,81 @@ export async function PATCH(request: Request) {
     console.error('[api/admin/songs] PATCH error:', error);
     return NextResponse.json(
       { ok: false, error: 'update_failed' },
+      { status: 500 },
+    );
+  }
+}
+
+export async function DELETE(request: Request) {
+  const auth = await authorizeSongsRequest();
+  if (auth.error) return auth.error;
+
+  const sanityWriteToken = process.env.SANITY_API_WRITE_TOKEN?.trim();
+  if (!sanityWriteToken || !isSanityConfigured || !projectId) {
+    return NextResponse.json(
+      { ok: false, error: 'sanity_write_unconfigured' },
+      { status: 503 },
+    );
+  }
+
+  let songId = '';
+  try {
+    const url = new URL(request.url);
+    songId = cleanString(url.searchParams.get('id'), 120);
+  } catch {
+    songId = '';
+  }
+
+  if (!songId) {
+    try {
+      const payload = (await request.json()) as { _id?: unknown };
+      songId = cleanString(payload?._id, 120);
+    } catch {
+      songId = '';
+    }
+  }
+
+  if (!songId) {
+    return NextResponse.json(
+      { ok: false, error: 'missing_id' },
+      { status: 400 },
+    );
+  }
+
+  try {
+    const writeClient = createClient({
+      projectId,
+      dataset,
+      apiVersion,
+      useCdn: false,
+      token: sanityWriteToken,
+    });
+
+    const referenceCount = await writeClient.fetch<number>(
+      `count(*[_type == "worshipPlan" && references($songId)])`,
+      { songId },
+    );
+
+    if (referenceCount > 0) {
+      return NextResponse.json(
+        { ok: false, error: 'song_referenced', referenceCount },
+        { status: 409 },
+      );
+    }
+
+    await writeClient.delete(songId);
+
+    revalidateTag('worshipPlan', { expire: 0 });
+    revalidatePath('/', 'layout');
+
+    return NextResponse.json({
+      ok: true,
+      deletedId: songId,
+    });
+  } catch (error) {
+    console.error('[api/admin/songs] DELETE error:', error);
+    return NextResponse.json(
+      { ok: false, error: 'delete_failed' },
       { status: 500 },
     );
   }
