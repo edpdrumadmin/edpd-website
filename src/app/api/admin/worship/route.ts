@@ -24,6 +24,7 @@ interface WorshipPlanWritePayload {
   _id?: unknown;
   date?: unknown;
   title?: unknown;
+  isPublished?: unknown;
   leader?: unknown;
   choristers?: unknown;
   backup?: unknown;
@@ -31,6 +32,7 @@ interface WorshipPlanWritePayload {
   kompaKey?: unknown;
   dressCode?: unknown;
   orderOfService?: unknown;
+  holyCommunion?: unknown;
 }
 
 const ADMIN_WORSHIP_DATA_QUERY = `{
@@ -39,6 +41,7 @@ const ADMIN_WORSHIP_DATA_QUERY = `{
     date,
     "slug": slug.current,
     title,
+    isPublished,
     "leader": coalesce(leader->name, leader),
     "choristers": choristers[]{ "name": coalesce(@->name, @) }.name,
     "backup": backup[]{ "name": coalesce(@->name, @) }.name,
@@ -81,6 +84,54 @@ const ADMIN_WORSHIP_DATA_QUERY = `{
         bibleVersion,
         customBibleVersion,
         scriptureText
+      }
+    },
+    holyCommunion {
+      enabled,
+      officiant,
+      scripture,
+      notes,
+      items[] {
+        _key,
+        _type,
+        _type == "songBlock" => {
+          momentLabel,
+          blockKey,
+          songs[] {
+            _key,
+            customKey,
+            song-> {
+              _id,
+              title,
+              language,
+              hymnBook,
+              hymnNumber,
+              defaultKey,
+              lyrics
+            }
+          }
+        },
+        _type == "liturgyBlock" => {
+          type,
+          person,
+          scriptureReference,
+          bibleVersion,
+          customBibleVersion,
+          scriptureText
+        }
+      },
+      songs[] {
+        _key,
+        "key": coalesce(key, customKey),
+        song-> {
+          _id,
+          title,
+          language,
+          hymnBook,
+          hymnNumber,
+          defaultKey,
+          lyrics
+        }
       }
     }
   },
@@ -214,6 +265,8 @@ export async function POST(request: Request) {
   const existingId = cleanString(payload._id, 120);
   const date = cleanString(payload.date, 20);
   const title = cleanString(payload.title, 180);
+  const isPublished =
+    typeof payload.isPublished === 'boolean' ? payload.isPublished : true;
   const leaderName = cleanString(payload.leader, 120);
   const adorationKey = cleanString(payload.adorationKey, 24);
   const kompaKey = cleanString(payload.kompaKey, 24);
@@ -273,84 +326,149 @@ export async function POST(request: Request) {
     ...(variantNote ? { variantNote } : {}),
   };
 
-  // Normalize orderOfService (songBlock & liturgyBlock)
-  const rawOrder = Array.isArray(payload.orderOfService)
-    ? payload.orderOfService
-    : [];
-  const normalizedOrder: Record<string, unknown>[] = [];
+  function normalizeOrderBlocks(
+    rawList: unknown,
+    defaultMomentLabel: string,
+  ): Record<string, unknown>[] {
+    if (!Array.isArray(rawList)) return [];
+    const result: Record<string, unknown>[] = [];
 
-  for (const rawItem of rawOrder) {
-    if (!rawItem || typeof rawItem !== 'object') continue;
-    const item = rawItem as Record<string, unknown>;
+    for (const rawItem of rawList) {
+      if (!rawItem || typeof rawItem !== 'object') continue;
+      const item = rawItem as Record<string, unknown>;
 
-    if (item._type === 'songBlock') {
-      const momentLabel =
-        cleanString(item.momentLabel, 140) || '01 - Adoration';
-      const blockKey = cleanString(item.blockKey, 24);
-      const rawSongs = Array.isArray(item.songs) ? item.songs : [];
+      if (item._type === 'songBlock') {
+        const momentLabel =
+          cleanString(item.momentLabel, 140) || defaultMomentLabel;
+        const blockKey = cleanString(item.blockKey, 24);
+        const rawSongs = Array.isArray(item.songs) ? item.songs : [];
 
-      const songs = rawSongs
-        .map((rawEntry) => {
-          if (!rawEntry || typeof rawEntry !== 'object') return null;
-          const entry = rawEntry as Record<string, unknown>;
-          const nestedSong =
-            entry.song && typeof entry.song === 'object'
-              ? (entry.song as Record<string, unknown>)
-              : null;
-          const songId =
-            cleanString(entry.songId, 120) ||
-            cleanString(nestedSong?._id, 120) ||
-            cleanString(nestedSong?._ref, 120);
+        const songs = rawSongs
+          .map((rawEntry) => {
+            if (!rawEntry || typeof rawEntry !== 'object') return null;
+            const entry = rawEntry as Record<string, unknown>;
+            const nestedSong =
+              entry.song && typeof entry.song === 'object'
+                ? (entry.song as Record<string, unknown>)
+                : null;
+            const songId =
+              cleanString(entry.songId, 120) ||
+              cleanString(nestedSong?._id, 120) ||
+              cleanString(nestedSong?._ref, 120);
 
-          if (!songId) return null;
+            if (!songId) return null;
 
-          const customKey = cleanString(entry.customKey, 24);
-          return {
-            _type: 'songEntry',
-            _key: cleanString(entry._key, 40) || makeKey(),
-            song: {
-              _type: 'reference',
-              _ref: songId,
-            },
-            ...(customKey ? { customKey } : {}),
-          };
-        })
-        .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+            const customKey =
+              cleanString(entry.customKey, 24) || cleanString(entry.key, 24);
+            return {
+              _type: 'songEntry',
+              _key: cleanString(entry._key, 40) || makeKey(),
+              song: {
+                _type: 'reference',
+                _ref: songId,
+              },
+              ...(customKey ? { customKey } : {}),
+            };
+          })
+          .filter(
+            (entry): entry is NonNullable<typeof entry> => entry !== null,
+          );
 
-      if (songs.length === 0) continue;
+        if (songs.length === 0) continue;
 
-      normalizedOrder.push({
-        _type: 'songBlock',
-        _key: cleanString(item._key, 40) || makeKey(),
-        momentLabel,
-        ...(blockKey ? { blockKey } : {}),
-        songs,
-      });
-    } else if (item._type === 'liturgyBlock') {
-      const rawType = cleanString(item.type, 40);
-      const liturgyType = VALID_LITURGY_TYPES.has(rawType)
-        ? rawType
-        : 'scripture';
-      const person = cleanString(item.person, 120);
-      const scriptureReference = cleanString(item.scriptureReference, 160);
-      const bibleVersion = cleanString(item.bibleVersion, 32);
-      const customBibleVersion = cleanString(item.customBibleVersion, 40);
-      const scriptureText = cleanString(item.scriptureText, 8000);
+        result.push({
+          _type: 'songBlock',
+          _key: cleanString(item._key, 40) || makeKey(),
+          momentLabel,
+          ...(blockKey ? { blockKey } : {}),
+          songs,
+        });
+      } else if (item._type === 'liturgyBlock') {
+        const rawType = cleanString(item.type, 40);
+        const liturgyType = VALID_LITURGY_TYPES.has(rawType)
+          ? rawType
+          : 'scripture';
+        const person = cleanString(item.person, 120);
+        const scriptureReference = cleanString(item.scriptureReference, 160);
+        const bibleVersion = cleanString(item.bibleVersion, 32);
+        const customBibleVersion = cleanString(item.customBibleVersion, 40);
+        const scriptureText = cleanString(item.scriptureText, 8000);
 
-      normalizedOrder.push({
-        _type: 'liturgyBlock',
-        _key: cleanString(item._key, 40) || makeKey(),
-        type: liturgyType,
-        ...(person ? { person } : {}),
-        ...(scriptureReference ? { scriptureReference } : {}),
-        ...(bibleVersion ? { bibleVersion } : {}),
-        ...(bibleVersion === 'Autre' && customBibleVersion
-          ? { customBibleVersion }
-          : {}),
-        ...(scriptureText ? { scriptureText } : {}),
-      });
+        result.push({
+          _type: 'liturgyBlock',
+          _key: cleanString(item._key, 40) || makeKey(),
+          type: liturgyType,
+          ...(person ? { person } : {}),
+          ...(scriptureReference ? { scriptureReference } : {}),
+          ...(bibleVersion ? { bibleVersion } : {}),
+          ...(bibleVersion === 'Autre' && customBibleVersion
+            ? { customBibleVersion }
+            : {}),
+          ...(scriptureText ? { scriptureText } : {}),
+        });
+      }
     }
+
+    return result;
   }
+
+  // Normalize orderOfService (songBlock & liturgyBlock)
+  const normalizedOrder = normalizeOrderBlocks(
+    payload.orderOfService,
+    '01 - Adoration',
+  );
+
+  // Normalize holyCommunion (optional section with mixed liturgyBlock & songBlock items)
+  const rawCommunion =
+    payload.holyCommunion && typeof payload.holyCommunion === 'object'
+      ? (payload.holyCommunion as Record<string, unknown>)
+      : null;
+  const communionEnabled = Boolean(rawCommunion?.enabled);
+  const communionOfficiant = cleanString(rawCommunion?.officiant, 140);
+  const communionScripture = cleanString(rawCommunion?.scripture, 200);
+  const communionNotes = cleanString(rawCommunion?.notes, 2000);
+  const communionItems = normalizeOrderBlocks(
+    rawCommunion?.items,
+    'Sainte-Cène',
+  );
+  const rawCommunionSongs = Array.isArray(rawCommunion?.songs)
+    ? rawCommunion.songs
+    : [];
+  const communionSongs = rawCommunionSongs
+    .map((rawEntry) => {
+      if (!rawEntry || typeof rawEntry !== 'object') return null;
+      const entry = rawEntry as Record<string, unknown>;
+      const nestedSong =
+        entry.song && typeof entry.song === 'object'
+          ? (entry.song as Record<string, unknown>)
+          : null;
+      const songId =
+        cleanString(entry.songId, 120) ||
+        cleanString(nestedSong?._id, 120) ||
+        cleanString(nestedSong?._ref, 120);
+      if (!songId) return null;
+      const songKey =
+        cleanString(entry.key, 24) || cleanString(entry.customKey, 24);
+      return {
+        _type: 'communionSongEntry',
+        _key: cleanString(entry._key, 40) || makeKey(),
+        song: {
+          _type: 'reference',
+          _ref: songId,
+        },
+        ...(songKey ? { key: songKey } : {}),
+      };
+    })
+    .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+
+  const normalizedHolyCommunion = {
+    enabled: communionEnabled,
+    ...(communionOfficiant ? { officiant: communionOfficiant } : {}),
+    ...(communionScripture ? { scripture: communionScripture } : {}),
+    items: communionItems,
+    songs: communionSongs,
+    ...(communionNotes ? { notes: communionNotes } : {}),
+  };
 
   try {
     const writeClient = createSanityClient(sanityWriteToken);
@@ -419,6 +537,7 @@ export async function POST(request: Request) {
         current: date,
       },
       ...(title ? { title } : {}),
+      isPublished,
       leader: {
         _type: 'reference',
         _ref: leaderRefId,
@@ -429,6 +548,7 @@ export async function POST(request: Request) {
       ...(kompaKey ? { kompaKey } : {}),
       dressCode: normalizedDressCode,
       orderOfService: normalizedOrder as unknown as OrderOfServiceItem[],
+      holyCommunion: normalizedHolyCommunion,
     };
 
     let savedId = existingId;

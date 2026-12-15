@@ -9,6 +9,7 @@ import {
   type PlanThemeColors,
 } from '@/lib/outfitColors';
 import type {
+  HolyCommunionSection,
   LiturgyBlock,
   OrderOfServiceItem,
   Song,
@@ -23,6 +24,7 @@ import {
 
 interface WorshipTimelineProps {
   items: OrderOfServiceItem[];
+  holyCommunion?: HolyCommunionSection | null;
   theme: PlanThemeColors;
 }
 
@@ -37,7 +39,11 @@ function resolveSectionAccent(bannerHex: string, fallbackAccent: string): string
   return isVeryLightColor(bannerHex) ? fallbackAccent : bannerHex;
 }
 
-export function WorshipTimeline({ items, theme }: WorshipTimelineProps) {
+export function WorshipTimeline({
+  items,
+  holyCommunion,
+  theme,
+}: WorshipTimelineProps) {
   const t = useTranslations('worship');
   const [activeReading, setActiveReading] = useState<ReadingViewItem | null>(
     null,
@@ -85,7 +91,9 @@ export function WorshipTimeline({ items, theme }: WorshipTimelineProps) {
     };
   }, []);
 
-  if (items.length === 0) {
+  const hasHolyCommunion = Boolean(holyCommunion?.enabled);
+
+  if (items.length === 0 && !hasHolyCommunion) {
     return null;
   }
 
@@ -95,62 +103,90 @@ export function WorshipTimeline({ items, theme }: WorshipTimelineProps) {
       className="space-y-8"
       style={{ '--plan-accent': theme.accent } as React.CSSProperties}
     >
-      <div className="flex items-center gap-3 border-b border-stone-200 pb-3">
-        <span className="h-px w-7 bg-amber-700/70" aria-hidden="true" />
-        <h2
-          id="timeline-heading"
-          className="text-[11px] font-medium tracking-[0.22em] text-amber-800 uppercase"
-        >
-          {t('timelineTitle')}
-        </h2>
-      </div>
+      {items.length > 0 && (
+        <>
+          <div className="flex items-center gap-3 border-b border-stone-200 pb-3">
+            <span className="h-px w-7 bg-amber-700/70" aria-hidden="true" />
+            <h2
+              id="timeline-heading"
+              className="text-[11px] font-medium tracking-[0.22em] text-amber-800 uppercase"
+            >
+              {t('timelineTitle')}
+            </h2>
+          </div>
 
-      <ol className="space-y-9">
-        {items.map((item, sectionIndex) => {
-          const bannerHex =
-            theme.colors[sectionIndex % theme.colors.length] ?? theme.primary;
+          <ol className="space-y-9">
+            {items.map((item, sectionIndex) => {
+              const bannerHex =
+                theme.colors[sectionIndex % theme.colors.length] ??
+                theme.primary;
 
-          if (item._type === 'songBlock') {
-            return (
-              <SongBlockSection
-                key={item._key}
-                block={item}
-                bannerHex={bannerHex}
-                fallbackAccent={theme.accent}
-                onOpenLyrics={(sectionTitle, songs, currentIndex) =>
-                  openReading({
-                    kind: 'song',
-                    sectionTitle,
-                    songs,
-                    currentIndex,
-                  })
-                }
-              />
-            );
+              if (item._type === 'songBlock') {
+                return (
+                  <SongBlockSection
+                    key={item._key}
+                    block={item}
+                    bannerHex={bannerHex}
+                    fallbackAccent={theme.accent}
+                    onOpenLyrics={(sectionTitle, songs, currentIndex) =>
+                      openReading({
+                        kind: 'song',
+                        sectionTitle,
+                        songs,
+                        currentIndex,
+                      })
+                    }
+                  />
+                );
+              }
+
+              if (item._type === 'liturgyBlock') {
+                return (
+                  <LiturgyBlockSection
+                    key={item._key}
+                    block={item}
+                    bannerHex={bannerHex}
+                    fallbackAccent={theme.accent}
+                    onOpenScripture={(block, stepLabel, bibleVersion) =>
+                      openReading({
+                        kind: 'scripture',
+                        block,
+                        stepLabel,
+                        bibleVersion,
+                      })
+                    }
+                  />
+                );
+              }
+
+              return null;
+            })}
+          </ol>
+        </>
+      )}
+
+      {hasHolyCommunion && holyCommunion && (
+        <HolyCommunionDisplay
+          holyCommunion={holyCommunion}
+          accentHex={resolveSectionAccent(theme.primary, theme.accent)}
+          onOpenLyrics={(sectionTitle, songs, currentIndex) =>
+            openReading({
+              kind: 'song',
+              sectionTitle,
+              songs,
+              currentIndex,
+            })
           }
-
-          if (item._type === 'liturgyBlock') {
-            return (
-              <LiturgyBlockSection
-                key={item._key}
-                block={item}
-                bannerHex={bannerHex}
-                fallbackAccent={theme.accent}
-                onOpenScripture={(block, stepLabel, bibleVersion) =>
-                  openReading({
-                    kind: 'scripture',
-                    block,
-                    stepLabel,
-                    bibleVersion,
-                  })
-                }
-              />
-            );
+          onOpenScripture={(block, stepLabel, bibleVersion) =>
+            openReading({
+              kind: 'scripture',
+              block,
+              stepLabel,
+              bibleVersion,
+            })
           }
-
-          return null;
-        })}
-      </ol>
+        />
+      )}
 
       <ReadingView
         item={activeReading}
@@ -422,5 +458,161 @@ function LiturgyBlockSection({
         </div>
       )}
     </li>
+  );
+}
+
+interface HolyCommunionDisplayProps {
+  holyCommunion: HolyCommunionSection;
+  accentHex: string;
+  onOpenLyrics: (
+    sectionTitle: string,
+    songs: ReadableSongItem[],
+    currentIndex: number,
+  ) => void;
+  onOpenScripture: (
+    block: LiturgyBlock,
+    stepLabel: string,
+    bibleVersion?: string | null,
+  ) => void;
+}
+
+function HolyCommunionDisplay({
+  holyCommunion,
+  accentHex,
+  onOpenLyrics,
+  onOpenScripture,
+}: HolyCommunionDisplayProps) {
+  const t = useTranslations('worship');
+  const sectionTitle = t('holyCommunion.title');
+  const officiant = holyCommunion.officiant?.trim();
+  const scripture = holyCommunion.scripture?.trim();
+  const notes = holyCommunion.notes?.trim();
+
+  // Prefer structured items[] (mixed liturgyBlock & songBlock); fallback to legacy songs[]
+  const structuredItems = (holyCommunion.items ?? []).filter(Boolean);
+  const legacySongs = (holyCommunion.songs ?? []).filter(
+    (entry): entry is typeof entry & { song: Song } => Boolean(entry?.song),
+  );
+
+  const effectiveItems: OrderOfServiceItem[] =
+    structuredItems.length > 0
+      ? structuredItems
+      : legacySongs.length > 0
+        ? [
+            {
+              _key: 'legacy-communion-songs',
+              _type: 'songBlock',
+              momentLabel: t('holyCommunion.songsLabel'),
+              songs: legacySongs.map((entry) => ({
+                _key: entry._key,
+                customKey: entry.key ?? null,
+                song: entry.song,
+              })),
+            },
+          ]
+        : [];
+
+  return (
+    <div
+      aria-labelledby="holy-communion-heading"
+      className="rounded-sm border border-stone-200 bg-white p-5 sm:p-7 space-y-5"
+    >
+      {/* Editorial Section Header */}
+      <div
+        className="flex items-center justify-between gap-4 border-b pb-3"
+        style={{ borderBottomColor: hexToRgba(accentHex, 0.45) }}
+      >
+        <div className="flex items-center gap-3">
+          <span
+            className="h-px w-7 shrink-0"
+            style={{ backgroundColor: accentHex }}
+            aria-hidden="true"
+          />
+          <h2
+            id="holy-communion-heading"
+            className="font-serif text-xl font-medium tracking-tight text-slate-950"
+          >
+            {sectionTitle}
+          </h2>
+        </div>
+        <span className="text-[11px] font-medium tracking-[0.2em] text-amber-800 uppercase">
+          {t('holyCommunion.eyebrow')}
+        </span>
+      </div>
+
+      {/* Officiant & Scripture Metadata */}
+      {(officiant || scripture) && (
+        <div className="grid grid-cols-1 gap-4 border-b border-stone-200/80 pb-4 sm:grid-cols-2">
+          {officiant && (
+            <div>
+              <p className="text-[11px] font-medium tracking-[0.18em] text-slate-500 uppercase">
+                {t('holyCommunion.officiantLabel')}
+              </p>
+              <p className="mt-1 font-serif text-base font-medium text-slate-900">
+                {officiant}
+              </p>
+            </div>
+          )}
+
+          {scripture && (
+            <div>
+              <p className="text-[11px] font-medium tracking-[0.18em] text-slate-500 uppercase">
+                {t('holyCommunion.scriptureLabel')}
+              </p>
+              <p className="mt-1 inline-flex items-center gap-2 font-serif text-base font-medium text-slate-900">
+                <BookOpen
+                  className="h-4 w-4 shrink-0 text-slate-500"
+                  aria-hidden="true"
+                />
+                <span>{scripture}</span>
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Structured Holy Communion Blocks (Liturgy & Songs) */}
+      {effectiveItems.length > 0 && (
+        <ol className="space-y-6">
+          {effectiveItems.map((item) => {
+            if (item._type === 'songBlock') {
+              return (
+                <SongBlockSection
+                  key={item._key}
+                  block={item}
+                  bannerHex={accentHex}
+                  fallbackAccent={accentHex}
+                  onOpenLyrics={onOpenLyrics}
+                />
+              );
+            }
+            if (item._type === 'liturgyBlock') {
+              return (
+                <LiturgyBlockSection
+                  key={item._key}
+                  block={item}
+                  bannerHex={accentHex}
+                  fallbackAccent={accentHex}
+                  onOpenScripture={onOpenScripture}
+                />
+              );
+            }
+            return null;
+          })}
+        </ol>
+      )}
+
+      {/* Optional Liturgical Notes */}
+      {notes && (
+        <div className="border-t border-stone-200/80 pt-4">
+          <p className="text-[11px] font-medium tracking-[0.18em] text-slate-500 uppercase">
+            {t('holyCommunion.notesLabel')}
+          </p>
+          <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-slate-700">
+            {notes}
+          </p>
+        </div>
+      )}
+    </div>
   );
 }

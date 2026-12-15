@@ -12,11 +12,13 @@ import type { ProgramScheduleItem, SundayProgram } from '@/sanity/lib/types';
 interface ProgramWritePayload {
   _id?: unknown;
   serviceDate?: unknown;
+  isPublished?: unknown;
   yearTheme?: unknown;
   subject?: unknown;
   readingText?: unknown;
   baseText?: unknown;
   preacher?: unknown;
+  announcements?: unknown;
   serviceSchedule?: unknown;
   includeCommunion?: unknown;
   communionSchedule?: unknown;
@@ -26,13 +28,17 @@ const ADMIN_PROGRAMS_QUERY = `
   *[_type == "sundayProgram" && defined(serviceDate)] | order(serviceDate desc)[0...20] {
     _id,
     serviceDate,
+    isPublished,
     yearTheme,
     subject,
     readingText,
     baseText,
     preacher,
+    announcements,
     serviceSchedule[] {
       _key,
+      startTime,
+      endTime,
       timeRange,
       role,
       person,
@@ -41,6 +47,8 @@ const ADMIN_PROGRAMS_QUERY = `
     includeCommunion,
     communionSchedule[] {
       _key,
+      startTime,
+      endTime,
       timeRange,
       role,
       person,
@@ -70,6 +78,19 @@ function createSanityClient(token?: string) {
   });
 }
 
+const HHMM_REGEX = /^\d{2}:\d{2}$/;
+
+function formatTimeRangeFromParts(startTime: string, endTime: string): string {
+  const fmt = (hhmm: string) => {
+    const [h, m] = hhmm.split(':');
+    return `${Number.parseInt(h, 10)}h${m}`;
+  };
+  if (startTime && endTime) return `${fmt(startTime)}-${fmt(endTime)}`;
+  if (startTime) return fmt(startTime);
+  if (endTime) return fmt(endTime);
+  return '';
+}
+
 function normalizeScheduleItems(raw: unknown): ProgramScheduleItem[] {
   if (!Array.isArray(raw)) return [];
   const items: ProgramScheduleItem[] = [];
@@ -80,12 +101,22 @@ function normalizeScheduleItems(raw: unknown): ProgramScheduleItem[] {
     const role = cleanString(obj.role, 160);
     if (!role) continue;
 
-    const timeRange = cleanString(obj.timeRange, 40);
+    const rawStart = cleanString(obj.startTime, 10);
+    const rawEnd = cleanString(obj.endTime, 10);
+    const startTime = HHMM_REGEX.test(rawStart) ? rawStart : '';
+    const endTime = HHMM_REGEX.test(rawEnd) ? rawEnd : '';
+    const explicitRange = cleanString(obj.timeRange, 40);
+    const timeRange =
+      startTime || endTime
+        ? formatTimeRangeFromParts(startTime, endTime)
+        : explicitRange;
     const person = cleanString(obj.person, 140);
     const notes = cleanString(obj.notes, 600);
 
     items.push({
       _key: cleanString(obj._key, 40) || makeKey(),
+      ...(startTime ? { startTime } : {}),
+      ...(endTime ? { endTime } : {}),
       ...(timeRange ? { timeRange } : {}),
       role,
       ...(person ? { person } : {}),
@@ -178,11 +209,14 @@ export async function POST(request: Request) {
     );
   }
 
+  const isPublished =
+    typeof payload.isPublished === 'boolean' ? payload.isPublished : true;
   const yearTheme = cleanString(payload.yearTheme, 240);
   const subject = cleanString(payload.subject, 240);
   const readingText = cleanString(payload.readingText, 200);
   const baseText = cleanString(payload.baseText, 200);
   const preacher = cleanString(payload.preacher, 140);
+  const announcements = cleanString(payload.announcements, 3000);
   const includeCommunion = Boolean(payload.includeCommunion);
 
   const serviceSchedule = normalizeScheduleItems(payload.serviceSchedule).map(
@@ -201,11 +235,13 @@ export async function POST(request: Request) {
 
   const docFields = {
     serviceDate,
+    isPublished,
     ...(yearTheme ? { yearTheme } : {}),
     ...(subject ? { subject } : {}),
     ...(readingText ? { readingText } : {}),
     ...(baseText ? { baseText } : {}),
     ...(preacher ? { preacher } : {}),
+    ...(announcements ? { announcements } : {}),
     serviceSchedule,
     includeCommunion,
     communionSchedule,
@@ -223,6 +259,7 @@ export async function POST(request: Request) {
       if (!readingText) unsetFields.push('readingText');
       if (!baseText) unsetFields.push('baseText');
       if (!preacher) unsetFields.push('preacher');
+      if (!announcements) unsetFields.push('announcements');
       if (unsetFields.length > 0) {
         patch.unset(unsetFields);
       }

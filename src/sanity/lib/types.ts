@@ -89,11 +89,27 @@ export interface DressCode {
   variantNote?: string | null;
 }
 
+export interface HolyCommunionSongEntry {
+  _key: string;
+  key?: string | null;
+  song?: Song | null;
+}
+
+export interface HolyCommunionSection {
+  enabled?: boolean | null;
+  officiant?: string | null;
+  scripture?: string | null;
+  items?: OrderOfServiceItem[] | null;
+  songs?: HolyCommunionSongEntry[] | null;
+  notes?: string | null;
+}
+
 export interface WorshipPlan {
   _id: string;
   date: string;
   slug?: string | null;
   title?: string | null;
+  isPublished?: boolean | null;
   leader: string;
   choristers?: string[] | null;
   backup?: string[] | null;
@@ -101,6 +117,7 @@ export interface WorshipPlan {
   kompaKey?: string | null;
   dressCode?: DressCode | null;
   orderOfService?: OrderOfServiceItem[] | null;
+  holyCommunion?: HolyCommunionSection | null;
 }
 
 export interface WorshipPlanArchiveItem {
@@ -324,6 +341,8 @@ export interface SiteSettingsData {
 
 export interface ProgramScheduleItem {
   _key?: string;
+  startTime?: string | null;
+  endTime?: string | null;
   timeRange?: string | null;
   role: string;
   person?: string | null;
@@ -333,11 +352,13 @@ export interface ProgramScheduleItem {
 export interface SundayProgram {
   _id: string;
   serviceDate: string;
+  isPublished?: boolean | null;
   yearTheme?: string | null;
   subject?: string | null;
   readingText?: string | null;
   baseText?: string | null;
   preacher?: string | null;
+  announcements?: string | null;
   serviceSchedule?: ProgramScheduleItem[] | null;
   includeCommunion?: boolean | null;
   communionSchedule?: ProgramScheduleItem[] | null;

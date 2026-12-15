@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Music,
   Music2,
+  Pencil,
   Plus,
   Save,
   Search,
@@ -21,6 +22,7 @@ import {
 import { formatSongReference } from '@/components/worship/formatters';
 import { Link, useRouter } from '@/i18n/navigation';
 import {
+  HEX_COLOR_PATTERN,
   OUTFIT_COLORS,
   resolveDressCodeColors,
   resolvePlanThemeColors,
@@ -61,6 +63,7 @@ interface EditorLiturgyBlock {
   person: string;
   scriptureReference: string;
   bibleVersion: string;
+  customBibleVersion: string;
   scriptureText: string;
 }
 
@@ -69,12 +72,23 @@ type EditorOrderItem = EditorSongBlock | EditorLiturgyBlock;
 interface EditorDressColor {
   _key: string;
   preset: OutfitColorPreset | string;
+  customName: string;
+  customHex: string;
+}
+
+interface EditorHolyCommunion {
+  enabled: boolean;
+  officiant: string;
+  scripture: string;
+  notes: string;
+  items: EditorOrderItem[];
 }
 
 interface PlanDraft {
   _id: string | null;
   date: string;
   title: string;
+  isPublished: boolean;
   leader: string;
   choristers: string[];
   backup: string[];
@@ -84,6 +98,7 @@ interface PlanDraft {
   dressColors: EditorDressColor[];
   variantNote: string;
   orderOfService: EditorOrderItem[];
+  holyCommunion: EditorHolyCommunion;
 }
 
 interface WorshipApiResponse {
@@ -95,7 +110,7 @@ interface WorshipApiResponse {
   members?: WorshipMemberSummary[];
 }
 
-interface CreateSongApiResponse {
+interface SongMutationResponse {
   ok?: boolean;
   error?: string;
   song?: Song;
@@ -104,6 +119,8 @@ interface CreateSongApiResponse {
 interface WorshipPlanEditorProps {
   onSessionExpired?: () => void;
 }
+
+type SubTabId = 'plans' | 'songs';
 
 const MUSICAL_KEYS = [
   'C',
@@ -122,35 +139,60 @@ const MUSICAL_KEYS = [
   'B',
 ] as const;
 
+const MOMENT_SUGGESTIONS_FR = [
+  'Adoration',
+  'Louange',
+  'Louange (Offrande)',
+  'Sainte-Cène',
+  'Appel / Prière',
+  'Sortie',
+] as const;
+
+const MOMENT_SUGGESTIONS_EN = [
+  'Worship',
+  'Praise',
+  'Praise (Offering)',
+  'Communion',
+  'Altar Call / Prayer',
+  'Closing',
+] as const;
+
 const HYMN_BOOKS = [
-  { value: 'CEF', label: "Chant d'espérance FR (CEF)" },
-  { value: 'CEK', label: "Chant d'espérance KR (CEK)" },
-  { value: 'MJF', label: 'Mélodies Joyeuses FR (MJF)' },
-  { value: 'MJC', label: 'Mélodies Joyeuses KR (MJC)' },
+  { value: 'CEF', label: "Chant d'espérance Français (CEF)" },
+  { value: 'CEK', label: "Chant d'espérance Créole (CEK)" },
+  { value: 'MJF', label: 'Mélodies Joyeuses Français (MJF)' },
+  { value: 'MJC', label: 'Mélodies Joyeuses Créole (MJC)' },
   { value: 'RN-C', label: 'Réveillons-nous chrétien (RN-C)' },
-  { value: 'R-NF', label: 'Réveillons-Nous FR (R-NF)' },
-  { value: 'R-NC', label: 'Réveillons-Nous KR (R-NC)' },
-  { value: 'LVRF', label: 'La voix du Réveil FR (LVRF)' },
-  { value: 'LVRC', label: 'La voix du Réveil KR (LVRC)' },
+  { value: 'R-NF', label: 'Réveillons-Nous Français (R-NF)' },
+  { value: 'R-NC', label: 'Réveillons-Nous Créole (R-NC)' },
+  { value: 'LVRF', label: 'La voix du Réveil Français (LVRF)' },
+  { value: 'LVRC', label: 'La voix du Réveil Créole (LVRC)' },
   { value: 'OR', label: "L'Ombre du Réveil (OR)" },
-  { value: 'HCARL', label: 'Haïti chante Radio-Lumière (HCARL)' },
+  { value: 'HCARL', label: 'Haïti chante Avec Radio-Lumière (HCARL)' },
   { value: 'EDE', label: 'Écho des élus (EDE)' },
   { value: 'Libre', label: 'Chant libre / Chorale' },
 ] as const;
 
 const BIBLE_VERSIONS = [
-  'LSG',
-  'S21',
-  'NEG',
-  'BDS',
-  'NIV',
-  'KJV',
-  'ESV',
-  'NLT',
-  'HTB',
+  { value: 'LSG', label: 'Louis Segond 1910 (LSG)' },
+  { value: 'NEG', label: 'Nouvelle Édition de Genève (NEG)' },
+  { value: 'S21', label: 'Segond 21 (S21)' },
+  { value: 'BDS', label: 'Bible du Semeur (BDS)' },
+  { value: 'NIV', label: 'New International Version (NIV)' },
+  { value: 'KJV', label: 'King James Version (KJV)' },
+  { value: 'ESV', label: 'English Standard Version (ESV)' },
+  { value: 'NLT', label: 'New Living Translation (NLT)' },
+  { value: 'HTB', label: 'Bib Kreyòl (HTB)' },
+  { value: 'Autre', label: 'Autre version' },
 ] as const;
 
-const PRESET_COLOR_OPTIONS = OUTFIT_COLORS.filter((c) => c.value !== 'autre');
+const LITURGY_TYPE_OPTIONS: LiturgyBlockType[] = [
+  'invocation',
+  'scripture',
+  'communion_scripture',
+  'sermon',
+  'other',
+];
 
 function generateLocalKey(prefix = 'k'): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -174,11 +216,16 @@ function computeNextSundayIso(): string {
   return `${yyyy}-${mm}-${dd}`;
 }
 
+function formatBlockIndex(index: number): string {
+  return String(index + 1).padStart(2, '0');
+}
+
 function createEmptyDraft(date: string): PlanDraft {
   return {
     _id: null,
     date,
     title: '',
+    isPublished: false,
     leader: '',
     choristers: [],
     backup: [],
@@ -191,18 +238,28 @@ function createEmptyDraft(date: string): PlanDraft {
       {
         _key: generateLocalKey('blk'),
         _type: 'songBlock',
-        momentLabel: '01 - Adoration',
+        momentLabel: 'Adoration',
         blockKey: '',
         songs: [],
       },
     ],
+    holyCommunion: {
+      enabled: false,
+      officiant: '',
+      scripture: '',
+      notes: '',
+      items: [],
+    },
   };
 }
 
-function planToDraft(plan: WorshipPlan): PlanDraft {
-  const orderOfService: EditorOrderItem[] = [];
+function mapSanityItemsToEditor(
+  items?: WorshipPlan['orderOfService'],
+  defaultMomentLabel = 'Adoration',
+): EditorOrderItem[] {
+  const mapped: EditorOrderItem[] = [];
 
-  for (const item of plan.orderOfService ?? []) {
+  for (const item of items ?? []) {
     if (item._type === 'songBlock') {
       const songs: EditorSongEntry[] = (item.songs ?? [])
         .filter((entry): entry is typeof entry & { song: Song } =>
@@ -215,23 +272,61 @@ function planToDraft(plan: WorshipPlan): PlanDraft {
           customKey: entry.customKey?.trim() || '',
         }));
 
-      orderOfService.push({
+      mapped.push({
         _key: item._key || generateLocalKey('blk'),
         _type: 'songBlock',
-        momentLabel: item.momentLabel || '01 - Adoration',
+        momentLabel: item.momentLabel || defaultMomentLabel,
         blockKey: item.blockKey?.trim() || '',
         songs,
       });
     } else if (item._type === 'liturgyBlock') {
-      orderOfService.push({
+      mapped.push({
         _key: item._key || generateLocalKey('lit'),
         _type: 'liturgyBlock',
         type: item.type || 'scripture',
         person: item.person?.trim() || '',
         scriptureReference: item.scriptureReference?.trim() || '',
-        bibleVersion: item.bibleVersion?.trim() || 'LSG',
+        bibleVersion: item.bibleVersion?.trim() || '',
+        customBibleVersion: item.customBibleVersion?.trim() || '',
         scriptureText: item.scriptureText?.trim() || '',
       });
+    }
+  }
+
+  return mapped;
+}
+
+function planToDraft(plan: WorshipPlan): PlanDraft {
+  const orderOfService = mapSanityItemsToEditor(
+    plan.orderOfService,
+    'Adoration',
+  );
+
+  let communionItems = mapSanityItemsToEditor(
+    plan.holyCommunion?.items,
+    'Sainte-Cène',
+  );
+  if (communionItems.length === 0) {
+    const legacySongs: EditorSongEntry[] = (plan.holyCommunion?.songs ?? [])
+      .filter((entry): entry is typeof entry & { song: Song } =>
+        Boolean(entry?.song?._id),
+      )
+      .map((entry) => ({
+        _key: entry._key || generateLocalKey('csong'),
+        songId: entry.song._id,
+        song: entry.song,
+        customKey: entry.key?.trim() || '',
+      }));
+    if (legacySongs.length > 0) {
+      communionItems = [
+        {
+          _key: generateLocalKey('cblk'),
+          _type: 'songBlock',
+          momentLabel: 'Sainte-Cène',
+          blockKey: '',
+          songs: legacySongs,
+        },
+      ];
     }
   }
 
@@ -239,6 +334,7 @@ function planToDraft(plan: WorshipPlan): PlanDraft {
     _id: plan._id,
     date: plan.date || '',
     title: plan.title?.trim() || '',
+    isPublished: plan.isPublished !== false,
     leader: plan.leader?.trim() || '',
     choristers: (plan.choristers ?? []).filter(Boolean),
     backup: (plan.backup ?? []).filter(Boolean),
@@ -250,10 +346,41 @@ function planToDraft(plan: WorshipPlan): PlanDraft {
       .map((c) => ({
         _key: c._key || generateLocalKey('col'),
         preset: c.preset || 'bleu_roi',
+        customName: c.customName?.trim() || '',
+        customHex: c.customHex?.trim() || '',
       })),
     variantNote: plan.dressCode?.variantNote?.trim() || '',
     orderOfService,
+    holyCommunion: {
+      enabled: Boolean(plan.holyCommunion?.enabled),
+      officiant: plan.holyCommunion?.officiant?.trim() || '',
+      scripture: plan.holyCommunion?.scripture?.trim() || '',
+      notes: plan.holyCommunion?.notes?.trim() || '',
+      items: communionItems,
+    },
   };
+}
+
+function filterSongsList(
+  songs: Song[],
+  query: string,
+  languageFilter: 'ALL' | SongLanguage = 'ALL',
+): Song[] {
+  const q = query.trim().toLowerCase();
+  return songs.filter((song) => {
+    if (languageFilter !== 'ALL' && song.language !== languageFilter) {
+      return false;
+    }
+    if (!q) return true;
+    const ref = formatSongReference(song)?.toLowerCase() ?? '';
+    return (
+      song.title.toLowerCase().includes(q) ||
+      ref.includes(q) ||
+      (song.hymnNumber?.toLowerCase().includes(q) ?? false) ||
+      (song.hymnBook?.toLowerCase().includes(q) ?? false) ||
+      song.language.toLowerCase().includes(q)
+    );
+  });
 }
 
 export function WorshipPlanEditor({
@@ -263,39 +390,45 @@ export function WorshipPlanEditor({
   const router = useRouter();
   const t = useTranslations('adminPage.worshipEditor');
 
+  const [activeSubTab, setActiveSubTab] = useState<SubTabId>('plans');
+
   const [plans, setPlans] = useState<WorshipPlan[]>([]);
   const [songs, setSongs] = useState<Song[]>([]);
   const [members, setMembers] = useState<WorshipMemberSummary[]>([]);
   const [draft, setDraft] = useState<PlanDraft | null>(null);
 
   const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
+  const [savingMode, setSavingMode] = useState<'draft' | 'publish' | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  // Team input helpers
+  // Team quick-add inputs
   const [newChorister, setNewChorister] = useState('');
   const [newBackup, setNewBackup] = useState('');
 
-  // Song picker drawer state
-  const [songPickerBlockKey, setSongPickerBlockKey] = useState<string | null>(
+  // Per-block inline instant-search state (keyed by block._key, shared for orderOfService & holyCommunion)
+  const [blockSearchQueries, setBlockSearchQueries] = useState<
+    Record<string, string>
+  >({});
+  const [openSearchBlockKey, setOpenSearchBlockKey] = useState<string | null>(
     null,
   );
-  const [songSearch, setSongSearch] = useState('');
 
-  // Quick new song drawer state
-  const [showQuickSongForm, setShowQuickSongForm] = useState(false);
-  const [quickSongTargetBlockKey, setQuickSongTargetBlockKey] = useState<
-    string | null
-  >(null);
-  const [quickTitle, setQuickTitle] = useState('');
-  const [quickLanguage, setQuickLanguage] = useState<SongLanguage>('FR');
-  const [quickHymnBook, setQuickHymnBook] = useState('CEF');
-  const [quickHymnNumber, setQuickHymnNumber] = useState('');
-  const [quickDefaultKey, setQuickDefaultKey] = useState('');
-  const [quickLyrics, setQuickLyrics] = useState('');
-  const [isCreatingSong, setIsCreatingSong] = useState(false);
-  const [quickSongError, setQuickSongError] = useState<string | null>(null);
+  // Standalone Song Repertoire Sub-Tab state
+  const [repertoireSearch, setRepertoireSearch] = useState('');
+  const [repertoireLangFilter, setRepertoireLangFilter] = useState<
+    'ALL' | SongLanguage
+  >('ALL');
+  const [editingSongId, setEditingSongId] = useState<string | null>(null);
+  const [songTitle, setSongTitle] = useState('');
+  const [songLanguage, setSongLanguage] = useState<SongLanguage>('FR');
+  const [songHymnBook, setSongHymnBook] = useState('CEF');
+  const [songHymnNumber, setSongHymnNumber] = useState('');
+  const [songDefaultKey, setSongDefaultKey] = useState('');
+  const [songLyrics, setSongLyrics] = useState('');
+  const [isSavingSong, setIsSavingSong] = useState(false);
+  const [songFormError, setSongFormError] = useState<string | null>(null);
+  const [songFormSuccess, setSongFormSuccess] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -363,28 +496,16 @@ export function WorshipPlanEditor({
     [members],
   );
 
-  const filteredSongs = useMemo(() => {
-    const q = songSearch.trim().toLowerCase();
-    if (!q) return songs.slice(0, 30);
-    return songs
-      .filter((song) => {
-        const ref = formatSongReference(song)?.toLowerCase() ?? '';
-        return (
-          song.title.toLowerCase().includes(q) ||
-          ref.includes(q) ||
-          (song.hymnNumber?.toLowerCase().includes(q) ?? false) ||
-          (song.hymnBook?.toLowerCase().includes(q) ?? false)
-        );
-      })
-      .slice(0, 40);
-  }, [songs, songSearch]);
-
   const themePreview = useMemo(() => {
     if (!draft) return resolvePlanThemeColors(null, null);
     return resolvePlanThemeColors(
       {
         isFreeChoice: draft.isFreeChoice,
-        colors: draft.dressColors.map((c) => ({ preset: c.preset })),
+        colors: draft.dressColors.map((c) => ({
+          preset: c.preset,
+          customName: c.customName || undefined,
+          customHex: c.customHex || undefined,
+        })),
       },
       draft.date,
     );
@@ -393,14 +514,28 @@ export function WorshipPlanEditor({
   const resolvedDressSwatches = useMemo(() => {
     if (!draft || draft.isFreeChoice) return [];
     return resolveDressCodeColors(
-      draft.dressColors.map((c) => ({ preset: c.preset })),
+      draft.dressColors.map((c) => ({
+        preset: c.preset,
+        customName: c.customName || undefined,
+        customHex: c.customHex || undefined,
+      })),
       locale === 'en' ? 'en' : 'fr',
     );
   }, [draft, locale]);
 
+  const filteredRepertoireSongs = useMemo(
+    () => filterSongsList(songs, repertoireSearch, repertoireLangFilter),
+    [songs, repertoireSearch, repertoireLangFilter],
+  );
+
+  const momentSuggestions =
+    locale === 'en' ? MOMENT_SUGGESTIONS_EN : MOMENT_SUGGESTIONS_FR;
+
+  // --- Plan selection handlers ---
   function handleSelectExistingPlan(planId: string) {
     setErrorMessage(null);
     setSuccessMessage(null);
+    setOpenSearchBlockKey(null);
     const found = plans.find((p) => p._id === planId);
     if (found) {
       setDraft(planToDraft(found));
@@ -410,9 +545,11 @@ export function WorshipPlanEditor({
   function handleStartNewPlan() {
     setErrorMessage(null);
     setSuccessMessage(null);
+    setOpenSearchBlockKey(null);
     setDraft(createEmptyDraft(computeNextSundayIso()));
   }
 
+  // --- Team handlers ---
   function handleAddChorister() {
     const trimmed = newChorister.trim();
     if (!trimmed || !draft) return;
@@ -457,6 +594,7 @@ export function WorshipPlanEditor({
     });
   }
 
+  // --- Dress code handlers ---
   function handleAddDressColor() {
     if (!draft || draft.dressColors.length >= 3) return;
     setDraft({
@@ -464,17 +602,25 @@ export function WorshipPlanEditor({
       isFreeChoice: false,
       dressColors: [
         ...draft.dressColors,
-        { _key: generateLocalKey('col'), preset: 'bleu_roi' },
+        {
+          _key: generateLocalKey('col'),
+          preset: 'bleu_roi',
+          customName: '',
+          customHex: '#1D4ED8',
+        },
       ],
     });
   }
 
-  function handleUpdateDressColor(key: string, preset: string) {
+  function handleUpdateDressColor(
+    key: string,
+    patch: Partial<Pick<EditorDressColor, 'preset' | 'customName' | 'customHex'>>,
+  ) {
     if (!draft) return;
     setDraft({
       ...draft,
       dressColors: draft.dressColors.map((c) =>
-        c._key === key ? { ...c, preset } : c,
+        c._key === key ? { ...c, ...patch } : c,
       ),
     });
   }
@@ -487,69 +633,13 @@ export function WorshipPlanEditor({
     });
   }
 
-  function findDefaultSongBlockKey(currentDraft: PlanDraft): string | null {
-    const songBlocks = currentDraft.orderOfService.filter(
-      (item): item is EditorSongBlock => item._type === 'songBlock',
-    );
-    return songBlocks.length > 0
-      ? songBlocks[songBlocks.length - 1]._key
-      : null;
-  }
-
-  function insertSongIntoBlock(song: Song, preferredBlockKey: string | null) {
-    setDraft((current) => {
-      if (!current) return current;
-      const targetKey = preferredBlockKey || findDefaultSongBlockKey(current);
-      const newEntry: EditorSongEntry = {
-        _key: generateLocalKey('song'),
-        songId: song._id,
-        song,
-        customKey: song.defaultKey?.trim() || '',
-      };
-
-      if (
-        targetKey &&
-        current.orderOfService.some(
-          (item) => item._key === targetKey && item._type === 'songBlock',
-        )
-      ) {
-        return {
-          ...current,
-          orderOfService: current.orderOfService.map((item) =>
-            item._key === targetKey && item._type === 'songBlock'
-              ? { ...item, songs: [...item.songs, newEntry] }
-              : item,
-          ),
-        };
-      }
-
-      const nextBlockNumber =
-        current.orderOfService.filter((item) => item._type === 'songBlock')
-          .length + 1;
-      const newBlock: EditorSongBlock = {
-        _key: generateLocalKey('blk'),
-        _type: 'songBlock',
-        momentLabel: `${String(nextBlockNumber).padStart(2, '0')} - Adoration`,
-        blockKey: '',
-        songs: [newEntry],
-      };
-
-      return {
-        ...current,
-        orderOfService: [...current.orderOfService, newBlock],
-      };
-    });
-  }
-
+  // --- Order of service block handlers ---
   function handleAddSongBlock() {
     if (!draft) return;
-    const nextNum =
-      draft.orderOfService.filter((item) => item._type === 'songBlock').length +
-      1;
     const newBlock: EditorSongBlock = {
       _key: generateLocalKey('blk'),
       _type: 'songBlock',
-      momentLabel: `${String(nextNum).padStart(2, '0')} - Adoration`,
+      momentLabel: locale === 'en' ? 'Worship' : 'Adoration',
       blockKey: '',
       songs: [],
     };
@@ -557,10 +647,10 @@ export function WorshipPlanEditor({
       ...draft,
       orderOfService: [...draft.orderOfService, newBlock],
     });
-    setSongPickerBlockKey(newBlock._key);
+    setOpenSearchBlockKey(newBlock._key);
   }
 
-  function handleAddScriptureBlock() {
+  function handleAddLiturgyBlock() {
     if (!draft) return;
     const newBlock: EditorLiturgyBlock = {
       _key: generateLocalKey('lit'),
@@ -569,6 +659,7 @@ export function WorshipPlanEditor({
       person: '',
       scriptureReference: '',
       bibleVersion: 'LSG',
+      customBibleVersion: '',
       scriptureText: '',
     };
     setDraft({
@@ -593,7 +684,7 @@ export function WorshipPlanEditor({
       ...draft,
       orderOfService: draft.orderOfService.filter((item) => item._key !== key),
     });
-    if (songPickerBlockKey === key) setSongPickerBlockKey(null);
+    if (openSearchBlockKey === key) setOpenSearchBlockKey(null);
   }
 
   function handleUpdateSongBlock(
@@ -609,6 +700,26 @@ export function WorshipPlanEditor({
           : item,
       ),
     });
+  }
+
+  function handleInsertSongIntoBlock(blockKey: string, song: Song) {
+    if (!draft) return;
+    const newEntry: EditorSongEntry = {
+      _key: generateLocalKey('song'),
+      songId: song._id,
+      song,
+      customKey: song.defaultKey?.trim() || '',
+    };
+    setDraft({
+      ...draft,
+      orderOfService: draft.orderOfService.map((item) =>
+        item._key === blockKey && item._type === 'songBlock'
+          ? { ...item, songs: [...item.songs, newEntry] }
+          : item,
+      ),
+    });
+    setBlockSearchQueries((prev) => ({ ...prev, [blockKey]: '' }));
+    setOpenSearchBlockKey(null);
   }
 
   function handleMoveSongInBlock(
@@ -670,7 +781,12 @@ export function WorshipPlanEditor({
     patch: Partial<
       Pick<
         EditorLiturgyBlock,
-        'type' | 'person' | 'scriptureReference' | 'bibleVersion' | 'scriptureText'
+        | 'type'
+        | 'person'
+        | 'scriptureReference'
+        | 'bibleVersion'
+        | 'customBibleVersion'
+        | 'scriptureText'
       >
     >,
   ) {
@@ -685,27 +801,232 @@ export function WorshipPlanEditor({
     });
   }
 
-  async function handleQuickCreateSong(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setQuickSongError(null);
+  // --- Holy Communion section handlers (supports both liturgyBlock & songBlock) ---
+  function handleUpdateCommunion(
+    patch: Partial<
+      Pick<EditorHolyCommunion, 'enabled' | 'officiant' | 'scripture' | 'notes'>
+    >,
+  ) {
+    if (!draft) return;
+    setDraft({
+      ...draft,
+      holyCommunion: {
+        ...draft.holyCommunion,
+        ...patch,
+      },
+    });
+  }
 
-    if (quickTitle.trim().length < 2) {
-      setQuickSongError(t('quickSong.errorTitle'));
+  function updateCommunionItems(
+    updater: (items: EditorOrderItem[]) => EditorOrderItem[],
+  ) {
+    setDraft((current) => {
+      if (!current) return current;
+      return {
+        ...current,
+        holyCommunion: {
+          ...current.holyCommunion,
+          items: updater(current.holyCommunion.items),
+        },
+      };
+    });
+  }
+
+  function handleAddCommunionLiturgyBlock() {
+    const newBlock: EditorLiturgyBlock = {
+      _key: generateLocalKey('clit'),
+      _type: 'liturgyBlock',
+      type: 'communion_scripture',
+      person: '',
+      scriptureReference: '',
+      bibleVersion: 'LSG',
+      customBibleVersion: '',
+      scriptureText: '',
+    };
+    updateCommunionItems((items) => [...items, newBlock]);
+  }
+
+  function handleAddCommunionSongBlock() {
+    const newBlock: EditorSongBlock = {
+      _key: generateLocalKey('cblk'),
+      _type: 'songBlock',
+      momentLabel: locale === 'en' ? 'Holy Communion' : 'Sainte-Cène',
+      blockKey: '',
+      songs: [],
+    };
+    updateCommunionItems((items) => [...items, newBlock]);
+    setOpenSearchBlockKey(newBlock._key);
+  }
+
+  function handleMoveCommunionBlock(index: number, direction: -1 | 1) {
+    updateCommunionItems((items) => {
+      const target = index + direction;
+      if (target < 0 || target >= items.length) return items;
+      const next = [...items];
+      const [moved] = next.splice(index, 1);
+      next.splice(target, 0, moved);
+      return next;
+    });
+  }
+
+  function handleRemoveCommunionBlock(key: string) {
+    updateCommunionItems((items) => items.filter((item) => item._key !== key));
+    if (openSearchBlockKey === key) setOpenSearchBlockKey(null);
+  }
+
+  function handleUpdateCommunionSongBlock(
+    blockKey: string,
+    patch: Partial<Pick<EditorSongBlock, 'momentLabel' | 'blockKey'>>,
+  ) {
+    updateCommunionItems((items) =>
+      items.map((item) =>
+        item._key === blockKey && item._type === 'songBlock'
+          ? { ...item, ...patch }
+          : item,
+      ),
+    );
+  }
+
+  function handleInsertSongIntoCommunionBlock(blockKey: string, song: Song) {
+    const newEntry: EditorSongEntry = {
+      _key: generateLocalKey('csong'),
+      songId: song._id,
+      song,
+      customKey: song.defaultKey?.trim() || '',
+    };
+    updateCommunionItems((items) =>
+      items.map((item) =>
+        item._key === blockKey && item._type === 'songBlock'
+          ? { ...item, songs: [...item.songs, newEntry] }
+          : item,
+      ),
+    );
+    setBlockSearchQueries((prev) => ({ ...prev, [blockKey]: '' }));
+    setOpenSearchBlockKey(null);
+  }
+
+  function handleMoveSongInCommunionBlock(
+    blockKey: string,
+    songIndex: number,
+    direction: -1 | 1,
+  ) {
+    updateCommunionItems((items) =>
+      items.map((item) => {
+        if (item._key !== blockKey || item._type !== 'songBlock') return item;
+        const target = songIndex + direction;
+        if (target < 0 || target >= item.songs.length) return item;
+        const nextSongs = [...item.songs];
+        const [moved] = nextSongs.splice(songIndex, 1);
+        nextSongs.splice(target, 0, moved);
+        return { ...item, songs: nextSongs };
+      }),
+    );
+  }
+
+  function handleUpdateCommunionBlockSongKey(
+    blockKey: string,
+    entryKey: string,
+    customKey: string,
+  ) {
+    updateCommunionItems((items) =>
+      items.map((item) => {
+        if (item._key !== blockKey || item._type !== 'songBlock') return item;
+        return {
+          ...item,
+          songs: item.songs.map((entry) =>
+            entry._key === entryKey ? { ...entry, customKey } : entry,
+          ),
+        };
+      }),
+    );
+  }
+
+  function handleRemoveSongFromCommunionBlock(
+    blockKey: string,
+    entryKey: string,
+  ) {
+    updateCommunionItems((items) =>
+      items.map((item) => {
+        if (item._key !== blockKey || item._type !== 'songBlock') return item;
+        return {
+          ...item,
+          songs: item.songs.filter((entry) => entry._key !== entryKey),
+        };
+      }),
+    );
+  }
+
+  function handleUpdateCommunionLiturgyBlock(
+    blockKey: string,
+    patch: Partial<
+      Pick<
+        EditorLiturgyBlock,
+        | 'type'
+        | 'person'
+        | 'scriptureReference'
+        | 'bibleVersion'
+        | 'customBibleVersion'
+        | 'scriptureText'
+      >
+    >,
+  ) {
+    updateCommunionItems((items) =>
+      items.map((item) =>
+        item._key === blockKey && item._type === 'liturgyBlock'
+          ? { ...item, ...patch }
+          : item,
+      ),
+    );
+  }
+
+  // --- Standalone Song Repertoire Sub-Tab handlers ---
+  function handleResetSongForm() {
+    setEditingSongId(null);
+    setSongTitle('');
+    setSongLanguage('FR');
+    setSongHymnBook('CEF');
+    setSongHymnNumber('');
+    setSongDefaultKey('');
+    setSongLyrics('');
+    setSongFormError(null);
+  }
+
+  function handleStartEditSong(song: Song) {
+    setEditingSongId(song._id);
+    setSongTitle(song.title);
+    setSongLanguage(song.language || 'FR');
+    setSongHymnBook(song.hymnBook || 'Libre');
+    setSongHymnNumber(song.hymnNumber || '');
+    setSongDefaultKey(song.defaultKey || '');
+    setSongLyrics(song.lyrics || '');
+    setSongFormError(null);
+    setSongFormSuccess(null);
+  }
+
+  async function handleSaveRepertoireSong(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSongFormError(null);
+    setSongFormSuccess(null);
+
+    if (songTitle.trim().length < 2) {
+      setSongFormError(t('repertoire.errorTitle'));
       return;
     }
 
-    setIsCreatingSong(true);
+    setIsSavingSong(true);
     try {
+      const isEditing = Boolean(editingSongId);
       const response = await fetch('/api/admin/songs', {
-        method: 'POST',
+        method: isEditing ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          title: quickTitle.trim(),
-          language: quickLanguage,
-          hymnBook: quickHymnBook,
-          hymnNumber: quickHymnBook === 'Libre' ? '' : quickHymnNumber.trim(),
-          defaultKey: quickDefaultKey.trim(),
-          lyrics: quickLyrics.trim(),
+          ...(isEditing ? { _id: editingSongId } : {}),
+          title: songTitle.trim(),
+          language: songLanguage,
+          hymnBook: songHymnBook,
+          hymnNumber: songHymnBook === 'Libre' ? '' : songHymnNumber.trim(),
+          defaultKey: songDefaultKey.trim(),
+          lyrics: songLyrics.trim(),
         }),
       });
 
@@ -714,34 +1035,72 @@ export function WorshipPlanEditor({
         return;
       }
 
-      const data = (await response.json()) as CreateSongApiResponse;
+      const data = (await response.json()) as SongMutationResponse;
       if (!response.ok || !data.ok || !data.song) {
-        setQuickSongError(t('quickSong.errorCreate'));
+        if (data.error === 'sanity_write_unconfigured') {
+          setSongFormError(t('errorWriteToken'));
+        } else {
+          setSongFormError(t('repertoire.errorSave'));
+        }
         return;
       }
 
-      const createdSong = data.song;
-      setSongs((prev) =>
-        [...prev, createdSong].sort((a, b) => a.title.localeCompare(b.title)),
-      );
-      insertSongIntoBlock(createdSong, quickSongTargetBlockKey);
+      const savedSong = data.song;
+      setSongs((prev) => {
+        const withoutCurrent = prev.filter((item) => item._id !== savedSong._id);
+        return [...withoutCurrent, savedSong].sort((a, b) =>
+          a.title.localeCompare(b.title),
+        );
+      });
 
-      setQuickTitle('');
-      setQuickHymnNumber('');
-      setQuickDefaultKey('');
-      setQuickLyrics('');
-      setShowQuickSongForm(false);
-      setQuickSongTargetBlockKey(null);
-      setSuccessMessage(t('quickSong.createdFeedback', { title: createdSong.title }));
+      // Keep song references inside the open draft up to date
+      setDraft((current) => {
+        if (!current) return current;
+        return {
+          ...current,
+          orderOfService: current.orderOfService.map((item) => {
+            if (item._type !== 'songBlock') return item;
+            return {
+              ...item,
+              songs: item.songs.map((entry) =>
+                entry.songId === savedSong._id
+                  ? { ...entry, song: savedSong }
+                  : entry,
+              ),
+            };
+          }),
+          holyCommunion: {
+            ...current.holyCommunion,
+            items: current.holyCommunion.items.map((item) => {
+              if (item._type !== 'songBlock') return item;
+              return {
+                ...item,
+                songs: item.songs.map((entry) =>
+                  entry.songId === savedSong._id
+                    ? { ...entry, song: savedSong }
+                    : entry,
+                ),
+              };
+            }),
+          },
+        };
+      });
+
+      setSongFormSuccess(
+        isEditing
+          ? t('repertoire.updatedFeedback', { title: savedSong.title })
+          : t('repertoire.createdFeedback', { title: savedSong.title }),
+      );
+      handleResetSongForm();
     } catch {
-      setQuickSongError(t('quickSong.errorCreate'));
+      setSongFormError(t('repertoire.errorSave'));
     } finally {
-      setIsCreatingSong(false);
+      setIsSavingSong(false);
     }
   }
 
-  async function handleSavePlan(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  // --- Save Draft or Publish Worship Plan ---
+  async function savePlan(publish: boolean) {
     if (!draft) return;
     setErrorMessage(null);
     setSuccessMessage(null);
@@ -755,7 +1114,22 @@ export function WorshipPlanEditor({
       return;
     }
 
-    setIsSaving(true);
+    // Validate custom hex color if preset === 'autre'
+    if (!draft.isFreeChoice) {
+      for (const color of draft.dressColors) {
+        if (color.preset === 'autre') {
+          if (
+            !color.customName.trim() ||
+            !HEX_COLOR_PATTERN.test(color.customHex.trim())
+          ) {
+            setErrorMessage(t('errorCustomColor'));
+            return;
+          }
+        }
+      }
+    }
+
+    setSavingMode(publish ? 'publish' : 'draft');
     try {
       const response = await fetch('/api/admin/worship', {
         method: 'POST',
@@ -764,6 +1138,7 @@ export function WorshipPlanEditor({
           _id: draft._id,
           date: draft.date,
           title: draft.title.trim(),
+          isPublished: publish,
           leader: draft.leader.trim(),
           choristers: draft.choristers,
           backup: draft.backup,
@@ -774,15 +1149,23 @@ export function WorshipPlanEditor({
             colors: draft.dressColors.map((c) => ({
               _key: c._key,
               preset: c.preset,
+              ...(c.preset === 'autre' && c.customName.trim()
+                ? { customName: c.customName.trim() }
+                : {}),
+              ...(c.preset === 'autre' && c.customHex.trim()
+                ? { customHex: c.customHex.trim() }
+                : {}),
             })),
             variantNote: draft.variantNote.trim(),
           },
-          orderOfService: draft.orderOfService.map((item) => {
+          orderOfService: draft.orderOfService.map((item, idx) => {
             if (item._type === 'songBlock') {
               return {
                 _key: item._key,
                 _type: 'songBlock',
-                momentLabel: item.momentLabel.trim() || '01 - Adoration',
+                momentLabel:
+                  item.momentLabel.trim() ||
+                  `${formatBlockIndex(idx)} - Adoration`,
                 blockKey: item.blockKey.trim(),
                 songs: item.songs.map((entry) => ({
                   _key: entry._key,
@@ -798,9 +1181,48 @@ export function WorshipPlanEditor({
               person: item.person.trim(),
               scriptureReference: item.scriptureReference.trim(),
               bibleVersion: item.bibleVersion.trim(),
+              ...(item.bibleVersion === 'Autre' &&
+              item.customBibleVersion.trim()
+                ? { customBibleVersion: item.customBibleVersion.trim() }
+                : {}),
               scriptureText: item.scriptureText.trim(),
             };
           }),
+          holyCommunion: {
+            enabled: draft.holyCommunion.enabled,
+            officiant: draft.holyCommunion.officiant.trim(),
+            scripture: draft.holyCommunion.scripture.trim(),
+            notes: draft.holyCommunion.notes.trim(),
+            items: draft.holyCommunion.items.map((item) => {
+              if (item._type === 'songBlock') {
+                return {
+                  _key: item._key,
+                  _type: 'songBlock',
+                  momentLabel: item.momentLabel.trim() || 'Sainte-Cène',
+                  blockKey: item.blockKey.trim(),
+                  songs: item.songs.map((entry) => ({
+                    _key: entry._key,
+                    songId: entry.songId,
+                    customKey: entry.customKey.trim(),
+                  })),
+                };
+              }
+              return {
+                _key: item._key,
+                _type: 'liturgyBlock',
+                type: item.type,
+                person: item.person.trim(),
+                scriptureReference: item.scriptureReference.trim(),
+                bibleVersion: item.bibleVersion.trim(),
+                ...(item.bibleVersion === 'Autre' &&
+                item.customBibleVersion.trim()
+                  ? { customBibleVersion: item.customBibleVersion.trim() }
+                  : {}),
+                scriptureText: item.scriptureText.trim(),
+              };
+            }),
+            songs: [],
+          },
         }),
       });
 
@@ -811,11 +1233,11 @@ export function WorshipPlanEditor({
 
       const data = (await response.json()) as WorshipApiResponse;
       if (!response.ok || !data.ok) {
-        setErrorMessage(
-          data.error === 'sanity_write_unconfigured'
-            ? t('errorWriteToken')
-            : t('errorSave'),
-        );
+        if (data.error === 'sanity_write_unconfigured') {
+          setErrorMessage(t('errorWriteToken'));
+        } else {
+          setErrorMessage(t('errorSave'));
+        }
         return;
       }
 
@@ -827,636 +1249,993 @@ export function WorshipPlanEditor({
       const savedPlan = freshPlans.find((p) => p._id === data.savedId);
       if (savedPlan) {
         setDraft(planToDraft(savedPlan));
-      } else if (data.savedId) {
-        setDraft({ ...draft, _id: data.savedId });
       }
 
-      setSuccessMessage(t('savedSuccess'));
+      setSuccessMessage(publish ? t('publishedSuccess') : t('draftSavedSuccess'));
       router.refresh();
     } catch {
       setErrorMessage(t('errorSave'));
     } finally {
-      setIsSaving(false);
+      setSavingMode(null);
     }
+  }
+
+  function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!draft) return;
+    void savePlan(draft.isPublished);
   }
 
   if (isLoading || !draft) {
     return (
-      <div className="space-y-4">
-        <div className="h-24 w-full animate-pulse rounded-sm border border-stone-200 bg-white" />
-        <div className="h-56 w-full animate-pulse rounded-sm border border-stone-200 bg-white" />
+      <div className="border border-stone-200 rounded-sm bg-white p-8 text-sm text-slate-600">
+        {t('loading')}
       </div>
     );
   }
 
+  const hasEmptySongBlock =
+    draft.orderOfService.some(
+      (item) => item._type === 'songBlock' && item.songs.length === 0,
+    ) ||
+    (draft.holyCommunion.enabled &&
+      draft.holyCommunion.items.some(
+        (item) => item._type === 'songBlock' && item.songs.length === 0,
+      ));
+
   return (
     <div className="space-y-6">
-      {/* 1. Plan Selector & Quick Create Bar */}
-      <div className="rounded-sm border border-stone-200 bg-white p-5 sm:p-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0 flex-1">
-            <label
-              htmlFor="worship-plan-selector"
-              className="block text-[11px] font-medium tracking-[0.18em] text-slate-500 uppercase"
-            >
-              {t('selectPlanLabel')}
-            </label>
-            <select
-              id="worship-plan-selector"
-              value={draft._id ?? '__new__'}
-              onChange={(e) => {
-                if (e.target.value === '__new__') {
-                  handleStartNewPlan();
-                } else {
-                  handleSelectExistingPlan(e.target.value);
-                }
-              }}
-              className="mt-1.5 w-full rounded-sm border border-stone-300 bg-[#FAF8F5] px-3 py-2.5 text-sm font-medium text-slate-900 focus:border-[#1E1B4B] focus:bg-white focus:outline-none"
-            >
-              {draft._id === null && (
-                <option value="__new__">{t('newPlanOption')}</option>
-              )}
-              {plans.map((plan) => (
-                <option key={plan._id} value={plan._id}>
-                  {plan.date} — {plan.leader}
-                  {plan.title ? ` (${plan.title})` : ''}
-                </option>
-              ))}
-            </select>
-          </div>
+      {/* Shared datalists */}
+      <datalist id="edpd-leader-suggestions">
+        {leaderSuggestions.map((m) => (
+          <option key={m._id} value={m.name} />
+        ))}
+      </datalist>
+      <datalist id="edpd-chorister-suggestions">
+        {choristerSuggestions.map((m) => (
+          <option key={m._id} value={m.name} />
+        ))}
+      </datalist>
+      <datalist id="edpd-musical-keys">
+        {MUSICAL_KEYS.map((key) => (
+          <option key={key} value={key} />
+        ))}
+      </datalist>
+      <datalist id="edpd-moment-suggestions">
+        {momentSuggestions.map((moment) => (
+          <option key={moment} value={moment} />
+        ))}
+      </datalist>
+
+      {/* Independent 2-sub-tab bar */}
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-stone-200">
+        <div
+          role="tablist"
+          aria-label={t('subTabsAria')}
+          className="flex items-center gap-6 overflow-x-auto"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSubTab === 'plans'}
+            onClick={() => setActiveSubTab('plans')}
+            className={`inline-flex items-center gap-2 pb-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
+              activeSubTab === 'plans'
+                ? 'border-slate-950 text-slate-950'
+                : 'border-transparent text-slate-500 hover:text-slate-900'
+            }`}
+          >
+            <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>{t('subTabs.plans')}</span>
+            <span className="text-[11px] uppercase tracking-[0.14em] text-slate-400">
+              · {plans.length}
+            </span>
+          </button>
 
           <button
             type="button"
-            onClick={handleStartNewPlan}
-            className="inline-flex min-h-[42px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-sm border border-[#1E1B4B] bg-[#1E1B4B] px-4 py-2 text-xs font-medium tracking-wide whitespace-nowrap text-white uppercase transition hover:bg-[#312E81]"
+            role="tab"
+            aria-selected={activeSubTab === 'songs'}
+            onClick={() => setActiveSubTab('songs')}
+            className={`inline-flex items-center gap-2 pb-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
+              activeSubTab === 'songs'
+                ? 'border-slate-950 text-slate-950'
+                : 'border-transparent text-slate-500 hover:text-slate-900'
+            }`}
           >
-            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{t('newPlanButton')}</span>
+            <Music className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>{t('subTabs.songs')}</span>
+            <span className="text-[11px] uppercase tracking-[0.14em] text-slate-400">
+              · {songs.length}
+            </span>
           </button>
         </div>
 
-        {/* Subtle Outfit Theme Preview Strip */}
-        <div
-          className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-stone-200 pt-3.5 text-xs text-slate-600"
-          style={{ borderTopColor: themePreview.accent }}
-        >
-          <span className="inline-flex items-center gap-2">
-            <span
-              className="inline-block h-3.5 w-3.5 rounded-full border border-stone-300"
-              style={{ backgroundColor: themePreview.primary }}
-              aria-hidden="true"
-            />
-            <span
-              className="inline-block h-3.5 w-3.5 rounded-full border border-stone-300"
-              style={{ backgroundColor: themePreview.secondary }}
-              aria-hidden="true"
-            />
-            <span>
-              {draft.isFreeChoice
-                ? t('themePreviewAuto')
-                : resolvedDressSwatches.length > 0
-                  ? resolvedDressSwatches.map((c) => c.label).join(' + ')
-                  : t('themePreviewAuto')}
-            </span>
+        <div className="flex flex-wrap items-center gap-4 pb-3 text-xs font-medium text-slate-600">
+          <Link
+            href="/plan-adoration"
+            className="inline-flex items-center gap-1 hover:text-slate-950 transition-colors"
+          >
+            <span>{t('previewPlanLink')}</span>
+            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+          </Link>
+          <span className="text-stone-300" aria-hidden="true">
+            ·
           </span>
-
-          <div className="flex items-center gap-3">
-            <Link
-              href={
-                draft.date
-                  ? `/plan-adoration?date=${encodeURIComponent(draft.date)}`
-                  : '/plan-adoration'
-              }
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#1E1B4B] underline-offset-4 hover:underline"
-            >
-              <span>{t('previewPlanLink')}</span>
-              <ExternalLink className="h-3 w-3" aria-hidden="true" />
-            </Link>
-            <Link
-              href="/chants"
-              className="inline-flex items-center gap-1 text-xs font-medium text-amber-800 underline-offset-4 hover:underline"
-            >
-              <span>{t('previewChantsLink')}</span>
-              <ExternalLink className="h-3 w-3" aria-hidden="true" />
-            </Link>
-          </div>
+          <Link
+            href="/chants"
+            className="inline-flex items-center gap-1 hover:text-slate-950 transition-colors"
+          >
+            <span>{t('previewChantsLink')}</span>
+            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+          </Link>
         </div>
       </div>
 
-      {/* Main Editor Form */}
-      <form onSubmit={handleSavePlan} className="space-y-6">
-        {/* 2. Date, Title, Leader, Choristers, Keys & Outfit */}
-        <div className="rounded-sm border border-stone-200 bg-white p-5 sm:p-6">
-          <p className="text-[11px] font-medium tracking-[0.2em] text-amber-700 uppercase">
-            {t('sectionGeneralEyebrow')}
-          </p>
-
-          <div className="mt-4 grid grid-cols-1 items-end gap-4 sm:grid-cols-2">
-            <div className="min-w-0">
-              <label
-                htmlFor="wp-date"
-                className="block text-[11px] font-medium tracking-[0.16em] text-slate-600 uppercase"
-              >
-                {t('dateLabel')} *
-              </label>
-              <input
-                id="wp-date"
-                type="date"
-                required
-                value={draft.date}
-                onChange={(e) => setDraft({ ...draft, date: e.target.value })}
-                className="mt-1.5 box-border w-full max-w-full min-w-0 rounded-sm border border-stone-300 bg-[#FAF8F5] px-3 py-2.5 text-sm text-slate-950 focus:border-[#1E1B4B] focus:bg-white focus:outline-none"
-              />
-            </div>
-
-            <div className="min-w-0">
-              <label
-                htmlFor="wp-title"
-                className="block text-[11px] font-medium tracking-[0.16em] text-slate-600 uppercase"
-              >
-                {t('titleLabel')}
-              </label>
-              <input
-                id="wp-title"
-                type="text"
-                value={draft.title}
-                onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-                placeholder={t('titlePlaceholder')}
-                className="mt-1.5 box-border w-full max-w-full min-w-0 rounded-sm border border-stone-300 bg-[#FAF8F5] px-3 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-[#1E1B4B] focus:bg-white focus:outline-none"
-              />
-            </div>
-
-            <div className="min-w-0">
-              <label
-                htmlFor="wp-leader"
-                className="block text-[11px] font-medium tracking-[0.16em] text-slate-600 uppercase"
-              >
-                {t('leaderLabel')} *
-              </label>
-              <input
-                id="wp-leader"
-                type="text"
-                list="wp-leaders-list"
-                required
-                value={draft.leader}
-                onChange={(e) => setDraft({ ...draft, leader: e.target.value })}
-                placeholder={t('leaderPlaceholder')}
-                className="mt-1.5 box-border w-full max-w-full min-w-0 rounded-sm border border-stone-300 bg-[#FAF8F5] px-3 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:border-[#1E1B4B] focus:bg-white focus:outline-none"
-              />
-              <datalist id="wp-leaders-list">
-                {leaderSuggestions.map((m) => (
-                  <option key={m._id} value={m.name} />
-                ))}
-              </datalist>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="min-w-0">
+      {/* ================================================================= */}
+      {/* SUB-TAB 1: PLANS D'ADORATION                                      */}
+      {/* ================================================================= */}
+      {activeSubTab === 'plans' && (
+        <div className="space-y-6">
+          {/* Plan Selector Bar + Status Readout */}
+          <div className="border border-stone-200 rounded-sm bg-stone-50/70 p-4 space-y-3">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div className="flex-1 min-w-0">
                 <label
-                  htmlFor="wp-adoration-key"
-                  className="flex items-center gap-1 text-[11px] font-medium tracking-[0.16em] text-slate-600 uppercase"
+                  htmlFor="worship-plan-selector"
+                  className="block text-[11px] uppercase tracking-[0.18em] font-medium text-slate-500 mb-1.5"
                 >
-                  <Music2 className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
-                  <span>{t('adorationKeyLabel')}</span>
+                  {t('selectPlanLabel')}
                 </label>
-                <input
-                  id="wp-adoration-key"
-                  type="text"
-                  list="wp-keys-list"
-                  value={draft.adorationKey}
-                  onChange={(e) =>
-                    setDraft({ ...draft, adorationKey: e.target.value })
-                  }
-                  placeholder="Ab"
-                  className="mt-1.5 box-border w-full min-w-0 rounded-sm border border-stone-300 bg-[#FAF8F5] px-3 py-2.5 text-sm font-medium text-slate-950 placeholder:text-slate-400 focus:border-[#1E1B4B] focus:bg-white focus:outline-none"
-                />
-              </div>
-
-              <div className="min-w-0">
-                <label
-                  htmlFor="wp-kompa-key"
-                  className="flex items-center gap-1 text-[11px] font-medium tracking-[0.16em] text-slate-600 uppercase"
-                >
-                  <Music2 className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
-                  <span>{t('kompaKeyLabel')}</span>
-                </label>
-                <input
-                  id="wp-kompa-key"
-                  type="text"
-                  list="wp-keys-list"
-                  value={draft.kompaKey}
-                  onChange={(e) =>
-                    setDraft({ ...draft, kompaKey: e.target.value })
-                  }
-                  placeholder="G"
-                  className="mt-1.5 box-border w-full min-w-0 rounded-sm border border-stone-300 bg-[#FAF8F5] px-3 py-2.5 text-sm font-medium text-slate-950 placeholder:text-slate-400 focus:border-[#1E1B4B] focus:bg-white focus:outline-none"
-                />
-              </div>
-            </div>
-          </div>
-
-          <datalist id="wp-keys-list">
-            {MUSICAL_KEYS.map((k) => (
-              <option key={k} value={k} />
-            ))}
-          </datalist>
-
-          <datalist id="wp-choristers-list">
-            {choristerSuggestions.map((m) => (
-              <option key={m._id} value={m.name} />
-            ))}
-          </datalist>
-
-          {/* Dynamic Choristers List */}
-          <div className="mt-6 border-t border-stone-200 pt-5">
-            <div className="flex items-center gap-2 text-[11px] font-medium tracking-[0.18em] text-slate-600 uppercase">
-              <Users className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
-              <span>{t('choristersLabel')}</span>
-            </div>
-
-            <div className="mt-2.5 flex gap-2">
-              <input
-                type="text"
-                list="wp-choristers-list"
-                value={newChorister}
-                onChange={(e) => setNewChorister(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleAddChorister();
-                  }
-                }}
-                placeholder={t('choristerPlaceholder')}
-                className="min-w-0 flex-1 rounded-sm border border-stone-300 bg-[#FAF8F5] px-3 py-2 text-sm text-slate-950 placeholder:text-slate-400 focus:border-[#1E1B4B] focus:bg-white focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={handleAddChorister}
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-sm border border-stone-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 transition hover:border-[#1E1B4B] hover:text-[#1E1B4B]"
-              >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{t('addButton')}</span>
-              </button>
-            </div>
-
-            {draft.choristers.length > 0 && (
-              <ul className="mt-3 divide-y divide-stone-200/70 rounded-sm border border-stone-200 bg-[#FAF8F5]">
-                {draft.choristers.map((name, idx) => (
-                  <li
-                    key={`${name}-${idx}`}
-                    className="flex items-center justify-between gap-2 px-3 py-2 text-sm text-slate-800"
-                  >
-                    <span className="truncate font-medium">{name}</span>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveChorister(idx)}
-                      aria-label={t('removeItemAria', { name })}
-                      className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-sm text-slate-400 transition hover:bg-red-50 hover:text-red-700"
-                    >
-                      <X className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {/* Optional Backup List */}
-            <details className="mt-4">
-              <summary className="cursor-pointer text-xs font-medium text-slate-500 hover:text-slate-800">
-                {t('backupToggle', { count: draft.backup.length })}
-              </summary>
-              <div className="mt-2.5 flex gap-2">
-                <input
-                  type="text"
-                  list="wp-choristers-list"
-                  value={newBackup}
-                  onChange={(e) => setNewBackup(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleAddBackup();
+                <select
+                  id="worship-plan-selector"
+                  value={draft._id ?? '__new__'}
+                  onChange={(e) => {
+                    if (e.target.value === '__new__') {
+                      handleStartNewPlan();
+                    } else {
+                      handleSelectExistingPlan(e.target.value);
                     }
                   }}
-                  placeholder={t('backupPlaceholder')}
-                  className="min-w-0 flex-1 rounded-sm border border-stone-300 bg-[#FAF8F5] px-3 py-2 text-sm text-slate-950 placeholder:text-slate-400 focus:border-[#1E1B4B] focus:bg-white focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={handleAddBackup}
-                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-sm border border-stone-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 transition hover:border-[#1E1B4B] hover:text-[#1E1B4B]"
+                  className="w-full px-3 py-2 text-sm border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
                 >
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{t('addButton')}</span>
-                </button>
-              </div>
-              {draft.backup.length > 0 && (
-                <ul className="mt-2.5 divide-y divide-stone-200/70 rounded-sm border border-stone-200 bg-[#FAF8F5]">
-                  {draft.backup.map((name, idx) => (
-                    <li
-                      key={`${name}-${idx}`}
-                      className="flex items-center justify-between gap-2 px-3 py-2 text-sm text-slate-800"
-                    >
-                      <span className="truncate font-medium">{name}</span>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveBackup(idx)}
-                        aria-label={t('removeItemAria', { name })}
-                        className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-sm text-slate-400 transition hover:bg-red-50 hover:text-red-700"
-                      >
-                        <X className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </details>
-          </div>
-
-          {/* Dress Code (Tenue de l'équipe) */}
-          <div className="mt-6 border-t border-stone-200 pt-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[11px] font-medium tracking-[0.18em] text-slate-600 uppercase">
-                <Shirt className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
-                <span>{t('dressCodeLabel')}</span>
+                  {draft._id === null && (
+                    <option value="__new__">{t('newPlanOption')}</option>
+                  )}
+                  {plans.map((plan) => {
+                    const statusLabel =
+                      plan.isPublished === false
+                        ? t('statusDraft')
+                        : t('statusPublished');
+                    return (
+                      <option key={plan._id} value={plan._id}>
+                        {plan.date} · {statusLabel}
+                        {plan.leader ? ` · ${plan.leader}` : ''}
+                        {plan.title ? ` — ${plan.title}` : ''}
+                      </option>
+                    );
+                  })}
+                </select>
               </div>
 
-              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
-                <input
-                  type="checkbox"
-                  checked={draft.isFreeChoice}
-                  onChange={(e) =>
-                    setDraft({ ...draft, isFreeChoice: e.target.checked })
-                  }
-                  className="h-4 w-4 rounded-sm border-stone-300 accent-[#1E1B4B]"
-                />
-                <span>{t('dressFreeChoice')}</span>
-              </label>
+              <button
+                type="button"
+                onClick={handleStartNewPlan}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-medium border border-slate-950 bg-slate-950 text-white rounded-sm hover:bg-slate-800 transition-colors shrink-0"
+              >
+                <Plus className="w-4 h-4" aria-hidden="true" />
+                <span>{t('newPlanButton')}</span>
+              </button>
             </div>
 
-            {!draft.isFreeChoice && (
-              <div className="mt-3 space-y-2.5">
-                {draft.dressColors.map((colorItem) => (
-                  <div
-                    key={colorItem._key}
-                    className="flex items-center gap-2"
+            {/* Editorial publication status line (zero pill badge) */}
+            <div className="pt-2.5 border-t border-stone-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] uppercase tracking-[0.18em] font-medium text-slate-500">
+                  {t('statusLabel')}
+                </span>
+                <span className="text-stone-300" aria-hidden="true">
+                  ·
+                </span>
+                {draft.isPublished && draft._id ? (
+                  <span className="text-[11px] uppercase tracking-[0.16em] font-semibold text-emerald-800">
+                    {t('statusPublished')}
+                  </span>
+                ) : (
+                  <span className="text-[11px] uppercase tracking-[0.16em] font-semibold text-amber-800">
+                    {t('statusDraft')}
+                  </span>
+                )}
+              </div>
+              <span className="text-slate-500">
+                {draft.isPublished && draft._id
+                  ? t('statusPublishedHint')
+                  : t('statusDraftHint')}
+              </span>
+            </div>
+          </div>
+
+          <form onSubmit={handleFormSubmit} className="space-y-6">
+            {/* ----------------------------------------------------------- */}
+            {/* ÉTAPE A — L'EN-TÊTE DU PLAN (LA BASE)                       */}
+            {/* ----------------------------------------------------------- */}
+            <section className="border border-stone-200 rounded-sm bg-white p-5 sm:p-6 space-y-5">
+              <div className="border-b border-stone-200 pb-3 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <p className="text-[11px] uppercase tracking-[0.2em] font-medium text-amber-800">
+                    {t('stepAEyebrow')}
+                  </p>
+                  <h2 className="mt-1 font-serif text-xl font-bold tracking-tight text-slate-950">
+                    {t('stepATitle')}
+                  </h2>
+                </div>
+
+                {/* Live Theme Preview derived from outfitColors.ts */}
+                <div className="flex items-center gap-2 text-xs text-slate-600">
+                  <span className="inline-flex items-center gap-1">
+                    <span
+                      className="w-4 h-4 rounded-sm border border-stone-300"
+                      style={{ backgroundColor: themePreview.primary }}
+                      aria-hidden="true"
+                    />
+                    <span
+                      className="w-4 h-4 rounded-sm border border-stone-300"
+                      style={{ backgroundColor: themePreview.secondary }}
+                      aria-hidden="true"
+                    />
+                  </span>
+                  <span>
+                    {draft.isFreeChoice || resolvedDressSwatches.length === 0
+                      ? t('themePreviewAuto')
+                      : resolvedDressSwatches.map((s) => s.label).join(' · ')}
+                  </span>
+                </div>
+              </div>
+
+              {/* Date + Optional Title */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label
+                    htmlFor="wp-date"
+                    className="block text-[11px] uppercase tracking-[0.16em] font-medium text-slate-600 mb-1.5"
                   >
-                    <select
-                      value={colorItem.preset}
-                      onChange={(e) =>
-                        handleUpdateDressColor(colorItem._key, e.target.value)
-                      }
-                      className="min-w-0 flex-1 rounded-sm border border-stone-300 bg-[#FAF8F5] px-3 py-2 text-sm text-slate-900 focus:border-[#1E1B4B] focus:bg-white focus:outline-none"
-                    >
-                      {PRESET_COLOR_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {locale === 'en' ? opt.labelEn : opt.labelFr}
-                        </option>
-                      ))}
-                    </select>
+                    {t('dateLabel')} *
+                  </label>
+                  <input
+                    id="wp-date"
+                    type="date"
+                    required
+                    value={draft.date}
+                    onChange={(e) =>
+                      setDraft({ ...draft, date: e.target.value })
+                    }
+                    className="w-full px-3 py-2 text-sm border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="wp-title"
+                    className="block text-[11px] uppercase tracking-[0.16em] font-medium text-slate-600 mb-1.5"
+                  >
+                    {t('titleLabel')}
+                  </label>
+                  <input
+                    id="wp-title"
+                    type="text"
+                    value={draft.title}
+                    onChange={(e) =>
+                      setDraft({ ...draft, title: e.target.value })
+                    }
+                    placeholder={t('titlePlaceholder')}
+                    className="w-full px-3 py-2 text-sm border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                  />
+                </div>
+              </div>
+
+              {/* Leader + Global Musical Keys */}
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div className="md:col-span-6">
+                  <label
+                    htmlFor="wp-leader"
+                    className="block text-[11px] uppercase tracking-[0.16em] font-medium text-slate-600 mb-1.5"
+                  >
+                    {t('leaderLabel')} *
+                  </label>
+                  <input
+                    id="wp-leader"
+                    type="text"
+                    required
+                    list="edpd-leader-suggestions"
+                    value={draft.leader}
+                    onChange={(e) =>
+                      setDraft({ ...draft, leader: e.target.value })
+                    }
+                    placeholder={t('leaderPlaceholder')}
+                    className="w-full px-3 py-2 text-sm border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                  />
+                </div>
+
+                <div className="md:col-span-3">
+                  <label
+                    htmlFor="wp-adoration-key"
+                    className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] font-medium text-slate-600 mb-1.5"
+                  >
+                    <Music2 className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                    <span>{t('adorationKeyLabel')}</span>
+                  </label>
+                  <input
+                    id="wp-adoration-key"
+                    type="text"
+                    list="edpd-musical-keys"
+                    value={draft.adorationKey}
+                    onChange={(e) =>
+                      setDraft({ ...draft, adorationKey: e.target.value })
+                    }
+                    placeholder="Ab, G, Bb…"
+                    className="w-full px-3 py-2 text-sm border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                  />
+                </div>
+
+                <div className="md:col-span-3">
+                  <label
+                    htmlFor="wp-kompa-key"
+                    className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] font-medium text-slate-600 mb-1.5"
+                  >
+                    <Music2 className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                    <span>{t('kompaKeyLabel')}</span>
+                  </label>
+                  <input
+                    id="wp-kompa-key"
+                    type="text"
+                    list="edpd-musical-keys"
+                    value={draft.kompaKey}
+                    onChange={(e) =>
+                      setDraft({ ...draft, kompaKey: e.target.value })
+                    }
+                    placeholder="C, F, G…"
+                    className="w-full px-3 py-2 text-sm border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                  />
+                </div>
+              </div>
+
+              {/* Choristers & Backups (side-by-side, directly visible) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-3 border-t border-stone-100">
+                {/* Choristers */}
+                <div>
+                  <label
+                    htmlFor="wp-chorister-input"
+                    className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] font-medium text-slate-600 mb-1.5"
+                  >
+                    <Users className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                    <span>
+                      {t('choristersLabel')} ({draft.choristers.length})
+                    </span>
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      id="wp-chorister-input"
+                      type="text"
+                      list="edpd-chorister-suggestions"
+                      value={newChorister}
+                      onChange={(e) => setNewChorister(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddChorister();
+                        }
+                      }}
+                      placeholder={t('choristerPlaceholder')}
+                      className="flex-1 min-w-0 px-3 py-2 text-sm border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                    />
                     <button
                       type="button"
-                      onClick={() => handleRemoveDressColor(colorItem._key)}
-                      aria-label={t('removeColorAria')}
-                      className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-sm border border-stone-200 text-slate-400 transition hover:border-red-300 hover:bg-red-50 hover:text-red-700"
+                      onClick={handleAddChorister}
+                      className="px-3 py-2 text-xs font-medium border border-stone-300 rounded-sm text-slate-800 hover:border-slate-900 transition-colors shrink-0"
                     >
-                      <X className="h-4 w-4" aria-hidden="true" />
+                      {t('addButton')}
                     </button>
                   </div>
-                ))}
-
-                {draft.dressColors.length < 3 && (
-                  <button
-                    type="button"
-                    onClick={handleAddDressColor}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-[#1E1B4B] hover:text-[#1E1B4B]"
-                  >
-                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{t('addColorButton')}</span>
-                  </button>
-                )}
-              </div>
-            )}
-
-            <input
-              type="text"
-              value={draft.variantNote}
-              onChange={(e) =>
-                setDraft({ ...draft, variantNote: e.target.value })
-              }
-              placeholder={t('dressNotePlaceholder')}
-              className="mt-3 w-full rounded-sm border border-stone-300 bg-[#FAF8F5] px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#1E1B4B] focus:bg-white focus:outline-none"
-            />
-          </div>
-        </div>
-
-        {/* 3. Order of Service Builder (Songs & Scripture Readings) */}
-        <div className="rounded-sm border border-stone-200 bg-white p-5 sm:p-6">
-          <div className="flex flex-col gap-3 border-b border-stone-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-[11px] font-medium tracking-[0.2em] text-amber-700 uppercase">
-                {t('orderEyebrow')}
-              </p>
-              <h3 className="mt-1 font-serif text-xl font-semibold text-slate-950">
-                {t('orderTitle')}
-              </h3>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  const target = findDefaultSongBlockKey(draft);
-                  setSongPickerBlockKey(target || '__auto__');
-                  setSongSearch('');
-                }}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-[#1E1B4B] bg-[#1E1B4B] px-3 py-2 text-xs font-medium text-white transition hover:bg-[#312E81]"
-              >
-                <Music className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{t('addSongButton')}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setQuickSongTargetBlockKey(findDefaultSongBlockKey(draft));
-                  setShowQuickSongForm(true);
-                  setQuickSongError(null);
-                }}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-stone-300 bg-[#FAF8F5] px-3 py-2 text-xs font-medium text-slate-800 transition hover:border-[#1E1B4B] hover:text-[#1E1B4B]"
-              >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{t('quickSongButton')}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleAddScriptureBlock}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-stone-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 transition hover:border-[#1E1B4B] hover:text-[#1E1B4B]"
-              >
-                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{t('addScriptureButton')}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleAddSongBlock}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-stone-300 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition hover:border-stone-500 hover:text-slate-950"
-              >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{t('addSongBlockButton')}</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Instant-Search Song Picker Drawer */}
-          {songPickerBlockKey !== null && (
-            <div className="mt-4 rounded-sm border border-[#1E1B4B]/25 bg-[#FAF8F5] p-4">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold tracking-[0.14em] text-[#1E1B4B] uppercase">
-                  {t('pickerTitle')}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setSongPickerBlockKey(null)}
-                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-sm text-slate-500 hover:bg-stone-200/70 hover:text-slate-900"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-
-              <div className="relative mt-2.5">
-                <Search
-                  className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
-                  aria-hidden="true"
-                />
-                <input
-                  type="text"
-                  autoFocus
-                  value={songSearch}
-                  onChange={(e) => setSongSearch(e.target.value)}
-                  placeholder={t('pickerPlaceholder')}
-                  className="w-full rounded-sm border border-stone-300 bg-white py-2.5 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E1B4B] focus:outline-none"
-                />
-              </div>
-
-              <ul className="mt-2.5 max-h-60 divide-y divide-stone-200 overflow-y-auto rounded-sm border border-stone-200 bg-white">
-                {filteredSongs.length === 0 ? (
-                  <li className="px-3.5 py-4 text-center text-xs text-slate-500">
-                    {t('pickerNoResults')}
-                  </li>
-                ) : (
-                  filteredSongs.map((song) => {
-                    const ref = formatSongReference(song);
-                    return (
-                      <li key={song._id}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            insertSongIntoBlock(
-                              song,
-                              songPickerBlockKey === '__auto__'
-                                ? null
-                                : songPickerBlockKey,
-                            );
-                            setSongPickerBlockKey(null);
-                            setSongSearch('');
-                          }}
-                          className="flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-left text-sm transition hover:bg-[#FAF8F5]"
+                  {draft.choristers.length > 0 && (
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      {draft.choristers.map((name, idx) => (
+                        <span
+                          key={`${name}-${idx}`}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs border border-stone-200 rounded-sm bg-stone-50 text-slate-800"
                         >
-                          <span className="flex min-w-0 items-center gap-2">
-                            <Music
-                              className="h-3.5 w-3.5 shrink-0 text-slate-400"
-                              aria-hidden="true"
-                            />
-                            <span className="truncate font-serif font-medium text-slate-900">
-                              {song.title}
-                            </span>
-                          </span>
+                          <span>{name}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveChorister(idx)}
+                            aria-label={t('removeItemAria', { name })}
+                            className="text-slate-400 hover:text-red-700"
+                          >
+                            <X className="w-3 h-3" aria-hidden="true" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
 
-                          <span className="flex shrink-0 items-center gap-2 text-[11px] text-slate-500">
-                            {ref && (
-                              <span className="font-medium text-amber-800 uppercase">
-                                {ref}
-                              </span>
-                            )}
-                            {song.defaultKey && (
-                              <span className="inline-flex items-center font-semibold text-slate-600">
-                                <Music2
-                                  className="mr-0.5 h-3 w-3 opacity-75"
-                                  aria-hidden="true"
-                                />
-                                {song.defaultKey}
-                              </span>
-                            )}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })
-                )}
-              </ul>
-            </div>
-          )}
+                {/* Backups */}
+                <div>
+                  <label
+                    htmlFor="wp-backup-input"
+                    className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] font-medium text-slate-600 mb-1.5"
+                  >
+                    <Users className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                    <span>
+                      {t('backupLabel')} ({draft.backup.length})
+                    </span>
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      id="wp-backup-input"
+                      type="text"
+                      list="edpd-chorister-suggestions"
+                      value={newBackup}
+                      onChange={(e) => setNewBackup(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddBackup();
+                        }
+                      }}
+                      placeholder={t('backupPlaceholder')}
+                      className="flex-1 min-w-0 px-3 py-2 text-sm border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddBackup}
+                      className="px-3 py-2 text-xs font-medium border border-stone-300 rounded-sm text-slate-800 hover:border-slate-900 transition-colors shrink-0"
+                    >
+                      {t('addButton')}
+                    </button>
+                  </div>
+                  {draft.backup.length > 0 && (
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      {draft.backup.map((name, idx) => (
+                        <span
+                          key={`${name}-${idx}`}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs border border-stone-200 rounded-sm bg-stone-50 text-slate-800"
+                        >
+                          <span>{name}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveBackup(idx)}
+                            aria-label={t('removeItemAria', { name })}
+                            className="text-slate-400 hover:text-red-700"
+                          >
+                            <X className="w-3 h-3" aria-hidden="true" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
 
-          {/* Timeline Blocks List */}
-          <div className="mt-5 space-y-4">
-            {draft.orderOfService.length === 0 && (
-              <p className="rounded-sm border border-dashed border-stone-300 px-4 py-8 text-center text-sm text-slate-500">
-                {t('orderEmpty')}
-              </p>
-            )}
+              {/* Dress Code / Outfit Colors */}
+              <div className="pt-4 border-t border-stone-100 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] font-medium text-slate-600">
+                    <Shirt className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                    <span>{t('dressCodeLabel')}</span>
+                  </span>
 
-            {draft.orderOfService.map((block, blockIndex) => {
-              const blockColor =
-                themePreview.colors[blockIndex % themePreview.colors.length] ||
-                themePreview.accent;
+                  <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={draft.isFreeChoice}
+                      onChange={(e) =>
+                        setDraft({ ...draft, isFreeChoice: e.target.checked })
+                      }
+                      className="rounded-sm border-stone-300 text-slate-950 focus:ring-slate-900"
+                    />
+                    <span>{t('dressFreeChoice')}</span>
+                  </label>
+                </div>
 
-              return (
-                <div
-                  key={block._key}
-                  className="rounded-sm border border-stone-200 bg-[#FAF8F5]/60 p-4"
-                  style={{ borderLeftWidth: '3px', borderLeftColor: blockColor }}
-                >
-                  {/* Block Top Controls */}
-                  <div className="flex items-start justify-between gap-2 border-b border-stone-200 pb-3">
-                    <div className="min-w-0 flex-1">
-                      {block._type === 'songBlock' ? (
-                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_110px]">
-                          <input
-                            type="text"
-                            value={block.momentLabel}
+                {!draft.isFreeChoice && (
+                  <div className="space-y-2.5">
+                    {draft.dressColors.map((color) => {
+                      const presetOption = OUTFIT_COLORS.find(
+                        (o) => o.value === color.preset,
+                      );
+                      const swatchHex =
+                        color.preset === 'autre'
+                          ? HEX_COLOR_PATTERN.test(color.customHex.trim())
+                            ? color.customHex.trim()
+                            : '#94A3B8'
+                          : presetOption?.hex ?? '#94A3B8';
+
+                      return (
+                        <div
+                          key={color._key}
+                          className="flex flex-wrap items-center gap-2 p-2.5 border border-stone-200 rounded-sm bg-stone-50/60"
+                        >
+                          <span
+                            className="w-4 h-4 rounded-sm border border-stone-300 shrink-0"
+                            style={{ backgroundColor: swatchHex }}
+                            aria-hidden="true"
+                          />
+                          <select
+                            value={color.preset}
                             onChange={(e) =>
-                              handleUpdateSongBlock(block._key, {
-                                momentLabel: e.target.value,
+                              handleUpdateDressColor(color._key, {
+                                preset: e.target.value,
                               })
                             }
-                            placeholder="01 - Adoration"
-                            className="w-full rounded-sm border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-semibold tracking-[0.14em] text-slate-900 uppercase focus:border-[#1E1B4B] focus:outline-none"
-                          />
-                          <div className="relative">
-                            <Music2
-                              className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                            aria-label={t('dressColorSelectAria')}
+                            className="px-2.5 py-1.5 text-xs border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                          >
+                            {OUTFIT_COLORS.map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {locale === 'en' ? opt.labelEn : opt.labelFr}
+                              </option>
+                            ))}
+                          </select>
+
+                          {color.preset === 'autre' && (
+                            <>
+                              <input
+                                type="text"
+                                value={color.customName}
+                                onChange={(e) =>
+                                  handleUpdateDressColor(color._key, {
+                                    customName: e.target.value,
+                                  })
+                                }
+                                placeholder={t('customColorNamePlaceholder')}
+                                className="w-36 px-2.5 py-1.5 text-xs border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                              />
+                              <input
+                                type="text"
+                                value={color.customHex}
+                                onChange={(e) =>
+                                  handleUpdateDressColor(color._key, {
+                                    customHex: e.target.value,
+                                  })
+                                }
+                                placeholder="#10B981"
+                                className="w-24 px-2.5 py-1.5 text-xs font-mono border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                              />
+                            </>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveDressColor(color._key)}
+                            aria-label={t('removeColorAria')}
+                            className="ml-auto p-1 text-slate-400 hover:text-red-700"
+                          >
+                            <X className="w-3.5 h-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      );
+                    })}
+
+                    {draft.dressColors.length < 3 && (
+                      <button
+                        type="button"
+                        onClick={handleAddDressColor}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-dashed border-stone-300 rounded-sm text-slate-700 hover:border-slate-900 hover:text-slate-950 transition-colors"
+                      >
+                        <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{t('addColorButton')}</span>
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                <input
+                  type="text"
+                  value={draft.variantNote}
+                  onChange={(e) =>
+                    setDraft({ ...draft, variantNote: e.target.value })
+                  }
+                  placeholder={t('dressNotePlaceholder')}
+                  className="w-full px-3 py-2 text-xs border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                />
+              </div>
+            </section>
+
+            {/* ----------------------------------------------------------- */}
+            {/* ÉTAPE B — LE DÉROULEMENT PAR BLOCS (01, 02, 03...)          */}
+            {/* ----------------------------------------------------------- */}
+            <section className="space-y-4">
+              <div className="flex flex-wrap items-end justify-between gap-2 pb-1">
+                <div>
+                  <p className="text-[11px] uppercase tracking-[0.2em] font-medium text-amber-800">
+                    {t('stepBEyebrow')}
+                  </p>
+                  <h2 className="mt-1 font-serif text-xl font-bold tracking-tight text-slate-950">
+                    {t('stepBTitle')}
+                  </h2>
+                </div>
+                <span className="text-xs text-slate-500">
+                  {t('blockCountLabel', { count: draft.orderOfService.length })}
+                </span>
+              </div>
+
+              {draft.orderOfService.length === 0 ? (
+                <div className="border border-dashed border-stone-300 rounded-sm bg-white p-8 text-center text-sm text-slate-500">
+                  {t('orderEmpty')}
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {draft.orderOfService.map((block, blockIndex) => {
+                    const blockNum = formatBlockIndex(blockIndex);
+
+                    if (block._type === 'songBlock') {
+                      const query = blockSearchQueries[block._key] ?? '';
+                      const isSearchOpen =
+                        openSearchBlockKey === block._key || query.trim().length > 0;
+                      const matchingSongs = filterSongsList(songs, query).slice(
+                        0,
+                        25,
+                      );
+
+                      return (
+                        <div
+                          key={block._key}
+                          className="border border-stone-200 rounded-sm bg-white overflow-hidden"
+                          style={{
+                            borderLeftWidth: '3px',
+                            borderLeftColor: themePreview.primary,
+                          }}
+                        >
+                          {/* Song Block Header */}
+                          <div className="flex flex-wrap items-center gap-3 px-4 py-3 border-b border-stone-200 bg-stone-50/70">
+                            <span className="font-serif text-base font-bold text-slate-950 tabular-nums shrink-0">
+                              {blockNum}
+                            </span>
+                            <span
+                              className="w-px h-4 bg-stone-300 shrink-0"
+                              aria-hidden="true"
+                            />
+                            <Music
+                              className="w-4 h-4 text-slate-500 shrink-0"
                               aria-hidden="true"
                             />
                             <input
                               type="text"
-                              list="wp-keys-list"
-                              value={block.blockKey}
+                              list="edpd-moment-suggestions"
+                              value={block.momentLabel}
                               onChange={(e) =>
                                 handleUpdateSongBlock(block._key, {
-                                  blockKey: e.target.value,
+                                  momentLabel: e.target.value,
                                 })
                               }
-                              aria-label={t('blockKeyAria')}
-                              placeholder="Ton"
-                              className="w-full rounded-sm border border-stone-300 bg-white py-1.5 pr-2 pl-7 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-[#1E1B4B] focus:outline-none"
+                              placeholder={t('momentLabelPlaceholder')}
+                              aria-label={t('momentLabelAria')}
+                              className="flex-1 min-w-[160px] px-2.5 py-1 text-sm font-semibold border border-stone-300 rounded-sm bg-white text-slate-950 focus:outline-none focus:border-slate-900"
                             />
+
+                            {/* Block key + outfit color swatch */}
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className="w-2.5 h-2.5 rounded-sm border border-stone-300 shrink-0"
+                                style={{
+                                  backgroundColor: themePreview.primary,
+                                }}
+                                title={t('outfitColorPreviewTitle')}
+                                aria-hidden="true"
+                              />
+                              <Music2
+                                className="w-3.5 h-3.5 text-slate-500 shrink-0"
+                                aria-hidden="true"
+                              />
+                              <input
+                                type="text"
+                                list="edpd-musical-keys"
+                                value={block.blockKey}
+                                onChange={(e) =>
+                                  handleUpdateSongBlock(block._key, {
+                                    blockKey: e.target.value,
+                                  })
+                                }
+                                placeholder={t('blockKeyPlaceholder')}
+                                aria-label={t('blockKeyAria')}
+                                className="w-20 px-2 py-1 text-xs border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                              />
+                            </div>
+
+                            {/* Reorder / Delete Block */}
+                            <div className="flex items-center gap-1 ml-auto">
+                              <button
+                                type="button"
+                                onClick={() => handleMoveBlock(blockIndex, -1)}
+                                disabled={blockIndex === 0}
+                                aria-label={t('moveUpAria')}
+                                className="p-1.5 text-slate-500 hover:text-slate-950 disabled:opacity-30"
+                              >
+                                <ArrowUp className="w-4 h-4" aria-hidden="true" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleMoveBlock(blockIndex, 1)}
+                                disabled={
+                                  blockIndex === draft.orderOfService.length - 1
+                                }
+                                aria-label={t('moveDownAria')}
+                                className="p-1.5 text-slate-500 hover:text-slate-950 disabled:opacity-30"
+                              >
+                                <ArrowDown className="w-4 h-4" aria-hidden="true" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveBlock(block._key)}
+                                aria-label={t('deleteBlockAria')}
+                                className="p-1.5 text-slate-400 hover:text-red-700"
+                              >
+                                <Trash2 className="w-4 h-4" aria-hidden="true" />
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Selected Songs in this Block */}
+                          <div className="divide-y divide-stone-100">
+                            {block.songs.length === 0 ? (
+                              <p className="px-4 py-3 text-xs text-slate-500 italic">
+                                {t('emptySongBlock')}
+                              </p>
+                            ) : (
+                              block.songs.map((entry, songIndex) => {
+                                const ref = formatSongReference(entry.song);
+                                const effectiveKey =
+                                  entry.customKey ||
+                                  entry.song.defaultKey ||
+                                  '';
+
+                                return (
+                                  <div
+                                    key={entry._key}
+                                    className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-3"
+                                  >
+                                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                      <Music
+                                        className="w-4 h-4 text-slate-400 shrink-0"
+                                        aria-hidden="true"
+                                      />
+                                      <div className="min-w-0">
+                                        <p className="text-sm font-medium text-slate-950 truncate">
+                                          {entry.song.title}
+                                        </p>
+                                        <p className="text-[11px] uppercase tracking-[0.14em] text-slate-500">
+                                          {[ref, entry.song.language]
+                                            .filter(Boolean)
+                                            .join(' · ')}
+                                        </p>
+                                      </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-2 shrink-0">
+                                      <div className="flex items-center gap-1.5">
+                                        <span
+                                          className="w-2.5 h-2.5 rounded-sm border border-stone-300 shrink-0"
+                                          style={{
+                                            backgroundColor:
+                                              themePreview.primary,
+                                          }}
+                                          aria-hidden="true"
+                                        />
+                                        <Music2
+                                          className="w-3.5 h-3.5 text-slate-500"
+                                          aria-hidden="true"
+                                        />
+                                        <input
+                                          type="text"
+                                          list="edpd-musical-keys"
+                                          value={entry.customKey}
+                                          onChange={(e) =>
+                                            handleUpdateSongKey(
+                                              block._key,
+                                              entry._key,
+                                              e.target.value,
+                                            )
+                                          }
+                                          placeholder={effectiveKey || 'Ton'}
+                                          aria-label={t('songKeyAria')}
+                                          className="w-16 px-2 py-1 text-xs border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                                        />
+                                      </div>
+
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          handleMoveSongInBlock(
+                                            block._key,
+                                            songIndex,
+                                            -1,
+                                          )
+                                        }
+                                        disabled={songIndex === 0}
+                                        aria-label={t('moveUpAria')}
+                                        className="p-1 text-slate-400 hover:text-slate-900 disabled:opacity-30"
+                                      >
+                                        <ArrowUp
+                                          className="w-3.5 h-3.5"
+                                          aria-hidden="true"
+                                        />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          handleMoveSongInBlock(
+                                            block._key,
+                                            songIndex,
+                                            1,
+                                          )
+                                        }
+                                        disabled={
+                                          songIndex === block.songs.length - 1
+                                        }
+                                        aria-label={t('moveDownAria')}
+                                        className="p-1 text-slate-400 hover:text-slate-900 disabled:opacity-30"
+                                      >
+                                        <ArrowDown
+                                          className="w-3.5 h-3.5"
+                                          aria-hidden="true"
+                                        />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          handleRemoveSongFromBlock(
+                                            block._key,
+                                            entry._key,
+                                          )
+                                        }
+                                        aria-label={t('removeItemAria', {
+                                          name: entry.song.title,
+                                        })}
+                                        className="p-1 text-slate-400 hover:text-red-700"
+                                      >
+                                        <X
+                                          className="w-3.5 h-3.5"
+                                          aria-hidden="true"
+                                        />
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })
+                            )}
+                          </div>
+
+                          {/* Inline Instant-Search Song Selector (NO lyrics upload form inside block) */}
+                          <div className="px-4 py-3 bg-stone-50/50 border-t border-stone-100 space-y-2">
+                            <div className="relative">
+                              <Search
+                                className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                                aria-hidden="true"
+                              />
+                              <input
+                                type="search"
+                                value={query}
+                                onFocus={() => setOpenSearchBlockKey(block._key)}
+                                onChange={(e) => {
+                                  setOpenSearchBlockKey(block._key);
+                                  setBlockSearchQueries((prev) => ({
+                                    ...prev,
+                                    [block._key]: e.target.value,
+                                  }));
+                                }}
+                                placeholder={t('pickerPlaceholder')}
+                                aria-label={t('pickerTitle')}
+                                className="w-full pl-9 pr-9 py-2 text-xs border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                              />
+                              {isSearchOpen && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenSearchBlockKey(null);
+                                    setBlockSearchQueries((prev) => ({
+                                      ...prev,
+                                      [block._key]: '',
+                                    }));
+                                  }}
+                                  aria-label={t('closeSearchAria')}
+                                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-900"
+                                >
+                                  <X className="w-3.5 h-3.5" aria-hidden="true" />
+                                </button>
+                              )}
+                            </div>
+
+                            {isSearchOpen && (
+                              <div className="border border-stone-200 rounded-sm bg-white max-h-56 overflow-y-auto divide-y divide-stone-100">
+                                {matchingSongs.length === 0 ? (
+                                  <div className="p-3 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
+                                    <span>{t('pickerNoResults')}</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => setActiveSubTab('songs')}
+                                      className="font-medium text-slate-950 underline underline-offset-4 hover:text-amber-800"
+                                    >
+                                      {t('openRepertoireLink')}
+                                    </button>
+                                  </div>
+                                ) : (
+                                  matchingSongs.map((song) => {
+                                    const ref = formatSongReference(song);
+                                    return (
+                                      <button
+                                        key={song._id}
+                                        type="button"
+                                        onClick={() =>
+                                          handleInsertSongIntoBlock(
+                                            block._key,
+                                            song,
+                                          )
+                                        }
+                                        className="w-full text-left px-3 py-2 hover:bg-stone-50 flex items-center justify-between gap-3 transition-colors"
+                                      >
+                                        <div className="min-w-0">
+                                          <p className="text-xs font-medium text-slate-950 truncate">
+                                            {song.title}
+                                          </p>
+                                          <p className="text-[11px] uppercase tracking-[0.14em] text-slate-500">
+                                            {[ref, song.language]
+                                              .filter(Boolean)
+                                              .join(' · ')}
+                                          </p>
+                                        </div>
+                                        <div className="flex items-center gap-2 shrink-0 text-xs text-slate-600">
+                                          {song.defaultKey && (
+                                            <span className="inline-flex items-center gap-1 font-medium">
+                                              <Music2
+                                                className="w-3 h-3 text-slate-400"
+                                                aria-hidden="true"
+                                              />
+                                              <span>{song.defaultKey}</span>
+                                            </span>
+                                          )}
+                                          <Plus
+                                            className="w-3.5 h-3.5 text-slate-500"
+                                            aria-hidden="true"
+                                          />
+                                        </div>
+                                      </button>
+                                    );
+                                  })
+                                )}
+                              </div>
+                            )}
+
+                            <div className="flex items-center justify-between text-[11px] text-slate-500">
+                              <span>{t('repertoireHintInline')}</span>
+                              <button
+                                type="button"
+                                onClick={() => setActiveSubTab('songs')}
+                                className="font-medium text-slate-700 hover:text-slate-950 underline underline-offset-2 transition-colors"
+                              >
+                                {t('openRepertoireLink')}
+                              </button>
+                            </div>
                           </div>
                         </div>
-                      ) : (
-                        <div className="flex items-center gap-2">
+                      );
+                    }
+
+                    // Liturgy Block (exact Sanity Studio schema options)
+                    return (
+                      <div
+                        key={block._key}
+                        className="border border-stone-200 rounded-sm bg-stone-50/50 overflow-hidden"
+                      >
+                        <div className="flex flex-wrap items-center gap-3 px-4 py-3 border-b border-stone-200 bg-stone-100/60">
+                          <span className="font-serif text-base font-bold text-slate-950 tabular-nums shrink-0">
+                            {blockNum}
+                          </span>
+                          <span
+                            className="w-px h-4 bg-stone-300 shrink-0"
+                            aria-hidden="true"
+                          />
                           <BookOpen
-                            className="h-4 w-4 shrink-0 text-slate-600"
+                            className="w-4 h-4 text-slate-600 shrink-0"
                             aria-hidden="true"
                           />
                           <select
@@ -1466,378 +2245,1093 @@ export function WorshipPlanEditor({
                                 type: e.target.value as LiturgyBlockType,
                               })
                             }
-                            className="rounded-sm border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-semibold tracking-[0.12em] text-slate-900 uppercase focus:border-[#1E1B4B] focus:outline-none"
+                            aria-label={t('liturgyTypeAria')}
+                            className="px-2.5 py-1 text-sm font-semibold border border-stone-300 rounded-sm bg-white text-slate-950 focus:outline-none focus:border-slate-900"
                           >
-                            <option value="scripture">
-                              {t('liturgyTypes.scripture')}
-                            </option>
-                            <option value="invocation">
-                              {t('liturgyTypes.invocation')}
-                            </option>
-                            <option value="communion_scripture">
-                              {t('liturgyTypes.communion_scripture')}
-                            </option>
-                            <option value="sermon">
-                              {t('liturgyTypes.sermon')}
-                            </option>
-                            <option value="other">
-                              {t('liturgyTypes.other')}
-                            </option>
+                            {LITURGY_TYPE_OPTIONS.map((typeOption) => (
+                              <option key={typeOption} value={typeOption}>
+                                {t(`liturgyTypes.${typeOption}`)}
+                              </option>
+                            ))}
                           </select>
+
+                          <div className="flex items-center gap-1 ml-auto">
+                            <button
+                              type="button"
+                              onClick={() => handleMoveBlock(blockIndex, -1)}
+                              disabled={blockIndex === 0}
+                              aria-label={t('moveUpAria')}
+                              className="p-1.5 text-slate-500 hover:text-slate-950 disabled:opacity-30"
+                            >
+                              <ArrowUp className="w-4 h-4" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleMoveBlock(blockIndex, 1)}
+                              disabled={
+                                blockIndex === draft.orderOfService.length - 1
+                              }
+                              aria-label={t('moveDownAria')}
+                              className="p-1.5 text-slate-500 hover:text-slate-950 disabled:opacity-30"
+                            >
+                              <ArrowDown className="w-4 h-4" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveBlock(block._key)}
+                              aria-label={t('deleteBlockAria')}
+                              className="p-1.5 text-slate-400 hover:text-red-700"
+                            >
+                              <Trash2 className="w-4 h-4" aria-hidden="true" />
+                            </button>
+                          </div>
                         </div>
-                      )}
+
+                        <div className="p-4 space-y-3">
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <input
+                              type="text"
+                              value={block.scriptureReference}
+                              onChange={(e) =>
+                                handleUpdateLiturgyBlock(block._key, {
+                                  scriptureReference: e.target.value,
+                                })
+                              }
+                              placeholder={t('scriptureRefPlaceholder')}
+                              className="px-3 py-2 text-xs border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                            />
+                            <input
+                              type="text"
+                              value={block.person}
+                              onChange={(e) =>
+                                handleUpdateLiturgyBlock(block._key, {
+                                  person: e.target.value,
+                                })
+                              }
+                              placeholder={t('readerPlaceholder')}
+                              className="px-3 py-2 text-xs border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                            />
+                            <select
+                              value={block.bibleVersion}
+                              onChange={(e) =>
+                                handleUpdateLiturgyBlock(block._key, {
+                                  bibleVersion: e.target.value,
+                                })
+                              }
+                              aria-label={t('versionOptional')}
+                              className="px-3 py-2 text-xs border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                            >
+                              <option value="">{t('versionOptional')}</option>
+                              {BIBLE_VERSIONS.map((v) => (
+                                <option key={v.value} value={v.value}>
+                                  {v.label}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          {block.bibleVersion === 'Autre' && (
+                            <input
+                              type="text"
+                              value={block.customBibleVersion}
+                              onChange={(e) =>
+                                handleUpdateLiturgyBlock(block._key, {
+                                  customBibleVersion: e.target.value,
+                                })
+                              }
+                              placeholder={t('customBibleVersionPlaceholder')}
+                              className="w-full sm:w-64 px-3 py-2 text-xs border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                            />
+                          )}
+
+                          <textarea
+                            rows={3}
+                            value={block.scriptureText}
+                            onChange={(e) =>
+                              handleUpdateLiturgyBlock(block._key, {
+                                scriptureText: e.target.value,
+                              })
+                            }
+                            placeholder={t('scriptureTextPlaceholder')}
+                            className="w-full px-3 py-2 text-xs border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Bottom Block Action Bar: + Bloc de chant & + Bloc liturgique */}
+              <div className="pt-2 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleAddSongBlock}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border border-slate-950 bg-white text-slate-950 rounded-sm hover:bg-stone-50 transition-colors"
+                >
+                  <Plus className="w-4 h-4" aria-hidden="true" />
+                  <Music className="w-4 h-4 text-slate-600" aria-hidden="true" />
+                  <span>{t('addSongBlockButton')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleAddLiturgyBlock}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border border-stone-300 bg-white text-slate-800 rounded-sm hover:border-slate-900 hover:text-slate-950 transition-colors"
+                >
+                  <Plus className="w-4 h-4" aria-hidden="true" />
+                  <BookOpen
+                    className="w-4 h-4 text-slate-600"
+                    aria-hidden="true"
+                  />
+                  <span>{t('addLiturgyBlockButton')}</span>
+                </button>
+              </div>
+            </section>
+
+            {/* ----------------------------------------------------------- */}
+            {/* SECTION SAINTE-CÈNE (OPTIONNELLE)                           */}
+            {/* ----------------------------------------------------------- */}
+            <section className="border border-stone-200 rounded-sm bg-white p-5 sm:p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-[11px] uppercase tracking-[0.2em] font-medium text-amber-800">
+                    {t('communion.eyebrow')}
+                  </p>
+                  <h2 className="mt-1 font-serif text-lg font-bold tracking-tight text-slate-950">
+                    {t('communion.title')}
+                  </h2>
+                </div>
+
+                <label className="inline-flex items-center gap-2.5 text-sm font-medium text-slate-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={draft.holyCommunion.enabled}
+                    onChange={(e) =>
+                      handleUpdateCommunion({ enabled: e.target.checked })
+                    }
+                    className="rounded-sm border-stone-300 text-slate-950 focus:ring-slate-900"
+                  />
+                  <span>{t('communion.enableLabel')}</span>
+                </label>
+              </div>
+
+              {draft.holyCommunion.enabled && (
+                <div className="pt-4 border-t border-stone-200 space-y-4">
+                  {/* Officiant & Scripture */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label
+                        htmlFor="wp-communion-officiant"
+                        className="block text-[11px] uppercase tracking-[0.16em] font-medium text-slate-600 mb-1.5"
+                      >
+                        {t('communion.officiantLabel')}
+                      </label>
+                      <input
+                        id="wp-communion-officiant"
+                        type="text"
+                        value={draft.holyCommunion.officiant}
+                        onChange={(e) =>
+                          handleUpdateCommunion({ officiant: e.target.value })
+                        }
+                        placeholder={t('communion.officiantPlaceholder')}
+                        className="w-full px-3 py-2 text-sm border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                      />
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-1">
-                      <button
-                        type="button"
-                        disabled={blockIndex === 0}
-                        onClick={() => handleMoveBlock(blockIndex, -1)}
-                        aria-label={t('moveUpAria')}
-                        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-sm border border-stone-200 bg-white text-slate-600 transition hover:border-slate-500 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-35"
+                    <div>
+                      <label
+                        htmlFor="wp-communion-scripture"
+                        className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] font-medium text-slate-600 mb-1.5"
                       >
-                        <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={blockIndex === draft.orderOfService.length - 1}
-                        onClick={() => handleMoveBlock(blockIndex, 1)}
-                        aria-label={t('moveDownAria')}
-                        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-sm border border-stone-200 bg-white text-slate-600 transition hover:border-slate-500 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-35"
-                      >
-                        <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveBlock(block._key)}
-                        aria-label={t('deleteBlockAria')}
-                        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-sm border border-stone-200 bg-white text-slate-400 transition hover:border-red-300 hover:bg-red-50 hover:text-red-700"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
+                        <BookOpen
+                          className="w-3.5 h-3.5 text-slate-500"
+                          aria-hidden="true"
+                        />
+                        <span>{t('communion.scriptureLabel')}</span>
+                      </label>
+                      <input
+                        id="wp-communion-scripture"
+                        type="text"
+                        value={draft.holyCommunion.scripture}
+                        onChange={(e) =>
+                          handleUpdateCommunion({ scripture: e.target.value })
+                        }
+                        placeholder={t('communion.scripturePlaceholder')}
+                        className="w-full px-3 py-2 text-sm border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                      />
                     </div>
                   </div>
 
-                  {/* Block Body */}
-                  {block._type === 'songBlock' ? (
-                    <div className="mt-3 space-y-2">
-                      {block.songs.length === 0 ? (
-                        <p className="py-2 text-xs text-slate-500 italic">
-                          {t('emptySongBlock')}
-                        </p>
-                      ) : (
-                        <ul className="divide-y divide-stone-200 rounded-sm border border-stone-200 bg-white">
-                          {block.songs.map((entry, songIndex) => {
-                            const ref = formatSongReference(entry.song);
+                  {/* Holy Communion Ordered Blocks (Liturgical & Song Blocks) */}
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[11px] uppercase tracking-[0.16em] font-medium text-slate-600">
+                        {t('communion.blocksLabel')} (
+                        {draft.holyCommunion.items.length})
+                      </p>
+                    </div>
+
+                    {draft.holyCommunion.items.length === 0 ? (
+                      <p className="border border-dashed border-stone-300 rounded-sm px-4 py-4 text-center text-xs text-slate-500">
+                        {t('communion.blocksEmpty')}
+                      </p>
+                    ) : (
+                      <div className="space-y-3">
+                        {draft.holyCommunion.items.map((block, blockIndex) => {
+                          const blockNum = formatBlockIndex(blockIndex);
+
+                          if (block._type === 'songBlock') {
+                            const query = blockSearchQueries[block._key] ?? '';
+                            const isSearchOpen =
+                              openSearchBlockKey === block._key ||
+                              query.trim().length > 0;
+                            const matchingSongs = filterSongsList(
+                              songs,
+                              query,
+                            ).slice(0, 25);
+
                             return (
-                              <li
-                                key={entry._key}
-                                className="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+                              <div
+                                key={block._key}
+                                className="border border-stone-200 rounded-sm bg-white overflow-hidden"
+                                style={{
+                                  borderLeftWidth: '3px',
+                                  borderLeftColor: themePreview.primary,
+                                }}
                               >
-                                <div className="flex min-w-0 flex-1 items-center gap-2">
-                                  <Music
-                                    className="h-4 w-4 shrink-0 text-slate-500"
+                                <div className="flex flex-wrap items-center gap-2.5 px-3.5 py-2.5 border-b border-stone-200 bg-stone-50/70">
+                                  <span className="font-serif text-sm font-bold text-slate-950 tabular-nums shrink-0">
+                                    {blockNum}
+                                  </span>
+                                  <span
+                                    className="w-px h-4 bg-stone-300 shrink-0"
                                     aria-hidden="true"
                                   />
-                                  <div className="min-w-0 flex-1">
-                                    <p className="truncate font-serif text-sm font-medium text-slate-900">
-                                      {entry.song.title}
-                                    </p>
-                                    {ref && (
-                                      <p className="text-[11px] font-medium tracking-[0.14em] text-amber-800 uppercase">
-                                        {ref}
-                                      </p>
-                                    )}
-                                  </div>
-                                </div>
+                                  <Music
+                                    className="w-3.5 h-3.5 text-slate-500 shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={block.momentLabel}
+                                    onChange={(e) =>
+                                      handleUpdateCommunionSongBlock(
+                                        block._key,
+                                        { momentLabel: e.target.value },
+                                      )
+                                    }
+                                    placeholder={t('momentLabelPlaceholder')}
+                                    aria-label={t('momentLabelAria')}
+                                    className="flex-1 min-w-[140px] px-2 py-1 text-xs font-semibold border border-stone-300 rounded-sm bg-white text-slate-950 focus:outline-none focus:border-slate-900"
+                                  />
 
-                                <div className="flex items-center gap-1.5">
-                                  <div className="relative w-20">
+                                  <div className="flex items-center gap-1.5">
                                     <Music2
-                                      className="pointer-events-none absolute top-1/2 left-2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                                      className="w-3.5 h-3.5 text-slate-500 shrink-0"
                                       aria-hidden="true"
                                     />
                                     <input
                                       type="text"
-                                      list="wp-keys-list"
-                                      value={entry.customKey}
+                                      list="edpd-musical-keys"
+                                      value={block.blockKey}
                                       onChange={(e) =>
-                                        handleUpdateSongKey(
+                                        handleUpdateCommunionSongBlock(
                                           block._key,
-                                          entry._key,
-                                          e.target.value,
+                                          { blockKey: e.target.value },
                                         )
                                       }
-                                      aria-label={t('songKeyAria')}
-                                      placeholder={entry.song.defaultKey || 'Ton'}
-                                      className="w-full rounded-sm border border-stone-300 bg-[#FAF8F5] py-1 pr-1.5 pl-6 text-xs font-semibold text-slate-800 focus:border-[#1E1B4B] focus:bg-white focus:outline-none"
+                                      placeholder={t('blockKeyPlaceholder')}
+                                      aria-label={t('blockKeyAria')}
+                                      className="w-16 px-2 py-1 text-xs border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
                                     />
                                   </div>
 
+                                  <div className="flex items-center gap-1 ml-auto">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleMoveCommunionBlock(blockIndex, -1)
+                                      }
+                                      disabled={blockIndex === 0}
+                                      aria-label={t('moveUpAria')}
+                                      className="p-1 text-slate-500 hover:text-slate-950 disabled:opacity-30"
+                                    >
+                                      <ArrowUp
+                                        className="w-3.5 h-3.5"
+                                        aria-hidden="true"
+                                      />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleMoveCommunionBlock(blockIndex, 1)
+                                      }
+                                      disabled={
+                                        blockIndex ===
+                                        draft.holyCommunion.items.length - 1
+                                      }
+                                      aria-label={t('moveDownAria')}
+                                      className="p-1 text-slate-500 hover:text-slate-950 disabled:opacity-30"
+                                    >
+                                      <ArrowDown
+                                        className="w-3.5 h-3.5"
+                                        aria-hidden="true"
+                                      />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleRemoveCommunionBlock(block._key)
+                                      }
+                                      aria-label={t('deleteBlockAria')}
+                                      className="p-1 text-slate-400 hover:text-red-700"
+                                    >
+                                      <Trash2
+                                        className="w-3.5 h-3.5"
+                                        aria-hidden="true"
+                                      />
+                                    </button>
+                                  </div>
+                                </div>
+
+                                {/* Songs in Communion Song Block */}
+                                <div className="divide-y divide-stone-100">
+                                  {block.songs.length === 0 ? (
+                                    <p className="px-3.5 py-2.5 text-xs text-slate-500 italic">
+                                      {t('emptySongBlock')}
+                                    </p>
+                                  ) : (
+                                    block.songs.map((entry, songIndex) => {
+                                      const ref = formatSongReference(
+                                        entry.song,
+                                      );
+                                      const effectiveKey =
+                                        entry.customKey ||
+                                        entry.song.defaultKey ||
+                                        '';
+                                      return (
+                                        <div
+                                          key={entry._key}
+                                          className="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2.5"
+                                        >
+                                          <div className="flex items-center gap-2 min-w-0 flex-1">
+                                            <Music
+                                              className="w-3.5 h-3.5 text-slate-400 shrink-0"
+                                              aria-hidden="true"
+                                            />
+                                            <div className="min-w-0">
+                                              <p className="text-sm font-medium text-slate-950 truncate">
+                                                {entry.song.title}
+                                              </p>
+                                              <p className="text-[11px] uppercase tracking-[0.14em] text-slate-500">
+                                                {[ref, entry.song.language]
+                                                  .filter(Boolean)
+                                                  .join(' · ')}
+                                              </p>
+                                            </div>
+                                          </div>
+
+                                          <div className="flex items-center gap-1.5 shrink-0">
+                                            <Music2
+                                              className="w-3.5 h-3.5 text-slate-500"
+                                              aria-hidden="true"
+                                            />
+                                            <input
+                                              type="text"
+                                              list="edpd-musical-keys"
+                                              value={entry.customKey}
+                                              onChange={(e) =>
+                                                handleUpdateCommunionBlockSongKey(
+                                                  block._key,
+                                                  entry._key,
+                                                  e.target.value,
+                                                )
+                                              }
+                                              placeholder={
+                                                effectiveKey || 'Ton'
+                                              }
+                                              aria-label={t('songKeyAria')}
+                                              className="w-16 px-2 py-1 text-xs border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                                            />
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                handleMoveSongInCommunionBlock(
+                                                  block._key,
+                                                  songIndex,
+                                                  -1,
+                                                )
+                                              }
+                                              disabled={songIndex === 0}
+                                              aria-label={t('moveUpAria')}
+                                              className="p-1 text-slate-400 hover:text-slate-900 disabled:opacity-30"
+                                            >
+                                              <ArrowUp
+                                                className="w-3.5 h-3.5"
+                                                aria-hidden="true"
+                                              />
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                handleMoveSongInCommunionBlock(
+                                                  block._key,
+                                                  songIndex,
+                                                  1,
+                                                )
+                                              }
+                                              disabled={
+                                                songIndex ===
+                                                block.songs.length - 1
+                                              }
+                                              aria-label={t('moveDownAria')}
+                                              className="p-1 text-slate-400 hover:text-slate-900 disabled:opacity-30"
+                                            >
+                                              <ArrowDown
+                                                className="w-3.5 h-3.5"
+                                                aria-hidden="true"
+                                              />
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                handleRemoveSongFromCommunionBlock(
+                                                  block._key,
+                                                  entry._key,
+                                                )
+                                              }
+                                              aria-label={t('removeItemAria', {
+                                                name: entry.song.title,
+                                              })}
+                                              className="p-1 text-slate-400 hover:text-red-700"
+                                            >
+                                              <X
+                                                className="w-3.5 h-3.5"
+                                                aria-hidden="true"
+                                              />
+                                            </button>
+                                          </div>
+                                        </div>
+                                      );
+                                    })
+                                  )}
+                                </div>
+
+                                {/* Inline Song Search inside Communion Song Block */}
+                                <div className="px-3.5 py-2.5 bg-stone-50/50 border-t border-stone-100 space-y-2">
+                                  <div className="relative">
+                                    <Search
+                                      className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                                      aria-hidden="true"
+                                    />
+                                    <input
+                                      type="search"
+                                      value={query}
+                                      onFocus={() =>
+                                        setOpenSearchBlockKey(block._key)
+                                      }
+                                      onChange={(e) => {
+                                        setOpenSearchBlockKey(block._key);
+                                        setBlockSearchQueries((prev) => ({
+                                          ...prev,
+                                          [block._key]: e.target.value,
+                                        }));
+                                      }}
+                                      placeholder={t(
+                                        'communion.songSearchPlaceholder',
+                                      )}
+                                      aria-label={t('communion.songsLabel')}
+                                      className="w-full pl-8 pr-8 py-1.5 text-xs border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                                    />
+                                    {isSearchOpen && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setOpenSearchBlockKey(null);
+                                          setBlockSearchQueries((prev) => ({
+                                            ...prev,
+                                            [block._key]: '',
+                                          }));
+                                        }}
+                                        aria-label={t('closeSearchAria')}
+                                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-900"
+                                      >
+                                        <X
+                                          className="w-3.5 h-3.5"
+                                          aria-hidden="true"
+                                        />
+                                      </button>
+                                    )}
+                                  </div>
+
+                                  {isSearchOpen && (
+                                    <div className="border border-stone-200 rounded-sm bg-white max-h-48 overflow-y-auto divide-y divide-stone-100">
+                                      {matchingSongs.length === 0 ? (
+                                        <div className="p-2.5 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
+                                          <span>{t('pickerNoResults')}</span>
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              setActiveSubTab('songs')
+                                            }
+                                            className="font-medium text-slate-950 underline underline-offset-4 hover:text-amber-800"
+                                          >
+                                            {t('openRepertoireLink')}
+                                          </button>
+                                        </div>
+                                      ) : (
+                                        matchingSongs.map((song) => {
+                                          const ref = formatSongReference(song);
+                                          return (
+                                            <button
+                                              key={song._id}
+                                              type="button"
+                                              onClick={() =>
+                                                handleInsertSongIntoCommunionBlock(
+                                                  block._key,
+                                                  song,
+                                                )
+                                              }
+                                              className="w-full text-left px-3 py-2 hover:bg-stone-50 flex items-center justify-between gap-3 transition-colors"
+                                            >
+                                              <div className="min-w-0">
+                                                <p className="text-xs font-medium text-slate-950 truncate">
+                                                  {song.title}
+                                                </p>
+                                                <p className="text-[11px] uppercase tracking-[0.14em] text-slate-500">
+                                                  {[ref, song.language]
+                                                    .filter(Boolean)
+                                                    .join(' · ')}
+                                                </p>
+                                              </div>
+                                              <div className="flex items-center gap-2 shrink-0 text-xs text-slate-600">
+                                                {song.defaultKey && (
+                                                  <span className="inline-flex items-center gap-1 font-medium">
+                                                    <Music2
+                                                      className="w-3 h-3 text-slate-400"
+                                                      aria-hidden="true"
+                                                    />
+                                                    <span>
+                                                      {song.defaultKey}
+                                                    </span>
+                                                  </span>
+                                                )}
+                                                <Plus
+                                                  className="w-3.5 h-3.5 text-slate-500"
+                                                  aria-hidden="true"
+                                                />
+                                              </div>
+                                            </button>
+                                          );
+                                        })
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          }
+
+                          // Liturgy Block inside Holy Communion
+                          return (
+                            <div
+                              key={block._key}
+                              className="border border-stone-200 rounded-sm bg-stone-50/50 overflow-hidden"
+                            >
+                              <div className="flex flex-wrap items-center gap-2.5 px-3.5 py-2.5 border-b border-stone-200 bg-stone-100/60">
+                                <span className="font-serif text-sm font-bold text-slate-950 tabular-nums shrink-0">
+                                  {blockNum}
+                                </span>
+                                <span
+                                  className="w-px h-4 bg-stone-300 shrink-0"
+                                  aria-hidden="true"
+                                />
+                                <BookOpen
+                                  className="w-3.5 h-3.5 text-slate-600 shrink-0"
+                                  aria-hidden="true"
+                                />
+                                <select
+                                  value={block.type}
+                                  onChange={(e) =>
+                                    handleUpdateCommunionLiturgyBlock(
+                                      block._key,
+                                      {
+                                        type: e.target
+                                          .value as LiturgyBlockType,
+                                      },
+                                    )
+                                  }
+                                  aria-label={t('liturgyTypeAria')}
+                                  className="px-2 py-1 text-xs font-semibold border border-stone-300 rounded-sm bg-white text-slate-950 focus:outline-none focus:border-slate-900"
+                                >
+                                  {LITURGY_TYPE_OPTIONS.map((typeOption) => (
+                                    <option key={typeOption} value={typeOption}>
+                                      {t(`liturgyTypes.${typeOption}`)}
+                                    </option>
+                                  ))}
+                                </select>
+
+                                <div className="flex items-center gap-1 ml-auto">
                                   <button
                                     type="button"
-                                    disabled={songIndex === 0}
                                     onClick={() =>
-                                      handleMoveSongInBlock(
-                                        block._key,
-                                        songIndex,
-                                        -1,
-                                      )
+                                      handleMoveCommunionBlock(blockIndex, -1)
                                     }
+                                    disabled={blockIndex === 0}
                                     aria-label={t('moveUpAria')}
-                                    className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-sm border border-stone-200 text-slate-500 hover:border-slate-400 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-30"
+                                    className="p-1 text-slate-500 hover:text-slate-950 disabled:opacity-30"
                                   >
                                     <ArrowUp
-                                      className="h-3 w-3"
+                                      className="w-3.5 h-3.5"
                                       aria-hidden="true"
                                     />
                                   </button>
-
                                   <button
                                     type="button"
-                                    disabled={songIndex === block.songs.length - 1}
                                     onClick={() =>
-                                      handleMoveSongInBlock(
-                                        block._key,
-                                        songIndex,
-                                        1,
-                                      )
+                                      handleMoveCommunionBlock(blockIndex, 1)
+                                    }
+                                    disabled={
+                                      blockIndex ===
+                                      draft.holyCommunion.items.length - 1
                                     }
                                     aria-label={t('moveDownAria')}
-                                    className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-sm border border-stone-200 text-slate-500 hover:border-slate-400 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-30"
+                                    className="p-1 text-slate-500 hover:text-slate-950 disabled:opacity-30"
                                   >
                                     <ArrowDown
-                                      className="h-3 w-3"
+                                      className="w-3.5 h-3.5"
                                       aria-hidden="true"
                                     />
                                   </button>
-
                                   <button
                                     type="button"
                                     onClick={() =>
-                                      handleRemoveSongFromBlock(
-                                        block._key,
-                                        entry._key,
-                                      )
+                                      handleRemoveCommunionBlock(block._key)
                                     }
-                                    aria-label={t('removeItemAria', {
-                                      name: entry.song.title,
-                                    })}
-                                    className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-sm border border-stone-200 text-slate-400 hover:border-red-300 hover:bg-red-50 hover:text-red-700"
+                                    aria-label={t('deleteBlockAria')}
+                                    className="p-1 text-slate-400 hover:text-red-700"
                                   >
-                                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                                    <Trash2
+                                      className="w-3.5 h-3.5"
+                                      aria-hidden="true"
+                                    />
                                   </button>
                                 </div>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      )}
+                              </div>
 
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSongPickerBlockKey(block._key);
-                            setSongSearch('');
-                          }}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-sm border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-[#1E1B4B] hover:text-[#1E1B4B]"
-                        >
-                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>{t('addSongToBlock')}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setQuickSongTargetBlockKey(block._key);
-                            setShowQuickSongForm(true);
-                            setQuickSongError(null);
-                          }}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-sm border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:border-[#1E1B4B] hover:text-[#1E1B4B]"
-                        >
-                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>{t('quickSongButton')}</span>
-                        </button>
+                              <div className="p-3.5 space-y-2.5">
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                  <input
+                                    type="text"
+                                    value={block.scriptureReference}
+                                    onChange={(e) =>
+                                      handleUpdateCommunionLiturgyBlock(
+                                        block._key,
+                                        { scriptureReference: e.target.value },
+                                      )
+                                    }
+                                    placeholder={t('scriptureRefPlaceholder')}
+                                    className="px-2.5 py-1.5 text-xs border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={block.person}
+                                    onChange={(e) =>
+                                      handleUpdateCommunionLiturgyBlock(
+                                        block._key,
+                                        { person: e.target.value },
+                                      )
+                                    }
+                                    placeholder={t('readerPlaceholder')}
+                                    className="px-2.5 py-1.5 text-xs border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                                  />
+                                  <select
+                                    value={block.bibleVersion}
+                                    onChange={(e) =>
+                                      handleUpdateCommunionLiturgyBlock(
+                                        block._key,
+                                        { bibleVersion: e.target.value },
+                                      )
+                                    }
+                                    aria-label={t('versionOptional')}
+                                    className="px-2.5 py-1.5 text-xs border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                                  >
+                                    <option value="">
+                                      {t('versionOptional')}
+                                    </option>
+                                    {BIBLE_VERSIONS.map((v) => (
+                                      <option key={v.value} value={v.value}>
+                                        {v.label}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+
+                                {block.bibleVersion === 'Autre' && (
+                                  <input
+                                    type="text"
+                                    value={block.customBibleVersion}
+                                    onChange={(e) =>
+                                      handleUpdateCommunionLiturgyBlock(
+                                        block._key,
+                                        { customBibleVersion: e.target.value },
+                                      )
+                                    }
+                                    placeholder={t(
+                                      'customBibleVersionPlaceholder',
+                                    )}
+                                    className="w-full sm:w-64 px-2.5 py-1.5 text-xs border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                                  />
+                                )}
+
+                                <textarea
+                                  rows={2}
+                                  value={block.scriptureText}
+                                  onChange={(e) =>
+                                    handleUpdateCommunionLiturgyBlock(
+                                      block._key,
+                                      { scriptureText: e.target.value },
+                                    )
+                                  }
+                                  placeholder={t('scriptureTextPlaceholder')}
+                                  className="w-full px-2.5 py-1.5 text-xs border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
-                    </div>
-                  ) : (
-                    <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                      <input
-                        type="text"
-                        value={block.scriptureReference}
-                        onChange={(e) =>
-                          handleUpdateLiturgyBlock(block._key, {
-                            scriptureReference: e.target.value,
-                          })
-                        }
-                        placeholder={t('scriptureRefPlaceholder')}
-                        className="rounded-sm border border-stone-300 bg-white px-2.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E1B4B] focus:outline-none"
-                      />
+                    )}
 
-                      <input
-                        type="text"
-                        value={block.person}
-                        onChange={(e) =>
-                          handleUpdateLiturgyBlock(block._key, {
-                            person: e.target.value,
-                          })
-                        }
-                        placeholder={t('readerPlaceholder')}
-                        className="rounded-sm border border-stone-300 bg-white px-2.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E1B4B] focus:outline-none"
-                      />
-
-                      <select
-                        value={block.bibleVersion}
-                        onChange={(e) =>
-                          handleUpdateLiturgyBlock(block._key, {
-                            bibleVersion: e.target.value,
-                          })
-                        }
-                        className="rounded-sm border border-stone-300 bg-white px-2.5 py-2 text-sm text-slate-900 focus:border-[#1E1B4B] focus:outline-none"
+                    {/* Two clear buttons inside Holy Communion: + Bloc liturgique & + Bloc de chant */}
+                    <div className="pt-1 flex flex-wrap items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={handleAddCommunionLiturgyBlock}
+                        className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium border border-stone-300 bg-white text-slate-800 rounded-sm hover:border-slate-900 hover:text-slate-950 transition-colors"
                       >
-                        <option value="">{t('versionOptional')}</option>
-                        {BIBLE_VERSIONS.map((v) => (
-                          <option key={v} value={v}>
-                            {v}
-                          </option>
-                        ))}
-                      </select>
+                        <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                        <BookOpen
+                          className="w-3.5 h-3.5 text-slate-600"
+                          aria-hidden="true"
+                        />
+                        <span>{t('addLiturgyBlockButton')}</span>
+                      </button>
 
-                      <textarea
-                        rows={2}
-                        value={block.scriptureText}
-                        onChange={(e) =>
-                          handleUpdateLiturgyBlock(block._key, {
-                            scriptureText: e.target.value,
-                          })
-                        }
-                        placeholder={t('scriptureTextPlaceholder')}
-                        className="rounded-sm border border-stone-300 bg-white px-2.5 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#1E1B4B] focus:outline-none sm:col-span-3"
-                      />
+                      <button
+                        type="button"
+                        onClick={handleAddCommunionSongBlock}
+                        className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium border border-slate-950 bg-white text-slate-950 rounded-sm hover:bg-stone-50 transition-colors"
+                      >
+                        <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                        <Music
+                          className="w-3.5 h-3.5 text-slate-600"
+                          aria-hidden="true"
+                        />
+                        <span>{t('addSongBlockButton')}</span>
+                      </button>
                     </div>
-                  )}
+                  </div>
+
+                  {/* Liturgical Notes */}
+                  <div>
+                    <label
+                      htmlFor="wp-communion-notes"
+                      className="block text-[11px] uppercase tracking-[0.16em] font-medium text-slate-600 mb-1.5"
+                    >
+                      {t('communion.notesLabel')}
+                    </label>
+                    <textarea
+                      id="wp-communion-notes"
+                      rows={3}
+                      value={draft.holyCommunion.notes}
+                      onChange={(e) =>
+                        handleUpdateCommunion({ notes: e.target.value })
+                      }
+                      placeholder={t('communion.notesPlaceholder')}
+                      className="w-full px-3 py-2 text-xs border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                    />
+                  </div>
                 </div>
-              );
-            })}
-          </div>
-        </div>
+              )}
+            </section>
 
-        {/* Feedback & Save Button */}
-        {successMessage && (
-          <p
-            role="status"
-            className="flex items-center gap-2 rounded-sm border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800"
-          >
-            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{successMessage}</span>
-          </p>
-        )}
+            {/* Empty Song Block Gentle Note */}
+            {hasEmptySongBlock && (
+              <p className="text-xs text-amber-900 border border-amber-200 bg-amber-50/70 rounded-sm px-4 py-2.5">
+                {t('emptySongBlockSaveNote')}
+              </p>
+            )}
 
-        {errorMessage && (
-          <p
-            role="alert"
-            className="rounded-sm border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700"
-          >
-            {errorMessage}
-          </p>
-        )}
-
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
-          <button
-            type="submit"
-            disabled={isSaving}
-            className="btn-brand-primary w-full cursor-pointer justify-center py-3 sm:w-auto sm:px-7 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <Save className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{isSaving ? t('savingButton') : t('saveButton')}</span>
-          </button>
-        </div>
-      </form>
-
-      {/* Quick Create Song Modal/Drawer */}
-      {showQuickSongForm && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="quick-song-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs"
-        >
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-sm border border-stone-200 bg-white p-6 shadow-2xl">
-            <div className="flex items-start justify-between gap-3 border-b border-stone-200 pb-4">
-              <div>
-                <p className="text-[11px] font-medium tracking-[0.2em] text-amber-700 uppercase">
-                  {t('quickSong.eyebrow')}
-                </p>
-                <h3
-                  id="quick-song-modal-title"
-                  className="mt-1 font-serif text-xl font-semibold text-slate-950"
-                >
-                  {t('quickSong.title')}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowQuickSongForm(false)}
-                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-sm border border-stone-200 text-slate-500 hover:border-slate-500 hover:text-slate-950"
+            {/* Feedback & Dual Save Actions (Draft vs Publish) */}
+            {errorMessage && (
+              <div
+                role="alert"
+                className="border border-red-200 bg-red-50 rounded-sm px-4 py-3 text-sm text-red-800"
               >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
+                {errorMessage}
+              </div>
+            )}
+
+            {successMessage && (
+              <div
+                role="status"
+                className="border border-emerald-200 bg-emerald-50 rounded-sm px-4 py-3 text-sm text-emerald-900 flex items-center gap-2"
+              >
+                <CheckCircle2
+                  className="w-4 h-4 text-emerald-700 shrink-0"
+                  aria-hidden="true"
+                />
+                <span>{successMessage}</span>
+              </div>
+            )}
+
+            <div className="pt-4 border-t border-stone-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <p className="text-xs text-slate-500">{t('publishSyncHint')}</p>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  disabled={savingMode !== null}
+                  onClick={() => void savePlan(false)}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium border border-stone-300 bg-white text-slate-800 rounded-sm hover:border-slate-900 hover:text-slate-950 disabled:opacity-60 transition-colors"
+                >
+                  <Save className="w-4 h-4" aria-hidden="true" />
+                  <span>
+                    {savingMode === 'draft'
+                      ? t('savingDraftButton')
+                      : t('saveDraftButton')}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={savingMode !== null}
+                  onClick={() => void savePlan(true)}
+                  className="inline-flex items-center justify-center gap-2 px-6 py-2.5 text-sm font-semibold bg-slate-900 text-white rounded-sm hover:bg-slate-800 disabled:opacity-60 transition-colors"
+                >
+                  <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                  <span>
+                    {savingMode === 'publish'
+                      ? t('publishingButton')
+                      : t('publishPlanButton')}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* ================================================================= */}
+      {/* SUB-TAB 2: RÉPERTOIRE DES CHANTS (INDEPENDENT)                    */}
+      {/* ================================================================= */}
+      {activeSubTab === 'songs' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left Column: Browse & Search Repertoire */}
+          <div className="lg:col-span-7 border border-stone-200 rounded-sm bg-white overflow-hidden">
+            <div className="p-4 sm:p-5 border-b border-stone-200 bg-stone-50/70 space-y-3">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <p className="text-[11px] uppercase tracking-[0.2em] font-medium text-amber-800">
+                    {t('repertoire.listEyebrow')}
+                  </p>
+                  <h2 className="mt-1 font-serif text-lg font-bold tracking-tight text-slate-950">
+                    {t('repertoire.listTitle')} ({filteredRepertoireSongs.length})
+                  </h2>
+                </div>
+
+                {/* Language Filter (editorial, zero pill badges) */}
+                <div className="flex items-center gap-1 border border-stone-300 rounded-sm bg-white p-0.5">
+                  {(['ALL', 'FR', 'KR', 'EN'] as const).map((lang) => (
+                    <button
+                      key={lang}
+                      type="button"
+                      onClick={() => setRepertoireLangFilter(lang)}
+                      className={`px-2.5 py-1 text-[11px] uppercase tracking-[0.14em] font-medium rounded-sm transition-colors ${
+                        repertoireLangFilter === lang
+                          ? 'bg-slate-950 text-white'
+                          : 'text-slate-600 hover:text-slate-950'
+                      }`}
+                    >
+                      {lang === 'ALL' ? t('repertoire.filterAll') : lang}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="relative">
+                <Search
+                  className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={repertoireSearch}
+                  onChange={(e) => setRepertoireSearch(e.target.value)}
+                  placeholder={t('pickerPlaceholder')}
+                  className="w-full pl-9 pr-3 py-2 text-sm border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                />
+              </div>
             </div>
 
-            <form onSubmit={handleQuickCreateSong} className="mt-4 space-y-4">
+            <div className="divide-y divide-stone-100 max-h-[640px] overflow-y-auto">
+              {filteredRepertoireSongs.length === 0 ? (
+                <p className="p-6 text-sm text-slate-500">
+                  {t('repertoire.emptyList')}
+                </p>
+              ) : (
+                filteredRepertoireSongs.map((song) => {
+                  const ref = formatSongReference(song);
+                  const isSelectedForEdit = editingSongId === song._id;
+                  const hasLyrics = Boolean(song.lyrics?.trim());
+
+                  return (
+                    <div
+                      key={song._id}
+                      className={`px-4 py-3 flex items-center justify-between gap-3 transition-colors ${
+                        isSelectedForEdit ? 'bg-amber-50/50' : 'hover:bg-stone-50/70'
+                      }`}
+                    >
+                      <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                        <Music
+                          className="w-4 h-4 text-slate-400 mt-0.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-slate-950 truncate">
+                            {song.title}
+                          </p>
+                          <p className="mt-0.5 text-[11px] uppercase tracking-[0.14em] text-slate-500 flex flex-wrap items-center gap-x-2">
+                            <span>
+                              {[ref, song.language].filter(Boolean).join(' · ')}
+                            </span>
+                            {song.defaultKey && (
+                              <span className="inline-flex items-center gap-0.5 text-slate-700 font-semibold">
+                                <Music2
+                                  className="w-3 h-3"
+                                  aria-hidden="true"
+                                />
+                                <span>{song.defaultKey}</span>
+                              </span>
+                            )}
+                            <span>
+                              ·{' '}
+                              {hasLyrics
+                                ? t('repertoire.hasLyrics')
+                                : t('repertoire.noLyrics')}
+                            </span>
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleStartEditSong(song)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-stone-300 rounded-sm bg-white text-slate-700 hover:border-slate-900 hover:text-slate-950 transition-colors shrink-0"
+                      >
+                        <Pencil className="w-3 h-3" aria-hidden="true" />
+                        <span>{t('repertoire.editButton')}</span>
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          {/* Right Column: Create or Edit Song in Sanity */}
+          <div className="lg:col-span-5 lg:sticky lg:top-24 border border-stone-200 rounded-sm bg-white p-5 space-y-4">
+            <div className="flex items-start justify-between gap-3 border-b border-stone-200 pb-3">
+              <div>
+                <p className="text-[11px] uppercase tracking-[0.2em] font-medium text-amber-800">
+                  {t('repertoire.formEyebrow')}
+                </p>
+                <h2 className="mt-1 font-serif text-lg font-bold tracking-tight text-slate-950">
+                  {editingSongId
+                    ? t('repertoire.formEditTitle')
+                    : t('repertoire.formNewTitle')}
+                </h2>
+              </div>
+
+              {editingSongId && (
+                <button
+                  type="button"
+                  onClick={handleResetSongForm}
+                  className="text-xs font-medium text-slate-600 hover:text-slate-950 underline underline-offset-4"
+                >
+                  {t('repertoire.cancelEdit')}
+                </button>
+              )}
+            </div>
+
+            <form onSubmit={handleSaveRepertoireSong} className="space-y-4">
               <div>
                 <label
-                  htmlFor="qs-title"
-                  className="block text-[11px] font-medium tracking-[0.16em] text-slate-600 uppercase"
+                  htmlFor="rep-song-title"
+                  className="block text-[11px] uppercase tracking-[0.16em] font-medium text-slate-600 mb-1.5"
                 >
-                  {t('quickSong.songTitleLabel')} *
+                  {t('repertoire.songTitleLabel')} *
                 </label>
                 <input
-                  id="qs-title"
+                  id="rep-song-title"
                   type="text"
                   required
-                  autoFocus
-                  value={quickTitle}
-                  onChange={(e) => setQuickTitle(e.target.value)}
-                  placeholder={t('quickSong.songTitlePlaceholder')}
-                  className="mt-1.5 w-full rounded-sm border border-stone-300 bg-[#FAF8F5] px-3 py-2.5 text-sm text-slate-950 focus:border-[#1E1B4B] focus:bg-white focus:outline-none"
+                  value={songTitle}
+                  onChange={(e) => setSongTitle(e.target.value)}
+                  placeholder={t('repertoire.songTitlePlaceholder')}
+                  className="w-full px-3 py-2 text-sm border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
                 />
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div>
-                  <label
-                    htmlFor="qs-lang"
-                    className="block text-[11px] font-medium tracking-[0.16em] text-slate-600 uppercase"
-                  >
-                    {t('quickSong.languageLabel')}
-                  </label>
-                  <select
-                    id="qs-lang"
-                    value={quickLanguage}
-                    onChange={(e) =>
-                      setQuickLanguage(e.target.value as SongLanguage)
-                    }
-                    className="mt-1.5 w-full rounded-sm border border-stone-300 bg-[#FAF8F5] px-2.5 py-2.5 text-sm text-slate-950 focus:border-[#1E1B4B] focus:bg-white focus:outline-none"
-                  >
-                    <option value="FR">FR</option>
-                    <option value="KR">KR</option>
-                    <option value="EN">EN</option>
-                  </select>
+              {/* Language selector (FR / KR / EN) */}
+              <div>
+                <span className="block text-[11px] uppercase tracking-[0.16em] font-medium text-slate-600 mb-1.5">
+                  {t('repertoire.languageLabel')} *
+                </span>
+                <div className="grid grid-cols-3 gap-2">
+                  {(
+                    [
+                      { value: 'FR', label: 'Français (FR)' },
+                      { value: 'KR', label: 'Kreyòl (KR)' },
+                      { value: 'EN', label: 'English (EN)' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setSongLanguage(opt.value)}
+                      className={`px-2.5 py-2 text-xs font-medium border rounded-sm transition-colors ${
+                        songLanguage === opt.value
+                          ? 'border-slate-950 bg-slate-950 text-white'
+                          : 'border-stone-300 bg-white text-slate-700 hover:border-slate-900'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
                 </div>
+              </div>
 
-                <div>
+              {/* Hymn Book & Number */}
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                <div
+                  className={
+                    songHymnBook === 'Libre' ? 'sm:col-span-12' : 'sm:col-span-8'
+                  }
+                >
                   <label
-                    htmlFor="qs-book"
-                    className="block text-[11px] font-medium tracking-[0.16em] text-slate-600 uppercase"
+                    htmlFor="rep-song-book"
+                    className="block text-[11px] uppercase tracking-[0.16em] font-medium text-slate-600 mb-1.5"
                   >
-                    {t('quickSong.hymnBookLabel')}
+                    {t('repertoire.hymnBookLabel')} *
                   </label>
                   <select
-                    id="qs-book"
-                    value={quickHymnBook}
-                    onChange={(e) => setQuickHymnBook(e.target.value)}
-                    className="mt-1.5 w-full rounded-sm border border-stone-300 bg-[#FAF8F5] px-2.5 py-2.5 text-sm text-slate-950 focus:border-[#1E1B4B] focus:bg-white focus:outline-none"
+                    id="rep-song-book"
+                    value={songHymnBook}
+                    onChange={(e) => setSongHymnBook(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
                   >
                     {HYMN_BOOKS.map((book) => (
                       <option key={book.value} value={book.value}>
@@ -1847,88 +3341,100 @@ export function WorshipPlanEditor({
                   </select>
                 </div>
 
-                <div>
-                  <label
-                    htmlFor="qs-number"
-                    className="block text-[11px] font-medium tracking-[0.16em] text-slate-600 uppercase"
-                  >
-                    {t('quickSong.hymnNumberLabel')}
-                  </label>
-                  <input
-                    id="qs-number"
-                    type="text"
-                    disabled={quickHymnBook === 'Libre'}
-                    value={quickHymnBook === 'Libre' ? '' : quickHymnNumber}
-                    onChange={(e) => setQuickHymnNumber(e.target.value)}
-                    placeholder="212"
-                    className="mt-1.5 w-full rounded-sm border border-stone-300 bg-[#FAF8F5] px-3 py-2.5 text-sm text-slate-950 disabled:opacity-45 focus:border-[#1E1B4B] focus:bg-white focus:outline-none"
-                  />
-                </div>
+                {songHymnBook !== 'Libre' && (
+                  <div className="sm:col-span-4">
+                    <label
+                      htmlFor="rep-song-number"
+                      className="block text-[11px] uppercase tracking-[0.16em] font-medium text-slate-600 mb-1.5"
+                    >
+                      {t('repertoire.hymnNumberLabel')}
+                    </label>
+                    <input
+                      id="rep-song-number"
+                      type="text"
+                      value={songHymnNumber}
+                      onChange={(e) => setSongHymnNumber(e.target.value)}
+                      placeholder="Ex. 212"
+                      className="w-full px-3 py-2 text-sm border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                    />
+                  </div>
+                )}
               </div>
 
+              {/* Default Key */}
               <div>
                 <label
-                  htmlFor="qs-key"
-                  className="flex items-center gap-1 text-[11px] font-medium tracking-[0.16em] text-slate-600 uppercase"
+                  htmlFor="rep-song-key"
+                  className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] font-medium text-slate-600 mb-1.5"
                 >
-                  <Music2 className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
-                  <span>{t('quickSong.defaultKeyLabel')}</span>
+                  <Music2 className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                  <span>{t('repertoire.defaultKeyLabel')}</span>
                 </label>
                 <input
-                  id="qs-key"
+                  id="rep-song-key"
                   type="text"
-                  list="wp-keys-list"
-                  value={quickDefaultKey}
-                  onChange={(e) => setQuickDefaultKey(e.target.value)}
-                  placeholder="Ab"
-                  className="mt-1.5 w-full rounded-sm border border-stone-300 bg-[#FAF8F5] px-3 py-2 text-sm text-slate-950 focus:border-[#1E1B4B] focus:bg-white focus:outline-none"
+                  list="edpd-musical-keys"
+                  value={songDefaultKey}
+                  onChange={(e) => setSongDefaultKey(e.target.value)}
+                  placeholder="Ex. Ab, G, Bb"
+                  className="w-full px-3 py-2 text-sm border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
                 />
               </div>
 
+              {/* Lyrics */}
               <div>
                 <label
-                  htmlFor="qs-lyrics"
-                  className="block text-[11px] font-medium tracking-[0.16em] text-slate-600 uppercase"
+                  htmlFor="rep-song-lyrics"
+                  className="block text-[11px] uppercase tracking-[0.16em] font-medium text-slate-600 mb-1.5"
                 >
-                  {t('quickSong.lyricsLabel')}
+                  {t('repertoire.lyricsLabel')}
                 </label>
                 <textarea
-                  id="qs-lyrics"
-                  rows={6}
-                  value={quickLyrics}
-                  onChange={(e) => setQuickLyrics(e.target.value)}
-                  placeholder={t('quickSong.lyricsPlaceholder')}
-                  className="mt-1.5 w-full rounded-sm border border-stone-300 bg-[#FAF8F5] px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E1B4B] focus:bg-white focus:outline-none"
+                  id="rep-song-lyrics"
+                  rows={8}
+                  value={songLyrics}
+                  onChange={(e) => setSongLyrics(e.target.value)}
+                  placeholder={t('repertoire.lyricsPlaceholder')}
+                  className="w-full px-3 py-2 text-xs leading-relaxed border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
                 />
               </div>
 
-              {quickSongError && (
-                <p
+              {songFormError && (
+                <div
                   role="alert"
-                  className="rounded-sm border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+                  className="border border-red-200 bg-red-50 rounded-sm px-3 py-2 text-xs text-red-800"
                 >
-                  {quickSongError}
-                </p>
+                  {songFormError}
+                </div>
               )}
 
-              <div className="flex items-center justify-end gap-2.5 border-t border-stone-200 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setShowQuickSongForm(false)}
-                  className="btn-brand-secondary px-4 py-2 text-xs"
+              {songFormSuccess && (
+                <div
+                  role="status"
+                  className="border border-emerald-200 bg-emerald-50 rounded-sm px-3 py-2 text-xs text-emerald-900 flex items-center gap-2"
                 >
-                  {t('quickSong.cancelButton')}
-                </button>
-                <button
-                  type="submit"
-                  disabled={isCreatingSong}
-                  className="btn-brand-primary cursor-pointer px-5 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {isCreatingSong
-                    ? t('quickSong.creatingButton')
-                    : t('quickSong.submitButton')}
-                </button>
-              </div>
+                  <CheckCircle2
+                    className="w-3.5 h-3.5 text-emerald-700 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>{songFormSuccess}</span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={isSavingSong}
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold bg-slate-950 text-white rounded-sm hover:bg-slate-800 disabled:opacity-60 transition-colors"
+              >
+                <Save className="w-4 h-4" aria-hidden="true" />
+                <span>
+                  {isSavingSong
+                    ? t('repertoire.savingButton')
+                    : editingSongId
+                      ? t('repertoire.updateButton')
+                      : t('repertoire.submitButton')}
+                </span>
+              </button>
             </form>
           </div>
         </div>

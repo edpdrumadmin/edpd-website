@@ -253,7 +253,11 @@ async function WorshipPlanContent({
         theme={theme}
       />
 
-      <WorshipTimeline items={orderOfService} theme={theme} />
+      <WorshipTimeline
+        items={orderOfService}
+        holyCommunion={plan.holyCommunion}
+        theme={theme}
+      />
     </div>
   );
 }

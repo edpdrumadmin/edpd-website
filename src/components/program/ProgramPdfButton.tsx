@@ -321,6 +321,34 @@ export function ProgramPdfButton({ program }: ProgramPdfButtonProps) {
         );
       }
 
+      const announcementsText = program.announcements?.trim();
+      if (announcementsText) {
+        y += isVeryDense ? 2.5 : 4;
+        ensureSpace(16);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(isVeryDense ? 10 : 11);
+        doc.setTextColor(180, 83, 9); // Amber-700
+        doc.text('Annonces de la semaine', marginX, y);
+        y += 2;
+        doc.setDrawColor(180, 83, 9);
+        doc.setLineWidth(0.35);
+        doc.line(marginX, y, pageWidth - marginX, y);
+        y += 5;
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(notesFontSize + 0.5);
+        doc.setTextColor(30, 41, 59);
+        const announcementLines = doc.splitTextToSize(
+          announcementsText,
+          contentWidth,
+        ) as string[];
+        for (const line of announcementLines) {
+          ensureSpace(lineHeight);
+          doc.text(line, marginX, y);
+          y += lineHeight - 0.3;
+        }
+      }
+
       /* Subtle Footer on Every Page */
       const totalPages = doc.getNumberOfPages();
       for (let pageNum = 1; pageNum <= totalPages; pageNum += 1) {

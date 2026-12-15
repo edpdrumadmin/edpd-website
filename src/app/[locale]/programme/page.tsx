@@ -332,6 +332,27 @@ async function SundayProgramContent({
               <ScheduleList items={communionItems} accent="communion" />
             </section>
           )}
+
+          {/* Weekly Announcements (optional) */}
+          {program.announcements?.trim() && (
+            <section
+              aria-labelledby="weekly-announcements-heading"
+              className="rounded-sm border border-stone-200 bg-[#FAF8F5] p-6 sm:p-8 print:bg-white print:p-0 print:pt-4"
+            >
+              <div className="mb-4 flex items-center gap-3 border-b border-stone-200 pb-3">
+                <span className="h-px w-7 bg-amber-700" aria-hidden="true" />
+                <h2
+                  id="weekly-announcements-heading"
+                  className="text-[11px] font-semibold tracking-[0.22em] text-amber-800 uppercase"
+                >
+                  {t('announcementsTitle')}
+                </h2>
+              </div>
+              <p className="whitespace-pre-line text-sm leading-relaxed text-slate-800 sm:text-[15px]">
+                {program.announcements.trim()}
+              </p>
+            </section>
+          )}
         </div>
       </article>
     </div>

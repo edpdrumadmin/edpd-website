@@ -7,13 +7,17 @@ import type { SundayProgram, SundayProgramSummary } from './types';
 const SUNDAY_PROGRAM_PROJECTION = `{
   _id,
   serviceDate,
+  isPublished,
   yearTheme,
   subject,
   readingText,
   baseText,
   preacher,
+  announcements,
   serviceSchedule[] {
     _key,
+    startTime,
+    endTime,
     timeRange,
     role,
     person,
@@ -22,6 +26,8 @@ const SUNDAY_PROGRAM_PROJECTION = `{
   includeCommunion,
   communionSchedule[] {
     _key,
+    startTime,
+    endTime,
     timeRange,
     role,
     person,
@@ -30,15 +36,15 @@ const SUNDAY_PROGRAM_PROJECTION = `{
 }`;
 
 export const LATEST_SUNDAY_PROGRAM_QUERY = defineQuery(`
-  *[_type == "sundayProgram"] | order(serviceDate desc)[0] ${SUNDAY_PROGRAM_PROJECTION}
+  *[_type == "sundayProgram" && isPublished != false] | order(serviceDate desc)[0] ${SUNDAY_PROGRAM_PROJECTION}
 `);
 
 export const SUNDAY_PROGRAM_BY_DATE_QUERY = defineQuery(`
-  *[_type == "sundayProgram" && serviceDate == $date] | order(_updatedAt desc)[0] ${SUNDAY_PROGRAM_PROJECTION}
+  *[_type == "sundayProgram" && isPublished != false && serviceDate == $date] | order(_updatedAt desc)[0] ${SUNDAY_PROGRAM_PROJECTION}
 `);
 
 export const RECENT_SUNDAY_PROGRAMS_QUERY = defineQuery(`
-  *[_type == "sundayProgram"] | order(serviceDate desc)[0...$limit] {
+  *[_type == "sundayProgram" && isPublished != false] | order(serviceDate desc)[0...$limit] {
     _id,
     serviceDate,
     subject,

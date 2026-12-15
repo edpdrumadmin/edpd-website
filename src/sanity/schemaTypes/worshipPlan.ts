@@ -54,6 +54,15 @@ export const worshipPlanType = defineType({
       description: "Ex. « Plan d'adoration - 06 Décembre 2026 »",
     }),
     defineField({
+      name: 'isPublished',
+      title: 'Publié sur le site',
+      type: 'boolean',
+      group: 'general',
+      initialValue: true,
+      description:
+        'Actif : visible sur /plan-adoration et /chants. Désactivé : conservé en brouillon dans /admin.',
+    }),
+    defineField({
       name: 'leader',
       title: 'Leader de louange',
       type: 'reference',
@@ -464,6 +473,228 @@ export const worshipPlanType = defineType({
         }),
       ],
     }),
+    defineField({
+      name: 'holyCommunion',
+      title: 'Sainte-Cène (optionnel)',
+      type: 'object',
+      group: 'service',
+      description:
+        'Section dédiée à la Sainte-Cène (officiant, lecture biblique, chants et notes liturgiques).',
+      fields: [
+        defineField({
+          name: 'enabled',
+          title: 'Inclure la Sainte-Cène dans ce plan',
+          type: 'boolean',
+          initialValue: false,
+        }),
+        defineField({
+          name: 'officiant',
+          title: 'Officiant / Pasteur',
+          type: 'string',
+          description: 'Ex. « Pasteur Nikes GOIN »',
+          hidden: ({ parent }) => !parent?.enabled,
+        }),
+        defineField({
+          name: 'scripture',
+          title: 'Lecture biblique',
+          type: 'string',
+          description: 'Ex. « 1 Corinthiens 11 : 23-26 »',
+          hidden: ({ parent }) => !parent?.enabled,
+        }),
+        defineField({
+          name: 'items',
+          title: 'Déroulement de la Sainte-Cène (Blocs liturgiques & Chants)',
+          type: 'array',
+          description:
+            'Alternez librement blocs liturgiques (prière, lecture, exhortation…) et blocs de chants pour la Sainte-Cène.',
+          hidden: ({ parent }) => !parent?.enabled,
+          of: [
+            defineArrayMember({
+              name: 'songBlock',
+              title: 'Bloc de chants',
+              type: 'object',
+              fields: [
+                defineField({
+                  name: 'momentLabel',
+                  title: 'Intitulé du moment',
+                  type: 'string',
+                  initialValue: 'Sainte-Cène',
+                }),
+                defineField({
+                  name: 'blockKey',
+                  title: 'Tonalité du bloc (optionnel)',
+                  type: 'string',
+                }),
+                defineField({
+                  name: 'songs',
+                  title: 'Chants',
+                  type: 'array',
+                  of: [
+                    defineArrayMember({
+                      name: 'songEntry',
+                      title: 'Chant',
+                      type: 'object',
+                      fields: [
+                        defineField({
+                          name: 'song',
+                          title: 'Chant du répertoire',
+                          type: 'reference',
+                          to: [{ type: 'song' }],
+                          validation: (rule) =>
+                            rule
+                              .required()
+                              .error('Sélectionne un chant dans le répertoire.'),
+                        }),
+                        defineField({
+                          name: 'customKey',
+                          title: 'Tonalité (optionnel)',
+                          type: 'string',
+                        }),
+                      ],
+                    }),
+                  ],
+                }),
+              ],
+            }),
+            defineArrayMember({
+              name: 'liturgyBlock',
+              title: 'Étape liturgique',
+              type: 'object',
+              fields: [
+                defineField({
+                  name: 'type',
+                  title: "Type d'étape",
+                  type: 'string',
+                  options: {
+                    list: [
+                      { title: "Prière d'invocation", value: 'invocation' },
+                      { title: 'Lecture biblique', value: 'scripture' },
+                      {
+                        title: 'Lecture Sainte-Cène',
+                        value: 'communion_scripture',
+                      },
+                      { title: 'Message / Prédication', value: 'sermon' },
+                      { title: 'Autre moment / Annonces', value: 'other' },
+                    ],
+                  },
+                  initialValue: 'communion_scripture',
+                  validation: (rule) => rule.required(),
+                }),
+                defineField({
+                  name: 'person',
+                  title: 'Intervenant',
+                  type: 'string',
+                }),
+                defineField({
+                  name: 'scriptureReference',
+                  title: 'Référence biblique (optionnel)',
+                  type: 'string',
+                }),
+                defineField({
+                  name: 'bibleVersion',
+                  title: 'Version de la Bible',
+                  type: 'string',
+                  options: {
+                    list: [
+                      { title: 'Louis Segond 1910 - LSG', value: 'LSG' },
+                      { title: 'Nouvelle Édition de Genève - NEG', value: 'NEG' },
+                      { title: 'Segond 21 - S21', value: 'S21' },
+                      { title: 'Bible du Semeur - BDS', value: 'BDS' },
+                      { title: 'New International Version - NIV', value: 'NIV' },
+                      { title: 'King James Version - KJV', value: 'KJV' },
+                      { title: 'English Standard Version - ESV', value: 'ESV' },
+                      { title: 'New Living Translation - NLT', value: 'NLT' },
+                      { title: 'Bib Kreyòl - HTB', value: 'HTB' },
+                      { title: 'Autre version', value: 'Autre' },
+                    ],
+                  },
+                }),
+                defineField({
+                  name: 'customBibleVersion',
+                  title: 'Préciser la version',
+                  type: 'string',
+                  hidden: ({ parent }) => parent?.bibleVersion !== 'Autre',
+                }),
+                defineField({
+                  name: 'scriptureText',
+                  title: 'Texte du passage biblique',
+                  type: 'text',
+                  rows: 8,
+                }),
+              ],
+            }),
+          ],
+        }),
+        defineField({
+          name: 'songs',
+          title: 'Chants de la Sainte-Cène (format simplifié)',
+          type: 'array',
+          hidden: ({ parent }) => !parent?.enabled,
+          of: [
+            defineArrayMember({
+              name: 'communionSongEntry',
+              title: 'Chant',
+              type: 'object',
+              fields: [
+                defineField({
+                  name: 'song',
+                  title: 'Chant du répertoire',
+                  type: 'reference',
+                  to: [{ type: 'song' }],
+                  validation: (rule) =>
+                    rule
+                      .required()
+                      .error('Sélectionne un chant dans le répertoire.'),
+                }),
+                defineField({
+                  name: 'key',
+                  title: 'Tonalité (optionnel)',
+                  type: 'string',
+                  description:
+                    'Remplace la tonalité habituelle du chant pour ce moment.',
+                }),
+              ],
+              preview: {
+                select: {
+                  title: 'song.title',
+                  hymnBook: 'song.hymnBook',
+                  hymnNumber: 'song.hymnNumber',
+                  defaultKey: 'song.defaultKey',
+                  key: 'key',
+                },
+                prepare({ title, hymnBook, hymnNumber, defaultKey, key }) {
+                  const effectiveKey = key || defaultKey;
+                  const ref =
+                    hymnBook && hymnBook !== 'Libre' && hymnNumber
+                      ? `${hymnNumber} ${hymnBook}`
+                      : hymnBook || '';
+                  const subtitle = [
+                    ref,
+                    effectiveKey ? `Ton : ${effectiveKey}` : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' • ');
+
+                  return {
+                    title: title || 'Chant non sélectionné',
+                    subtitle,
+                  };
+                },
+              },
+            }),
+          ],
+        }),
+        defineField({
+          name: 'notes',
+          title: 'Notes liturgiques (optionnel)',
+          type: 'text',
+          rows: 4,
+          description:
+            'Indications particulières pour le moment de la Sainte-Cène.',
+          hidden: ({ parent }) => !parent?.enabled,
+        }),
+      ],
+    }),
   ],
   orderings: [
     {
@@ -484,8 +715,9 @@ export const worshipPlanType = defineType({
       leaderName: 'leader.name',
       adorationKey: 'adorationKey',
       kompaKey: 'kompaKey',
+      isPublished: 'isPublished',
     },
-    prepare({ title, date, leaderName, adorationKey, kompaKey }) {
+    prepare({ title, date, leaderName, adorationKey, kompaKey, isPublished }) {
       const keys = [
         adorationKey ? `Ador. ${adorationKey}` : '',
         kompaKey ? `Kompa ${kompaKey}` : '',
@@ -493,10 +725,11 @@ export const worshipPlanType = defineType({
         .filter(Boolean)
         .join(' / ');
 
+      const statusPrefix = isPublished === false ? '[Brouillon] ' : '';
       const subtitle = [date, leaderName, keys].filter(Boolean).join(' • ');
 
       return {
-        title: title || (date ? `Plan d'adoration — ${date}` : "Plan d'adoration"),
+        title: `${statusPrefix}${title || (date ? `Plan d'adoration — ${date}` : "Plan d'adoration")}`,
         subtitle,
       };
     },

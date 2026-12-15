@@ -28,15 +28,15 @@ const PUBLIC_CHANTS_PROJECTION = `{
 }`;
 
 export const LATEST_PUBLIC_CHANTS_QUERY = defineQuery(`
-  *[_type == "worshipPlan"] | order(date desc)[0] ${PUBLIC_CHANTS_PROJECTION}
+  *[_type == "worshipPlan" && isPublished != false] | order(date desc)[0] ${PUBLIC_CHANTS_PROJECTION}
 `);
 
 export const PUBLIC_CHANTS_BY_DATE_QUERY = defineQuery(`
-  *[_type == "worshipPlan" && date == $date] | order(_updatedAt desc)[0] ${PUBLIC_CHANTS_PROJECTION}
+  *[_type == "worshipPlan" && isPublished != false && date == $date] | order(_updatedAt desc)[0] ${PUBLIC_CHANTS_PROJECTION}
 `);
 
 export const RECENT_PUBLIC_CHANTS_ARCHIVE_QUERY = defineQuery(`
-  *[_type == "worshipPlan"] | order(date desc)[0...$limit] {
+  *[_type == "worshipPlan" && isPublished != false] | order(date desc)[0...$limit] {
     _id,
     date,
     title

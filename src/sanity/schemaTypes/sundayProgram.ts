@@ -8,6 +8,18 @@ function createScheduleItemMember() {
     title: 'Étape du programme',
     fields: [
       defineField({
+        name: 'startTime',
+        title: 'Heure de début (HH:MM)',
+        type: 'string',
+        description: 'Format 24 h (ex. 09:30)',
+      }),
+      defineField({
+        name: 'endTime',
+        title: 'Heure de fin (HH:MM)',
+        type: 'string',
+        description: 'Format 24 h (ex. 10:30)',
+      }),
+      defineField({
         name: 'timeRange',
         title: 'Créneau horaire',
         type: 'string',
@@ -82,6 +94,14 @@ export const sundayProgramType = defineType({
       validation: (rule) => rule.required(),
     }),
     defineField({
+      name: 'isPublished',
+      title: 'Publié sur le site',
+      type: 'boolean',
+      initialValue: true,
+      description:
+        'Actif : visible sur /programme et export PDF. Désactivé : conservé en brouillon dans /admin.',
+    }),
+    defineField({
       name: 'yearTheme',
       title: "Thème de l'année",
       type: 'string',
@@ -111,6 +131,14 @@ export const sundayProgramType = defineType({
       title: 'Messager',
       type: 'string',
       description: 'Exemple : Pasteur Nikes GOIN',
+    }),
+    defineField({
+      name: 'announcements',
+      title: 'Annonces de la semaine (optionnel)',
+      type: 'text',
+      rows: 4,
+      description:
+        'Annonces importantes de la semaine affichées dans le programme et le PDF.',
     }),
     defineField({
       name: 'serviceSchedule',
@@ -143,8 +171,15 @@ export const sundayProgramType = defineType({
       subject: 'subject',
       preacher: 'preacher',
       includeCommunion: 'includeCommunion',
+      isPublished: 'isPublished',
     },
-    prepare({ serviceDate, subject, preacher, includeCommunion }) {
+    prepare({
+      serviceDate,
+      subject,
+      preacher,
+      includeCommunion,
+      isPublished,
+    }) {
       const formattedDate = serviceDate
         ? new Intl.DateTimeFormat('fr-CA', {
             day: 'numeric',
@@ -153,7 +188,8 @@ export const sundayProgramType = defineType({
             timeZone: 'UTC',
           }).format(new Date(`${serviceDate}T12:00:00Z`))
         : 'Date non définie';
-      const title = `Dimanche ${formattedDate}${includeCommunion ? ' • Sainte-Cène' : ''}`;
+      const draftPrefix = isPublished === false ? '[Brouillon] ' : '';
+      const title = `${draftPrefix}Dimanche ${formattedDate}${includeCommunion ? ' • Sainte-Cène' : ''}`;
       const subtitle = [subject, preacher].filter(Boolean).join(' — ');
       return {
         title,

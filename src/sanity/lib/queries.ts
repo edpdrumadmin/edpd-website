@@ -9,6 +9,7 @@ const WORSHIP_PLAN_PROJECTION = `{
   date,
   "slug": slug.current,
   title,
+  isPublished,
   "leader": coalesce(leader->name, leader),
   "choristers": choristers[]{ "name": coalesce(@->name, @) }.name,
   "backup": backup[]{ "name": coalesce(@->name, @) }.name,
@@ -52,19 +53,67 @@ const WORSHIP_PLAN_PROJECTION = `{
       customBibleVersion,
       scriptureText
     }
+  },
+  holyCommunion {
+    enabled,
+    officiant,
+    scripture,
+    notes,
+    items[] {
+      _key,
+      _type,
+      _type == "songBlock" => {
+        momentLabel,
+        blockKey,
+        songs[] {
+          _key,
+          customKey,
+          song-> {
+            _id,
+            title,
+            language,
+            hymnBook,
+            hymnNumber,
+            defaultKey,
+            lyrics
+          }
+        }
+      },
+      _type == "liturgyBlock" => {
+        type,
+        person,
+        scriptureReference,
+        bibleVersion,
+        customBibleVersion,
+        scriptureText
+      }
+    },
+    songs[] {
+      _key,
+      "key": coalesce(key, customKey),
+      song-> {
+        _id,
+        title,
+        language,
+        hymnBook,
+        hymnNumber,
+        defaultKey,
+        lyrics
+      }
+    }
   }
 }`;
 
 export const LATEST_WORSHIP_PLAN_QUERY = defineQuery(
-  `*[_type == "worshipPlan" && defined(date)] | order(date desc)[0] ${WORSHIP_PLAN_PROJECTION}`,
+  `*[_type == "worshipPlan" && defined(date) && isPublished != false] | order(date desc)[0] ${WORSHIP_PLAN_PROJECTION}`,
 );
 
 export const WORSHIP_PLAN_BY_DATE_QUERY = defineQuery(
-  `*[_type == "worshipPlan" && (date == $date || slug.current == $date)][0] ${WORSHIP_PLAN_PROJECTION}`,
+  `*[_type == "worshipPlan" && isPublished != false && (date == $date || slug.current == $date)][0] ${WORSHIP_PLAN_PROJECTION}`,
 );
 
 export const WORSHIP_PLAN_ARCHIVES_QUERY = defineQuery(
-  `*[_type == "worshipPlan" && defined(date)] | order(date desc) {
+  `*[_type == "worshipPlan" && defined(date) && isPublished != false] | order(date desc) {
     _id,
     date,
     "slug": slug.current,
