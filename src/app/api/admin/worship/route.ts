@@ -6,6 +6,11 @@ import {
   canAccessWorshipAdmin,
   getAdminSessionFromCookies,
 } from '@/lib/adminAuth';
+import {
+  computeLeadersHistory,
+  enrichSongsWithUsageHistory,
+  type SongHistoryPlanInput,
+} from '@/lib/songHistory';
 import { apiVersion, dataset, isSanityConfigured, projectId } from '@/sanity/env';
 import type {
   DressCode,
@@ -144,6 +149,75 @@ const ADMIN_WORSHIP_DATA_QUERY = `{
     defaultKey,
     lyrics
   },
+  "historyPlans": *[_type == "worshipPlan" && isPublished != false && defined(date)] | order(date desc) {
+    _id,
+    date,
+    title,
+    isPublished,
+    "leader": coalesce(leader->name, leader),
+    "choristers": choristers[]{ "name": coalesce(@->name, @) }.name,
+    "backup": backup[]{ "name": coalesce(@->name, @) }.name,
+    adorationKey,
+    kompaKey,
+    dressCode {
+      isFreeChoice,
+      colors[] {
+        _key,
+        preset,
+        customName,
+        customHex
+      },
+      variantNote
+    },
+    "orderOfService": orderOfService[_type == "songBlock"] {
+      _key,
+      _type,
+      momentLabel,
+      blockKey,
+      songs[] {
+        _key,
+        customKey,
+        song-> {
+          _id,
+          title,
+          hymnBook,
+          hymnNumber,
+          defaultKey
+        }
+      }
+    },
+    holyCommunion {
+      enabled,
+      "items": items[_type == "songBlock"] {
+        _key,
+        _type,
+        momentLabel,
+        blockKey,
+        songs[] {
+          _key,
+          customKey,
+          song-> {
+            _id,
+            title,
+            hymnBook,
+            hymnNumber,
+            defaultKey
+          }
+        }
+      },
+      songs[] {
+        _key,
+        "key": coalesce(key, customKey),
+        song-> {
+          _id,
+          title,
+          hymnBook,
+          hymnNumber,
+          defaultKey
+        }
+      }
+    }
+  },
   "members": *[_type == "worshipMember" && active != false] | order(name asc) {
     _id,
     name,
@@ -210,6 +284,7 @@ export async function GET() {
       plans: [],
       songs: [],
       members: [],
+      leadersHistory: [],
     });
   }
 
@@ -222,14 +297,24 @@ export async function GET() {
     const data = await readClient.fetch<{
       plans?: WorshipPlan[];
       songs?: Song[];
+      historyPlans?: SongHistoryPlanInput[];
       members?: WorshipMemberDoc[];
     }>(ADMIN_WORSHIP_DATA_QUERY);
 
+    const plans = data?.plans ?? [];
+    const historySource = data?.historyPlans ?? plans;
+    const enrichedSongs = enrichSongsWithUsageHistory(
+      data?.songs ?? [],
+      historySource,
+    );
+    const leadersHistory = computeLeadersHistory(historySource);
+
     return NextResponse.json({
       ok: true,
-      plans: data?.plans ?? [],
-      songs: data?.songs ?? [],
+      plans,
+      songs: enrichedSongs,
       members: data?.members ?? [],
+      leadersHistory,
     });
   } catch (error) {
     console.error('[api/admin/worship] GET error:', error);
@@ -576,15 +661,25 @@ export async function POST(request: Request) {
     const freshData = await writeClient.fetch<{
       plans?: WorshipPlan[];
       songs?: Song[];
+      historyPlans?: SongHistoryPlanInput[];
       members?: WorshipMemberDoc[];
     }>(ADMIN_WORSHIP_DATA_QUERY);
+
+    const freshPlans = freshData?.plans ?? [];
+    const freshHistorySource = freshData?.historyPlans ?? freshPlans;
+    const enrichedSongs = enrichSongsWithUsageHistory(
+      freshData?.songs ?? [],
+      freshHistorySource,
+    );
+    const leadersHistory = computeLeadersHistory(freshHistorySource);
 
     return NextResponse.json({
       ok: true,
       savedId,
-      plans: freshData?.plans ?? [],
-      songs: freshData?.songs ?? [],
+      plans: freshPlans,
+      songs: enrichedSongs,
       members: freshData?.members ?? [],
+      leadersHistory,
     });
   } catch (error) {
     console.error('[api/admin/worship] POST error:', error);

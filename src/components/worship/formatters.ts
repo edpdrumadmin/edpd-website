@@ -1,10 +1,11 @@
 import type { AppLocale } from '@/i18n/routing';
+import { getHymnBookReferenceCode, isFreeSongBook } from '@/lib/hymnBooks';
 import type { Song } from '@/sanity/lib/types';
 
 /**
  * Formats a song reference according to EDPD hymn book sections:
- * e.g. 305 + CEF -> "305 CEF", 89 + CEK -> "89 CEK", 12 + MJF -> "12 MJF".
- * Returns null whenever hymnBook is empty, missing, or "Libre", or when hymnNumber is absent.
+ * e.g. 305 + CE_FR -> "305 CE (FR)", 305 + CEF -> "305 CEF", 12 + MJ -> "12 MJ".
+ * Returns null whenever hymnBook is empty, missing, "CHOEUR", or "Libre", or when hymnNumber is absent.
  */
 export function formatSongReference(
   song: Pick<Song, 'hymnBook' | 'hymnNumber'>,
@@ -12,11 +13,16 @@ export function formatSongReference(
   const number = song.hymnNumber?.trim();
   const book = song.hymnBook?.trim();
 
-  if (!book || book === 'Libre' || !number) {
+  if (!book || isFreeSongBook(book) || !number) {
     return null;
   }
 
-  return `${number} ${book}`;
+  const code = getHymnBookReferenceCode(book);
+  if (!code) {
+    return null;
+  }
+
+  return `${number} ${code}`;
 }
 
 /**

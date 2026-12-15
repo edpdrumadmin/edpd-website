@@ -5,6 +5,12 @@ import type { OutfitColorPreset } from '@/lib/outfitColors';
 export type SongLanguage = 'FR' | 'KR' | 'EN';
 
 export type HymnBook =
+  | 'CE_FR'
+  | 'CE_KR'
+  | 'MJ'
+  | 'VR'
+  | 'HCRL'
+  | 'CHOEUR'
   | 'CEF'
   | 'CEK'
   | 'MJF'
@@ -28,6 +34,10 @@ export interface Song {
   hymnNumber?: string | null;
   defaultKey?: string | null;
   lyrics?: string | null;
+  lastSungDate?: string | null;
+  lastSungLeader?: string | null;
+  lastSungKey?: string | null;
+  timesSung?: number | null;
 }
 
 export interface SongBlockEntry {
@@ -408,6 +418,10 @@ export interface PublicSong {
   hymnBook?: HymnBook | null;
   hymnNumber?: string | null;
   lyrics?: string | null;
+  lastSungDate?: string | null;
+  lastSungLeader?: string | null;
+  lastSungKey?: string | null;
+  timesSung?: number | null;
 }
 
 export interface PublicSongEntry {

@@ -7,7 +7,10 @@ import {
   ArrowUp,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
+  Copy,
   ExternalLink,
+  History,
   Music,
   Music2,
   Pencil,
@@ -19,8 +22,12 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { formatSongReference } from '@/components/worship/formatters';
+import {
+  formatSongReference,
+  formatWorshipDate,
+} from '@/components/worship/formatters';
 import { Link, useRouter } from '@/i18n/navigation';
+import type { AppLocale } from '@/i18n/routing';
 import {
   HEX_COLOR_PATTERN,
   OUTFIT_COLORS,
@@ -28,6 +35,10 @@ import {
   resolvePlanThemeColors,
   type OutfitColorPreset,
 } from '@/lib/outfitColors';
+import {
+  computeLeadersHistory,
+  type LeaderHistoryEntry,
+} from '@/lib/songHistory';
 import type {
   LiturgyBlockType,
   Song,
@@ -108,6 +119,7 @@ interface WorshipApiResponse {
   plans?: WorshipPlan[];
   songs?: Song[];
   members?: WorshipMemberSummary[];
+  leadersHistory?: LeaderHistoryEntry[];
 }
 
 interface SongMutationResponse {
@@ -395,6 +407,11 @@ export function WorshipPlanEditor({
   const [plans, setPlans] = useState<WorshipPlan[]>([]);
   const [songs, setSongs] = useState<Song[]>([]);
   const [members, setMembers] = useState<WorshipMemberSummary[]>([]);
+  const [leadersHistory, setLeadersHistory] = useState<LeaderHistoryEntry[]>(
+    [],
+  );
+  const [isLeaderDrawerOpen, setIsLeaderDrawerOpen] = useState(false);
+  const [selectedHistoryLeaderKey, setSelectedHistoryLeaderKey] = useState('');
   const [draft, setDraft] = useState<PlanDraft | null>(null);
 
   const [isLoading, setIsLoading] = useState(true);
@@ -451,9 +468,17 @@ export function WorshipPlanEditor({
         }
 
         const loadedPlans = data.plans ?? [];
+        const loadedHistory =
+          data.leadersHistory ?? computeLeadersHistory(loadedPlans);
         setPlans(loadedPlans);
         setSongs(data.songs ?? []);
         setMembers(data.members ?? []);
+        setLeadersHistory(loadedHistory);
+        if (loadedHistory.length > 0) {
+          setSelectedHistoryLeaderKey((current) =>
+            current || loadedHistory[0].normalizedKey,
+          );
+        }
 
         setDraft((current) => {
           if (current) return current;
@@ -547,6 +572,79 @@ export function WorshipPlanEditor({
     setSuccessMessage(null);
     setOpenSearchBlockKey(null);
     setDraft(createEmptyDraft(computeNextSundayIso()));
+  }
+
+  function handleReuseLeaderLastService(entry: LeaderHistoryEntry) {
+    setErrorMessage(null);
+    setOpenSearchBlockKey(null);
+
+    const songsById = new Map<string, Song>();
+    for (const s of songs) {
+      songsById.set(s._id, s);
+    }
+
+    const toEditorSongBlock = (
+      block: LeaderHistoryEntry['lastService']['songBlocks'][number],
+    ): EditorSongBlock => ({
+      _key: generateLocalKey(block.isCommunion ? 'cblk' : 'blk'),
+      _type: 'songBlock',
+      momentLabel: block.momentLabel,
+      blockKey: block.blockKey ?? '',
+      songs: block.songs.map((item) => {
+        const catalogSong = songsById.get(item.songId);
+        const resolvedSong: Song = catalogSong ?? {
+          _id: item.songId,
+          title: item.title,
+          language: 'FR',
+          hymnBook: item.hymnBook,
+          hymnNumber: item.hymnNumber,
+          defaultKey: item.key,
+          lyrics: null,
+        };
+        return {
+          _key: generateLocalKey(block.isCommunion ? 'csong' : 'song'),
+          songId: item.songId,
+          song: resolvedSong,
+          customKey: item.key ?? '',
+        };
+      }),
+    });
+
+    const mainSongBlocks = entry.lastService.songBlocks
+      .filter((block) => !block.isCommunion)
+      .map(toEditorSongBlock);
+
+    const communionSongBlocks = entry.lastService.songBlocks
+      .filter((block) => block.isCommunion)
+      .map(toEditorSongBlock);
+
+    const baseDraft = createEmptyDraft(computeNextSundayIso());
+    setDraft({
+      ...baseDraft,
+      leader: entry.leaderName,
+      adorationKey: entry.lastService.adorationKey ?? '',
+      kompaKey: entry.lastService.kompaKey ?? '',
+      orderOfService:
+        mainSongBlocks.length > 0 ? mainSongBlocks : baseDraft.orderOfService,
+      holyCommunion: {
+        ...baseDraft.holyCommunion,
+        enabled: communionSongBlocks.length > 0,
+        items: communionSongBlocks,
+      },
+    });
+
+    const formattedDate = formatWorshipDate(
+      entry.lastService.date,
+      locale as AppLocale,
+      'short',
+    );
+    setSuccessMessage(
+      t('leaderDrawer.reusedFeedback', {
+        leader: entry.leaderName,
+        date: formattedDate,
+      }),
+    );
+    setIsLeaderDrawerOpen(false);
   }
 
   // --- Team handlers ---
@@ -1047,8 +1145,17 @@ export function WorshipPlanEditor({
 
       const savedSong = data.song;
       setSongs((prev) => {
+        const existing = prev.find((item) => item._id === savedSong._id);
+        const mergedSong: Song = {
+          ...savedSong,
+          lastSungDate: existing?.lastSungDate ?? savedSong.lastSungDate ?? null,
+          lastSungLeader:
+            existing?.lastSungLeader ?? savedSong.lastSungLeader ?? null,
+          lastSungKey: existing?.lastSungKey ?? savedSong.lastSungKey ?? null,
+          timesSung: existing?.timesSung ?? savedSong.timesSung ?? 0,
+        };
         const withoutCurrent = prev.filter((item) => item._id !== savedSong._id);
-        return [...withoutCurrent, savedSong].sort((a, b) =>
+        return [...withoutCurrent, mergedSong].sort((a, b) =>
           a.title.localeCompare(b.title),
         );
       });
@@ -1242,9 +1349,12 @@ export function WorshipPlanEditor({
       }
 
       const freshPlans = data.plans ?? [];
+      const freshHistory =
+        data.leadersHistory ?? computeLeadersHistory(freshPlans);
       setPlans(freshPlans);
       if (data.songs) setSongs(data.songs);
       if (data.members) setMembers(data.members);
+      setLeadersHistory(freshHistory);
 
       const savedPlan = freshPlans.find((p) => p._id === data.savedId);
       if (savedPlan) {
@@ -1265,6 +1375,16 @@ export function WorshipPlanEditor({
     if (!draft) return;
     void savePlan(draft.isPublished);
   }
+
+  const activeHistoryLeader = useMemo(() => {
+    return (
+      leadersHistory.find(
+        (entry) => entry.normalizedKey === selectedHistoryLeaderKey,
+      ) ??
+      leadersHistory[0] ??
+      null
+    );
+  }, [leadersHistory, selectedHistoryLeaderKey]);
 
   if (isLoading || !draft) {
     return (
@@ -1454,6 +1574,213 @@ export function WorshipPlanEditor({
               </span>
             </div>
           </div>
+
+          {/* Discreet Collapsible Panel: Recent Services by Leader */}
+          {leadersHistory.length > 0 && activeHistoryLeader && (
+            <div className="border border-stone-200 rounded-sm bg-white">
+              <button
+                type="button"
+                aria-expanded={isLeaderDrawerOpen}
+                onClick={() => setIsLeaderDrawerOpen((prev) => !prev)}
+                className="w-full cursor-pointer px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-stone-50/70 transition-colors"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <History
+                    className="w-4 h-4 text-amber-800 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-900">
+                    {t('leaderDrawer.toggleTitle')}
+                  </span>
+                  <span
+                    className="text-stone-300"
+                    aria-hidden="true"
+                  >
+                    ·
+                  </span>
+                  <span className="text-xs text-slate-500">
+                    {t('leaderDrawer.leadersCount', {
+                      count: leadersHistory.length,
+                    })}
+                  </span>
+                </div>
+                <ChevronDown
+                  className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
+                    isLeaderDrawerOpen ? 'rotate-180 text-slate-900' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {isLeaderDrawerOpen && (
+                <div className="border-t border-stone-200 p-4 sm:p-5 space-y-4 bg-stone-50/40">
+                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                    <div className="flex-1 min-w-0">
+                      <label
+                        htmlFor="admin-leader-history-select"
+                        className="block text-[11px] uppercase tracking-[0.16em] font-medium text-slate-500 mb-1.5"
+                      >
+                        {t('leaderDrawer.selectLabel')}
+                      </label>
+                      <select
+                        id="admin-leader-history-select"
+                        value={activeHistoryLeader.normalizedKey}
+                        onChange={(event) =>
+                          setSelectedHistoryLeaderKey(event.target.value)
+                        }
+                        className="w-full px-3 py-2 text-sm border border-stone-300 rounded-sm bg-white text-slate-900 focus:outline-none focus:border-slate-900"
+                      >
+                        {leadersHistory.map((entry) => {
+                          const shortDate = formatWorshipDate(
+                            entry.lastService.date,
+                            locale as AppLocale,
+                            'short',
+                          );
+                          return (
+                            <option
+                              key={entry.normalizedKey}
+                              value={entry.normalizedKey}
+                            >
+                              {entry.leaderName} ({shortDate})
+                            </option>
+                          );
+                        })}
+                      </select>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleReuseLeaderLastService(activeHistoryLeader)
+                      }
+                      disabled={activeHistoryLeader.lastService.songs.length === 0}
+                      className="inline-flex cursor-pointer items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold uppercase tracking-wide border border-slate-950 bg-slate-950 text-white rounded-sm hover:bg-slate-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                    >
+                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{t('leaderDrawer.reuseButton')}</span>
+                    </button>
+                  </div>
+
+                  <div className="rounded-sm border border-stone-200 bg-white p-4 space-y-3">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-stone-200 pb-2.5">
+                      <div>
+                        <p className="text-[11px] uppercase tracking-[0.16em] font-medium text-amber-800">
+                          {t('leaderDrawer.latestLabel')} ·{' '}
+                          {formatWorshipDate(
+                            activeHistoryLeader.lastService.date,
+                            locale as AppLocale,
+                            'long',
+                          )}
+                        </p>
+                        <p className="mt-0.5 font-serif text-base font-semibold text-slate-950">
+                          {activeHistoryLeader.leaderName}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+                        {activeHistoryLeader.lastService.primaryKey && (
+                          <span className="inline-flex items-center gap-1 font-medium text-slate-800">
+                            <Music2
+                              className="w-3.5 h-3.5 text-slate-400"
+                              aria-hidden="true"
+                            />
+                            <span>
+                              {t('leaderDrawer.keyLabel')}:{' '}
+                              {activeHistoryLeader.lastService.primaryKey}
+                            </span>
+                          </span>
+                        )}
+                        {activeHistoryLeader.lastService.choristers.length >
+                          0 && (
+                          <span className="inline-flex items-center gap-1 text-slate-500">
+                            <Users
+                              className="w-3.5 h-3.5 text-slate-400"
+                              aria-hidden="true"
+                            />
+                            <span>
+                              {activeHistoryLeader.lastService.choristers.join(
+                                ', ',
+                              )}
+                            </span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {activeHistoryLeader.lastService.songBlocks.length === 0 ? (
+                      <p className="text-xs italic text-slate-500">
+                        {t('leaderDrawer.noSongs')}
+                      </p>
+                    ) : (
+                      <div className="space-y-3">
+                        {activeHistoryLeader.lastService.songBlocks.map(
+                          (block, idx) => (
+                            <div
+                              key={`${block.momentLabel}-${idx}`}
+                              className="space-y-1.5"
+                            >
+                              <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.14em] text-slate-500">
+                                <span className="font-semibold text-slate-700">
+                                  {block.momentLabel}
+                                </span>
+                                {block.blockKey && (
+                                  <span className="inline-flex items-center gap-1 font-medium text-slate-600">
+                                    <Music2
+                                      className="w-3 h-3 text-slate-400"
+                                      aria-hidden="true"
+                                    />
+                                    <span>{block.blockKey}</span>
+                                  </span>
+                                )}
+                              </div>
+                              <ul className="divide-y divide-stone-100 border-t border-stone-100">
+                                {block.songs.map((item) => {
+                                  const ref = formatSongReference({
+                                    hymnBook: item.hymnBook,
+                                    hymnNumber: item.hymnNumber,
+                                  });
+                                  return (
+                                    <li
+                                      key={item._key}
+                                      className="py-1.5 flex items-center justify-between gap-2 text-xs"
+                                    >
+                                      <span className="flex items-center gap-1.5 min-w-0">
+                                        <Music
+                                          className="w-3.5 h-3.5 text-slate-400 shrink-0"
+                                          aria-hidden="true"
+                                        />
+                                        <span className="font-serif text-sm text-slate-900 truncate">
+                                          {item.title}
+                                        </span>
+                                        {ref && (
+                                          <span className="text-[11px] uppercase tracking-[0.12em] text-amber-700 shrink-0">
+                                            · {ref}
+                                          </span>
+                                        )}
+                                      </span>
+                                      {item.key && (
+                                        <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 shrink-0">
+                                          <Music2
+                                            className="w-3 h-3 text-slate-400"
+                                            aria-hidden="true"
+                                          />
+                                          <span>{item.key}</span>
+                                        </span>
+                                      )}
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            </div>
+                          ),
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           <form onSubmit={handleFormSubmit} className="space-y-6">
             {/* ----------------------------------------------------------- */}
@@ -2161,6 +2488,13 @@ export function WorshipPlanEditor({
                                 ) : (
                                   matchingSongs.map((song) => {
                                     const ref = formatSongReference(song);
+                                    const formattedLastDate = song.lastSungDate
+                                      ? formatWorshipDate(
+                                          song.lastSungDate,
+                                          locale as AppLocale,
+                                          'short',
+                                        )
+                                      : null;
                                     return (
                                       <button
                                         key={song._id}
@@ -2173,10 +2507,46 @@ export function WorshipPlanEditor({
                                         }
                                         className="w-full text-left px-3 py-2 hover:bg-stone-50 flex items-center justify-between gap-3 transition-colors"
                                       >
-                                        <div className="min-w-0">
-                                          <p className="text-xs font-medium text-slate-950 truncate">
-                                            {song.title}
-                                          </p>
+                                        <div className="min-w-0 flex-1">
+                                          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                            <p className="text-xs font-medium text-slate-950 truncate">
+                                              {song.title}
+                                            </p>
+                                            <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                                              {formattedLastDate ? (
+                                                <>
+                                                  <span>
+                                                    {t('repertoire.lastSungShort', {
+                                                      date: formattedLastDate,
+                                                    })}
+                                                  </span>
+                                                  {song.lastSungKey && (
+                                                    <>
+                                                      <span
+                                                        aria-hidden="true"
+                                                        className="text-stone-300"
+                                                      >
+                                                        ·
+                                                      </span>
+                                                      <span className="inline-flex items-center gap-0.5 font-medium text-slate-600">
+                                                        <Music2
+                                                          className="w-2.5 h-2.5 text-slate-400"
+                                                          aria-hidden="true"
+                                                        />
+                                                        <span>
+                                                          {song.lastSungKey}
+                                                        </span>
+                                                      </span>
+                                                    </>
+                                                  )}
+                                                </>
+                                              ) : (
+                                                <span>
+                                                  {t('repertoire.neverSungShort')}
+                                                </span>
+                                              )}
+                                            </span>
+                                          </div>
                                           <p className="text-[11px] uppercase tracking-[0.14em] text-slate-500">
                                             {[ref, song.language]
                                               .filter(Boolean)
@@ -2783,6 +3153,14 @@ export function WorshipPlanEditor({
                                       ) : (
                                         matchingSongs.map((song) => {
                                           const ref = formatSongReference(song);
+                                          const formattedLastDate =
+                                            song.lastSungDate
+                                              ? formatWorshipDate(
+                                                  song.lastSungDate,
+                                                  locale as AppLocale,
+                                                  'short',
+                                                )
+                                              : null;
                                           return (
                                             <button
                                               key={song._id}
@@ -2795,10 +3173,51 @@ export function WorshipPlanEditor({
                                               }
                                               className="w-full text-left px-3 py-2 hover:bg-stone-50 flex items-center justify-between gap-3 transition-colors"
                                             >
-                                              <div className="min-w-0">
-                                                <p className="text-xs font-medium text-slate-950 truncate">
-                                                  {song.title}
-                                                </p>
+                                              <div className="min-w-0 flex-1">
+                                                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                                  <p className="text-xs font-medium text-slate-950 truncate">
+                                                    {song.title}
+                                                  </p>
+                                                  <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                                                    {formattedLastDate ? (
+                                                      <>
+                                                        <span>
+                                                          {t(
+                                                            'repertoire.lastSungShort',
+                                                            {
+                                                              date: formattedLastDate,
+                                                            },
+                                                          )}
+                                                        </span>
+                                                        {song.lastSungKey && (
+                                                          <>
+                                                            <span
+                                                              aria-hidden="true"
+                                                              className="text-stone-300"
+                                                            >
+                                                              ·
+                                                            </span>
+                                                            <span className="inline-flex items-center gap-0.5 font-medium text-slate-600">
+                                                              <Music2
+                                                                className="w-2.5 h-2.5 text-slate-400"
+                                                                aria-hidden="true"
+                                                              />
+                                                              <span>
+                                                                {song.lastSungKey}
+                                                              </span>
+                                                            </span>
+                                                          </>
+                                                        )}
+                                                      </>
+                                                    ) : (
+                                                      <span>
+                                                        {t(
+                                                          'repertoire.neverSungShort',
+                                                        )}
+                                                      </span>
+                                                    )}
+                                                  </span>
+                                                </div>
                                                 <p className="text-[11px] uppercase tracking-[0.14em] text-slate-500">
                                                   {[ref, song.language]
                                                     .filter(Boolean)
@@ -3186,6 +3605,13 @@ export function WorshipPlanEditor({
                   const ref = formatSongReference(song);
                   const isSelectedForEdit = editingSongId === song._id;
                   const hasLyrics = Boolean(song.lyrics?.trim());
+                  const formattedLastDate = song.lastSungDate
+                    ? formatWorshipDate(
+                        song.lastSungDate,
+                        locale as AppLocale,
+                        'short',
+                      )
+                    : null;
 
                   return (
                     <div
@@ -3200,9 +3626,72 @@ export function WorshipPlanEditor({
                           aria-hidden="true"
                         />
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-slate-950 truncate">
-                            {song.title}
-                          </p>
+                          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                            <p className="text-sm font-semibold text-slate-950 truncate">
+                              {song.title}
+                            </p>
+                            {formattedLastDate ? (
+                              <span className="inline-flex flex-wrap items-center gap-1 text-xs text-slate-500">
+                                <span>
+                                  {t('repertoire.lastSungShort', {
+                                    date: formattedLastDate,
+                                  })}
+                                </span>
+                                {song.lastSungLeader && (
+                                  <>
+                                    <span
+                                      aria-hidden="true"
+                                      className="text-stone-300"
+                                    >
+                                      ·
+                                    </span>
+                                    <span>
+                                      {t('repertoire.leaderShort', {
+                                        name: song.lastSungLeader,
+                                      })}
+                                    </span>
+                                  </>
+                                )}
+                                {song.lastSungKey && (
+                                  <>
+                                    <span
+                                      aria-hidden="true"
+                                      className="text-stone-300"
+                                    >
+                                      ·
+                                    </span>
+                                    <span className="inline-flex items-center gap-0.5 font-medium text-slate-600">
+                                      <Music2
+                                        className="w-3 h-3 text-slate-400"
+                                        aria-hidden="true"
+                                      />
+                                      <span>{song.lastSungKey}</span>
+                                    </span>
+                                  </>
+                                )}
+                                {typeof song.timesSung === 'number' &&
+                                  song.timesSung > 1 && (
+                                    <>
+                                      <span
+                                        aria-hidden="true"
+                                        className="text-stone-300"
+                                      >
+                                        ·
+                                      </span>
+                                      <span className="text-[11px] text-slate-400 tabular-nums">
+                                        {t('repertoire.timesSungShort', {
+                                          count: song.timesSung,
+                                        })}
+                                      </span>
+                                    </>
+                                  )}
+                              </span>
+                            ) : (
+                              <span className="text-xs text-slate-500">
+                                {t('repertoire.neverSungFull')}
+                              </span>
+                            )}
+                          </div>
                           <p className="mt-0.5 text-[11px] uppercase tracking-[0.14em] text-slate-500 flex flex-wrap items-center gap-x-2">
                             <span>
                               {[ref, song.language].filter(Boolean).join(' · ')}

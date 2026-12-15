@@ -129,9 +129,11 @@ export async function POST(request: Request) {
   }
 
   const language = normalizeLanguage(payload.language);
-  const hymnBook = cleanString(payload.hymnBook, 32) || 'Libre';
+  const hymnBook = cleanString(payload.hymnBook, 32) || 'CHOEUR';
   const hymnNumber =
-    hymnBook === 'Libre' ? '' : cleanString(payload.hymnNumber, 24);
+    hymnBook === 'CHOEUR' || hymnBook === 'Libre'
+      ? ''
+      : cleanString(payload.hymnNumber, 24);
   const defaultKey = cleanString(payload.defaultKey, 24);
   const lyrics = cleanString(payload.lyrics, 12000);
 
@@ -219,9 +221,11 @@ export async function PATCH(request: Request) {
   }
 
   const language = normalizeLanguage(payload.language);
-  const hymnBook = cleanString(payload.hymnBook, 32) || 'Libre';
+  const hymnBook = cleanString(payload.hymnBook, 32) || 'CHOEUR';
   const hymnNumber =
-    hymnBook === 'Libre' ? '' : cleanString(payload.hymnNumber, 24);
+    hymnBook === 'CHOEUR' || hymnBook === 'Libre'
+      ? ''
+      : cleanString(payload.hymnNumber, 24);
   const defaultKey = cleanString(payload.defaultKey, 24);
   const lyrics = cleanString(payload.lyrics, 12000);
 

@@ -21,7 +21,9 @@ function DesktopWorshipDropdown({
 
   const isWorshipPlanActive = Boolean(activePath?.startsWith('/plan-adoration'));
   const isProgramActive = Boolean(activePath?.startsWith('/programme'));
-  const isCulteActive = isWorshipPlanActive || isProgramActive;
+  const isChantsActive = Boolean(activePath?.startsWith('/chants'));
+  const isCulteActive =
+    isWorshipPlanActive || isProgramActive || isChantsActive;
 
   useEffect(() => {
     if (!open) return;
@@ -119,6 +121,19 @@ function DesktopWorshipDropdown({
             }`}
           >
             {t('sundayProgram')}
+          </Link>
+
+          <Link
+            href="/chants"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className={`block rounded-sm px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors ${
+              isChantsActive
+                ? 'bg-[#FAF8F5] text-[#1E1B4B]'
+                : 'text-slate-800 hover:bg-[#FAF8F5] hover:text-[#1E1B4B]'
+            }`}
+          >
+            {t('hymnal')}
           </Link>
         </div>
       </div>
@@ -439,6 +454,18 @@ function MobileMenuLinks({
               }`}
             >
               {t('sundayProgram')}
+            </Link>
+
+            <Link
+              href="/chants"
+              onClick={onNavigate}
+              className={`block py-2 text-sm font-medium whitespace-nowrap transition-colors ${
+                isChantsActive
+                  ? 'font-semibold text-[#1E1B4B]'
+                  : 'text-slate-700'
+              }`}
+            >
+              {t('hymnal')}
             </Link>
           </div>
         </div>

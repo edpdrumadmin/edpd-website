@@ -1,20 +1,15 @@
 import { defineField, defineType } from 'sanity';
+import {
+  getHymnBookReferenceCode,
+  getHymnBookSectionLabel,
+  HYMN_BOOK_SECTIONS,
+  isFreeSongBook,
+} from '@/lib/hymnBooks';
 
-export const HYMN_BOOK_OPTIONS = [
-  { title: "Chant d'espérance Français (CEF)", value: 'CEF' },
-  { title: "Chant d'espérance Créole (CEK)", value: 'CEK' },
-  { title: 'Mélodies Joyeuses Français (MJF)', value: 'MJF' },
-  { title: 'Mélodies Joyeuses Créole (MJC)', value: 'MJC' },
-  { title: 'Réveillons-nous chrétien (RN-C)', value: 'RN-C' },
-  { title: 'Réveillons-Nous Français (R-NF)', value: 'R-NF' },
-  { title: 'Réveillons-Nous Créole (R-NC)', value: 'R-NC' },
-  { title: 'La voix du Réveil Français (LVRF)', value: 'LVRF' },
-  { title: 'La voix du Réveil Créole (LVRC)', value: 'LVRC' },
-  { title: "L'Ombre du Réveil (OR)", value: 'OR' },
-  { title: 'Haïti chante Avec Radio-Lumière (HCARL)', value: 'HCARL' },
-  { title: 'Écho des élus (EDE)', value: 'EDE' },
-  { title: 'Chant libre / Chorale', value: 'Libre' },
-] as const;
+export const HYMN_BOOK_OPTIONS = HYMN_BOOK_SECTIONS.map((section) => ({
+  title: section.titleFr,
+  value: section.value,
+}));
 
 export const songType = defineType({
   name: 'song',
@@ -48,20 +43,24 @@ export const songType = defineType({
     }),
     defineField({
       name: 'hymnBook',
-      title: 'Recueil / Section',
+      title: 'Section du répertoire',
       type: 'string',
+      description:
+        'Recueil ou section du répertoire musical (laisser vide pour un chant ancien du répertoire général).',
       options: {
         list: [...HYMN_BOOK_OPTIONS],
       },
-      initialValue: 'CEF',
-      validation: (rule) => rule.required(),
+      initialValue: 'CE_FR',
     }),
     defineField({
       name: 'hymnNumber',
       title: 'Numéro dans le recueil',
       type: 'string',
-      description: 'Ex. « 305 », « 89 », « 12 » (laisse vide pour un chant libre).',
-      hidden: ({ document }) => document?.hymnBook === 'Libre',
+      description: 'Ex. « 305 », « 89 », « 12 » (laisse vide pour un chœur / chant libre).',
+      hidden: ({ document }) =>
+        isFreeSongBook(
+          typeof document?.hymnBook === 'string' ? document.hymnBook : null,
+        ),
     }),
     defineField({
       name: 'defaultKey',
@@ -104,15 +103,22 @@ export const songType = defineType({
     },
     prepare({ title, language, hymnBook, hymnNumber, defaultKey }) {
       const parts: string[] = [];
+      const rawBook = typeof hymnBook === 'string' ? hymnBook.trim() : '';
+      const rawNumber = typeof hymnNumber === 'string' ? hymnNumber.trim() : '';
+      const refCode = getHymnBookReferenceCode(rawBook);
 
-      if (hymnBook && hymnBook !== 'Libre' && hymnNumber) {
-        parts.push(`${hymnNumber} ${hymnBook}`);
-      } else if (hymnBook === 'Libre') {
-        parts.push(language ? `Libre (${language})` : 'Libre');
-      } else if (hymnBook) {
-        parts.push(hymnBook);
-      } else if (language) {
-        parts.push(language);
+      if (refCode && rawNumber) {
+        parts.push(`${rawNumber} ${refCode}`);
+      } else if (isFreeSongBook(rawBook)) {
+        parts.push(language ? `Chœur (${language})` : 'Chœur');
+      } else if (rawBook) {
+        parts.push(getHymnBookSectionLabel(rawBook, 'fr'));
+      } else {
+        parts.push(
+          rawNumber
+            ? `${rawNumber} • Répertoire général`
+            : 'Répertoire général',
+        );
       }
 
       if (defaultKey) {

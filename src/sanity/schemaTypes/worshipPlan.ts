@@ -315,7 +315,10 @@ export const worshipPlanType = defineType({
                     }) {
                       const key = customKey || defaultKey;
                       const ref =
-                        hymnBook && hymnBook !== 'Libre' && hymnNumber
+                        hymnBook &&
+                        hymnBook !== 'Libre' &&
+                        hymnBook !== 'CHOEUR' &&
+                        hymnNumber
                           ? `${hymnNumber} ${hymnBook}`
                           : hymnBook || '';
                       const subtitle = [ref, key ? `Ton : ${key}` : '']
@@ -665,7 +668,10 @@ export const worshipPlanType = defineType({
                 prepare({ title, hymnBook, hymnNumber, defaultKey, key }) {
                   const effectiveKey = key || defaultKey;
                   const ref =
-                    hymnBook && hymnBook !== 'Libre' && hymnNumber
+                    hymnBook &&
+                    hymnBook !== 'Libre' &&
+                    hymnBook !== 'CHOEUR' &&
+                    hymnNumber
                       ? `${hymnNumber} ${hymnBook}`
                       : hymnBook || '';
                   const subtitle = [
