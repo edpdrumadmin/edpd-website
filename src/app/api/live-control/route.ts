@@ -4,6 +4,11 @@ import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { createClient } from 'next-sanity';
 import {
+  ADMIN_SESSION_COOKIE_NAME,
+  canAccessLiveControl,
+  verifyAdminSessionToken,
+} from '@/lib/adminAuth';
+import {
   computeSmartPresetExpirationMs,
   DEFAULT_LIVE_MEETING_ID,
   DEFAULT_LIVE_MEETING_URL,
@@ -96,8 +101,14 @@ function isValidAction(value: unknown): value is LiveControlAction {
 
 export async function GET() {
   const cookieStore = await cookies();
-  const authenticated =
+  const hasLegacyCookie =
     cookieStore.get(LIVE_ADMIN_COOKIE_NAME)?.value === LIVE_ADMIN_COOKIE_VALUE;
+  const adminSession = verifyAdminSessionToken(
+    cookieStore.get(ADMIN_SESSION_COOKIE_NAME)?.value,
+  );
+  const authenticated =
+    hasLegacyCookie ||
+    Boolean(adminSession && canAccessLiveControl(adminSession.role));
 
   const liveService = await getLiveServiceUncached();
   const resolved = resolveLiveServiceState(liveService, Date.now());
@@ -123,8 +134,14 @@ export async function POST(request: Request) {
   }
 
   const cookieStore = await cookies();
-  let authenticated =
+  const hasLegacyCookie =
     cookieStore.get(LIVE_ADMIN_COOKIE_NAME)?.value === LIVE_ADMIN_COOKIE_VALUE;
+  const adminSession = verifyAdminSessionToken(
+    cookieStore.get(ADMIN_SESSION_COOKIE_NAME)?.value,
+  );
+  let authenticated =
+    hasLegacyCookie ||
+    Boolean(adminSession && canAccessLiveControl(adminSession.role));
   let shouldSetCookie = false;
 
   if (!authenticated) {

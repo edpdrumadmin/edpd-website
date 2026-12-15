@@ -10,7 +10,7 @@ export const siteSettingsType = defineType({
     { name: 'contact', title: 'Coordonnées & Culte' },
     { name: 'social', title: 'Réseaux sociaux' },
     { name: 'announcement', title: "Bandeau d'annonce" },
-    { name: 'access', title: 'Accès Membres' },
+    { name: 'access', title: 'Accès Membres & Équipe' },
   ],
   fields: [
     defineField({
@@ -524,6 +524,79 @@ export const siteSettingsType = defineType({
       group: 'access',
       description:
         "Code partagé aux membres pour déverrouiller le Plan d'adoration et le Programme du dimanche. Défaut : EDPD2026 ou variable MEMBER_ACCESS_CODE.",
+    }),
+    defineField({
+      name: 'staffAccessCodes',
+      title: "Codes d'accès équipe & administration (/admin)",
+      type: 'array',
+      group: 'access',
+      description:
+        "Attribuez un code dédié et un niveau de privilège à chaque équipe pour accéder à la console /admin. Le champ liveAdminCode reste également accepté comme accès complet (admin).",
+      of: [
+        {
+          type: 'object',
+          name: 'staffAccessCodeItem',
+          title: "Code d'accès équipe",
+          fields: [
+            defineField({
+              name: 'label',
+              title: 'Libellé / Équipe',
+              type: 'string',
+              description:
+                'Ex. « Équipe Technique / Direct », « Responsable Louange », « Secrétariat / Pasteur »',
+              validation: (rule) => rule.required(),
+            }),
+            defineField({
+              name: 'code',
+              title: "Code d'accès dédié",
+              type: 'string',
+              validation: (rule) => rule.required(),
+            }),
+            defineField({
+              name: 'role',
+              title: 'Niveau de privilège (Rôle)',
+              type: 'string',
+              initialValue: 'live_operator',
+              options: {
+                layout: 'radio',
+                list: [
+                  {
+                    title: 'Technique & Direct (live_operator)',
+                    value: 'live_operator',
+                  },
+                  {
+                    title: 'Louange & Chants (worship_leader)',
+                    value: 'worship_leader',
+                  },
+                  {
+                    title:
+                      'Accès complet : Direct + Louange + Programme + Gestion des accès (admin)',
+                    value: 'admin',
+                  },
+                ],
+              },
+              validation: (rule) => rule.required(),
+            }),
+          ],
+          preview: {
+            select: {
+              label: 'label',
+              role: 'role',
+            },
+            prepare({ label, role }) {
+              const roleLabels: Record<string, string> = {
+                live_operator: 'Technique & Direct',
+                worship_leader: 'Louange & Chants',
+                admin: 'Accès complet (Admin)',
+              };
+              return {
+                title: label || 'Code équipe sans libellé',
+                subtitle: roleLabels[role as string] || role || 'Rôle non défini',
+              };
+            },
+          },
+        },
+      ],
     }),
   ],
   preview: {

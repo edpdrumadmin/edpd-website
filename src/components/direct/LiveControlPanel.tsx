@@ -27,6 +27,8 @@ interface LiveControlPanelProps {
   initialAuthenticated: boolean;
   initialLiveService: SiteSettingsLiveService | null;
   initialResolved: LiveServiceResolvedState;
+  embedded?: boolean;
+  onSessionExpired?: () => void;
 }
 
 interface LiveControlApiResponse {
@@ -93,6 +95,8 @@ export function LiveControlPanel({
   initialAuthenticated,
   initialLiveService,
   initialResolved,
+  embedded = false,
+  onSessionExpired,
 }: LiveControlPanelProps) {
   const locale = useLocale();
   const router = useRouter();
@@ -168,6 +172,7 @@ export function LiveControlPanel({
       if (response.status === 401) {
         setAuthenticated(false);
         setErrorMessage(t('errorSessionExpired'));
+        onSessionExpired?.();
         return;
       }
 
@@ -224,6 +229,7 @@ export function LiveControlPanel({
       if (response.status === 401) {
         setAuthenticated(false);
         setErrorMessage(t('errorSessionExpired'));
+        onSessionExpired?.();
         return;
       }
 
@@ -387,14 +393,16 @@ export function LiveControlPanel({
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-slate-900 hover:text-slate-950"
-          >
-            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{t('logout')}</span>
-          </button>
+          {!embedded && (
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-slate-900 hover:text-slate-950"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t('logout')}</span>
+            </button>
+          )}
         </div>
 
         {/* Dynamic One-Click Preset Launch Buttons */}
