@@ -692,7 +692,56 @@
       "worship": "Worship Plan & Songs",
       "program": "Sunday Program",
       "events": "Events & Posters",
+      "push": "Mobile Notifications",
       "governance": "Access & Submissions"
+    },
+    "pushNotifications": {
+      "eyebrow": "Native App · Expo Push",
+      "title": "Mobile Notifications",
+      "description": "Send an instant push alert to members using the EDPD mobile app (iOS & Android).",
+      "registeredDevicesLabel": "Registered devices",
+      "deviceCountShort": "{count} device(s)",
+      "refreshStatsAria": "Refresh device counter",
+      "shortcutEyebrow": "Mobile Notification (1 click)",
+      "shortcutLiveHint": "Instantly notify members on the mobile app that the live service has started.",
+      "shortcutWorshipHint": "Notify worship leaders, singers, and musicians that the worship plan is ready in the Culte tab.",
+      "quickTemplatesEyebrow": "Instant Dispatch",
+      "quickTemplatesTitle": "1-Click Quick Templates",
+      "sendOneClickButton": "Send in 1 click",
+      "sending": "Sending…",
+      "sentSuccess": "Notification sent to {count} mobile device(s).",
+      "sentNone": "No active mobile devices registered yet (0 sent).",
+      "errorMissingFields": "Please enter both a title and a message.",
+      "errorSend": "Unable to send notification right now.",
+      "presets": {
+        "live": {
+          "label": "Service is Live",
+          "pushTitle": "EDPD — Service is Live",
+          "pushBody": "The service has just started. Open the app to join us live right now."
+        },
+        "worship": {
+          "label": "Worship Plan is Ready",
+          "pushTitle": "EDPD — Worship Plan is Ready",
+          "pushBody": "Sunday's worship plan and songs are now available in the Worship tab."
+        },
+        "event": {
+          "label": "Event Reminder",
+          "pushTitle": "EDPD — Special Event Reminder",
+          "pushBody": "Don't forget our upcoming special church gathering. Open the app for full details."
+        }
+      },
+      "customFormEyebrow": "Custom Message",
+      "customFormTitle": "Send a Custom Notification",
+      "fieldTitleLabel": "Title",
+      "fieldTitlePlaceholder": "e.g. Schedule update or church announcement",
+      "fieldRouteLabel": "Target screen on tap",
+      "routeHome": "Home / Live (/)",
+      "routeCulte": "Worship Tab (/culte)",
+      "routeProgram": "Program (/programme)",
+      "fieldBodyLabel": "Message",
+      "fieldBodyPlaceholder": "Write a brief, clear message for the congregation…",
+      "customFormHint": "Uninstalled or expired device tokens are automatically deactivated after delivery.",
+      "sendCustomButton": "Send Notification"
     },
     "eventsEditor": {
       "eyebrow": "Home Page · Featured Posters",

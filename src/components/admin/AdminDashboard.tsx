@@ -4,6 +4,7 @@ import { type FormEvent, useState } from 'react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import {
+  Bell,
   CalendarCheck,
   CalendarRange,
   KeyRound,
@@ -14,6 +15,10 @@ import {
   Users,
 } from 'lucide-react';
 import { GovernancePanel } from '@/components/admin/GovernancePanel';
+import {
+  PushNotificationsPanel,
+  QuickPushShortcutBar,
+} from '@/components/admin/PushNotificationsPanel';
 import { SpecialEventsEditor } from '@/components/admin/SpecialEventsEditor';
 import { SundayProgramEditor } from '@/components/admin/SundayProgramEditor';
 import { WorshipPlanEditor } from '@/components/admin/WorshipPlanEditor';
@@ -29,7 +34,13 @@ interface AdminDashboardProps {
   initialResolved: LiveServiceResolvedState;
 }
 
-type AdminTabId = 'live' | 'worship' | 'program' | 'events' | 'governance';
+type AdminTabId =
+  | 'live'
+  | 'worship'
+  | 'program'
+  | 'events'
+  | 'push'
+  | 'governance';
 
 interface AdminAuthApiResponse {
   ok?: boolean;
@@ -41,7 +52,7 @@ interface AdminAuthApiResponse {
 
 function getAllowedTabs(role: AdminRole): AdminTabId[] {
   if (role === 'admin') {
-    return ['live', 'worship', 'program', 'events', 'governance'];
+    return ['live', 'worship', 'program', 'events', 'push', 'governance'];
   }
   if (role === 'worship_leader') {
     return ['live', 'worship'];
@@ -313,6 +324,21 @@ export function AdminDashboard({
             </button>
           )}
 
+          {allowedTabs.includes('push') && (
+            <button
+              type="button"
+              onClick={() => setSelectedTab('push')}
+              className={`inline-flex cursor-pointer items-center gap-2 border-b-2 pb-2 text-sm font-medium transition-colors ${
+                activeTab === 'push'
+                  ? 'border-[#1E1B4B] text-[#1E1B4B]'
+                  : 'border-transparent text-slate-500 hover:border-stone-300 hover:text-slate-900'
+              }`}
+            >
+              <Bell className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{t('tabs.push')}</span>
+            </button>
+          )}
+
           {allowedTabs.includes('governance') && (
             <button
               type="button"
@@ -333,6 +359,10 @@ export function AdminDashboard({
       {/* Tab 1: Live Service Control (live_operator | worship_leader | admin) */}
       {activeTab === 'live' && (
         <section aria-label={t('tabs.live')}>
+          <QuickPushShortcutBar
+            preset="live"
+            onSessionExpired={() => setSession(null)}
+          />
           <LiveControlPanel
             initialAuthenticated
             initialLiveService={initialLiveService}
@@ -346,6 +376,10 @@ export function AdminDashboard({
       {/* Tab 2: Worship Plan & Songs Editor (worship_leader | admin) */}
       {activeTab === 'worship' && allowedTabs.includes('worship') && (
         <section aria-label={t('tabs.worship')}>
+          <QuickPushShortcutBar
+            preset="worship"
+            onSessionExpired={() => setSession(null)}
+          />
           <WorshipPlanEditor onSessionExpired={() => setSession(null)} />
         </section>
       )}
@@ -361,6 +395,13 @@ export function AdminDashboard({
       {activeTab === 'events' && allowedTabs.includes('events') && (
         <section aria-label={t('tabs.events')}>
           <SpecialEventsEditor onSessionExpired={() => setSession(null)} />
+        </section>
+      )}
+
+      {/* Tab 5: Mobile Push Notifications (admin only) */}
+      {activeTab === 'push' && allowedTabs.includes('push') && (
+        <section aria-label={t('tabs.push')}>
+          <PushNotificationsPanel onSessionExpired={() => setSession(null)} />
         </section>
       )}
 

@@ -692,7 +692,56 @@
       "worship": "Plan d'adoration & Chants",
       "program": "Programme du dimanche",
       "events": "Événements & Affiches",
+      "push": "Notifications Mobile",
       "governance": "Accès & Demandes reçues"
+    },
+    "pushNotifications": {
+      "eyebrow": "Application native · Expo Push",
+      "title": "Notifications Mobile",
+      "description": "Envoyez une alerte instantanée aux membres disposant de l'application mobile EDPD (iOS & Android).",
+      "registeredDevicesLabel": "Appareils inscrits",
+      "deviceCountShort": "{count} appareil(s)",
+      "refreshStatsAria": "Actualiser le compteur d'appareils",
+      "shortcutEyebrow": "Notification Mobile (1 clic)",
+      "shortcutLiveHint": "Prévenez instantanément les membres sur l'application mobile que le service vient de commencer.",
+      "shortcutWorshipHint": "Prévenez les dirigeants, choristes et musiciens que le plan d'adoration est prêt dans l'onglet Culte.",
+      "quickTemplatesEyebrow": "Envoi instantané",
+      "quickTemplatesTitle": "Modèles rapides en 1 clic",
+      "sendOneClickButton": "Envoyer en 1 clic",
+      "sending": "Envoi…",
+      "sentSuccess": "Notification envoyée à {count} appareil(s) mobile(s).",
+      "sentNone": "Aucun appareil mobile actif inscrit pour le moment (0 envoi).",
+      "errorMissingFields": "Veuillez renseigner un titre et un message.",
+      "errorSend": "Impossible d'envoyer la notification pour le moment.",
+      "presets": {
+        "live": {
+          "label": "Le service est en direct",
+          "pushTitle": "EDPD — Le service est en direct",
+          "pushBody": "Le service vient de commencer. Ouvrez l'application pour nous rejoindre en direct."
+        },
+        "worship": {
+          "label": "Le plan d'adoration est prêt",
+          "pushTitle": "EDPD — Le plan d'adoration est prêt",
+          "pushBody": "Le plan d'adoration et les chants du dimanche sont disponibles dans l'espace Culte."
+        },
+        "event": {
+          "label": "Rappel d'événement",
+          "pushTitle": "EDPD — Rappel d'événement spécial",
+          "pushBody": "N'oubliez pas notre prochain rendez-vous spécial à l'église. Consultez l'affiche dans l'application."
+        }
+      },
+      "customFormEyebrow": "Message personnalisé",
+      "customFormTitle": "Envoyer une notification libre",
+      "fieldTitleLabel": "Titre",
+      "fieldTitlePlaceholder": "Ex. Changement d'horaire ou annonce importante",
+      "fieldRouteLabel": "Page ouverte au clic",
+      "routeHome": "Accueil / Direct (/)",
+      "routeCulte": "Espace Culte (/culte)",
+      "routeProgram": "Programme (/programme)",
+      "fieldBodyLabel": "Message",
+      "fieldBodyPlaceholder": "Rédigez un court message clair pour l'assemblée…",
+      "customFormHint": "Les appareils désinstallés ou expirés sont automatiquement désactivés après envoi.",
+      "sendCustomButton": "Envoyer la notification"
     },
     "eventsEditor": {
       "eyebrow": "Page d'accueil · Affiches à la Une",

@@ -9,6 +9,7 @@ import { donationPageType } from './donationPage';
 import { homePageType } from './homePage';
 import { infoRequestType } from './infoRequest';
 import { prayerRequestType } from './prayerRequest';
+import { pushDeviceTokenType } from './pushDeviceToken';
 import { servicesPageType } from './servicesPage';
 import { siteSettingsType } from './siteSettings';
 import { songType } from './song';
@@ -36,5 +37,6 @@ export const schema: { types: SchemaTypeDefinition[] } = {
     infoRequestType,
     prayerRequestType,
     affiliationSubmissionType,
+    pushDeviceTokenType,
   ],
 };
