@@ -138,6 +138,7 @@ export default async function HomePage({
             scripture: item.scripture?.trim() || null,
             location: item.location?.trim() || null,
             imageUrl: media?.url ?? null,
+            imageIsGif: media?.isGif ?? false,
             imageObjectPosition: media?.objectPosition ?? '50% 50%',
             startDateTime: item.startDateTime?.trim() || null,
             endDateTime: item.endDateTime?.trim() || null,

@@ -37,6 +37,7 @@ export interface ResolvedSpecialEvent {
   scripture: string | null;
   location: string | null;
   imageUrl: string | null;
+  imageIsGif?: boolean;
   imageObjectPosition: string;
   startDateTime: string | null;
   endDateTime: string | null;
@@ -149,6 +150,7 @@ export function resolveDefaultSpecialEvents(
       ).trim() || null,
     location: item.location.trim() || null,
     imageUrl: item.imageUrl,
+    imageIsGif: false,
     imageObjectPosition: '50% 50%',
     startDateTime: item.startDateTime || null,
     endDateTime: item.endDateTime || null,

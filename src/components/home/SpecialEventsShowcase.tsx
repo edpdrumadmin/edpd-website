@@ -56,6 +56,10 @@ function computeCountdownParts(
   return { days, hours, minutes, seconds };
 }
 
+function isGifImage(url: string, isGifFlag?: boolean): boolean {
+  return Boolean(isGifFlag) || /\.gif(?:[?#]|$)/i.test(url);
+}
+
 function buildGoogleMapsDirectionsUrl(location: string): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(location)}`;
 }
@@ -253,28 +257,36 @@ function SpecialEventHeroBanner({
             : 'border-b border-stone-200 bg-[#FAF8F5] text-slate-950'
       }`}
     >
-      {/* Optional Full-Bleed Background Image with Editorial Scrim */}
-      {event.imageUrl && (
-        <>
-          <Image
-            src={event.imageUrl}
-            alt={event.title}
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover"
-            style={{ objectPosition: event.imageObjectPosition }}
-          />
-          <div
-            aria-hidden="true"
-            className={
-              isNocturnal
-                ? 'absolute inset-0 bg-gradient-to-r from-[#14122E]/95 via-[#14122E]/80 to-[#14122E]/50'
-                : 'absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/75 to-slate-950/45'
-            }
-          />
-        </>
-      )}
+      {/* Optional Full-Bleed Background Image (ambient Ken Burns / GIF) with Editorial Scrim */}
+      {event.imageUrl && (() => {
+        const isGif = isGifImage(event.imageUrl, event.imageIsGif);
+        return (
+          <>
+            <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
+              <Image
+                src={event.imageUrl}
+                alt={event.title}
+                fill
+                priority
+                unoptimized={isGif}
+                sizes="100vw"
+                className={`object-cover ${
+                  isGif ? '' : 'animate-ken-burns-ambient'
+                }`}
+                style={{ objectPosition: event.imageObjectPosition }}
+              />
+            </div>
+            <div
+              aria-hidden="true"
+              className={
+                isNocturnal
+                  ? 'absolute inset-0 bg-gradient-to-r from-[#14122E]/95 via-[#14122E]/80 to-[#14122E]/50'
+                  : 'absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/75 to-slate-950/45'
+              }
+            />
+          </>
+        );
+      })()}
 
       {/* Subtle Architectural Gold Top Rule */}
       <div
@@ -486,28 +498,34 @@ export function SpecialEventsShowcase({
                       : 'flex h-full flex-col justify-between'
                   }
                 >
-                  {event.imageUrl && (
-                    <div
-                      className={
-                        isSingleEvent
-                          ? 'relative min-h-[240px] border-b border-stone-200/30 lg:col-span-5 lg:border-r lg:border-b-0'
-                          : 'relative aspect-[16/9] w-full border-b border-stone-200/40'
-                      }
-                    >
-                      <Image
-                        src={event.imageUrl}
-                        alt={event.title}
-                        fill
-                        sizes={
+                  {event.imageUrl && (() => {
+                    const isGif = isGifImage(event.imageUrl, event.imageIsGif);
+                    return (
+                      <div
+                        className={
                           isSingleEvent
-                            ? '(max-width: 1024px) 100vw, 45vw'
-                            : '(max-width: 1024px) 100vw, 50vw'
+                            ? 'relative min-h-[240px] overflow-hidden border-b border-stone-200/30 lg:col-span-5 lg:border-r lg:border-b-0'
+                            : 'relative aspect-[16/9] w-full overflow-hidden border-b border-stone-200/40'
                         }
-                        className="object-cover"
-                        style={{ objectPosition: event.imageObjectPosition }}
-                      />
-                    </div>
-                  )}
+                      >
+                        <Image
+                          src={event.imageUrl}
+                          alt={event.title}
+                          fill
+                          unoptimized={isGif}
+                          sizes={
+                            isSingleEvent
+                              ? '(max-width: 1024px) 100vw, 45vw'
+                              : '(max-width: 1024px) 100vw, 50vw'
+                          }
+                          className={`object-cover ${
+                            isGif ? '' : 'animate-ken-burns-ambient'
+                          }`}
+                          style={{ objectPosition: event.imageObjectPosition }}
+                        />
+                      </div>
+                    );
+                  })()}
 
                   <div
                     className={`flex flex-1 flex-col justify-between p-6 sm:p-8 ${
