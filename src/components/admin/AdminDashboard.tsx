@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import {
   CalendarCheck,
+  CalendarRange,
   KeyRound,
   LogOut,
   Music,
@@ -13,6 +14,7 @@ import {
   Users,
 } from 'lucide-react';
 import { GovernancePanel } from '@/components/admin/GovernancePanel';
+import { SpecialEventsEditor } from '@/components/admin/SpecialEventsEditor';
 import { SundayProgramEditor } from '@/components/admin/SundayProgramEditor';
 import { WorshipPlanEditor } from '@/components/admin/WorshipPlanEditor';
 import { LiveControlPanel } from '@/components/direct/LiveControlPanel';
@@ -27,7 +29,7 @@ interface AdminDashboardProps {
   initialResolved: LiveServiceResolvedState;
 }
 
-type AdminTabId = 'live' | 'worship' | 'program' | 'governance';
+type AdminTabId = 'live' | 'worship' | 'program' | 'events' | 'governance';
 
 interface AdminAuthApiResponse {
   ok?: boolean;
@@ -39,7 +41,7 @@ interface AdminAuthApiResponse {
 
 function getAllowedTabs(role: AdminRole): AdminTabId[] {
   if (role === 'admin') {
-    return ['live', 'worship', 'program', 'governance'];
+    return ['live', 'worship', 'program', 'events', 'governance'];
   }
   if (role === 'worship_leader') {
     return ['live', 'worship'];
@@ -296,6 +298,21 @@ export function AdminDashboard({
             </button>
           )}
 
+          {allowedTabs.includes('events') && (
+            <button
+              type="button"
+              onClick={() => setSelectedTab('events')}
+              className={`inline-flex cursor-pointer items-center gap-2 border-b-2 pb-2 text-sm font-medium transition-colors ${
+                activeTab === 'events'
+                  ? 'border-[#1E1B4B] text-[#1E1B4B]'
+                  : 'border-transparent text-slate-500 hover:border-stone-300 hover:text-slate-900'
+              }`}
+            >
+              <CalendarRange className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{t('tabs.events')}</span>
+            </button>
+          )}
+
           {allowedTabs.includes('governance') && (
             <button
               type="button"
@@ -337,6 +354,13 @@ export function AdminDashboard({
       {activeTab === 'program' && allowedTabs.includes('program') && (
         <section aria-label={t('tabs.program')}>
           <SundayProgramEditor onSessionExpired={() => setSession(null)} />
+        </section>
+      )}
+
+      {/* Tab 4: Special Events & Posters (admin only) */}
+      {activeTab === 'events' && allowedTabs.includes('events') && (
+        <section aria-label={t('tabs.events')}>
+          <SpecialEventsEditor onSessionExpired={() => setSession(null)} />
         </section>
       )}
 

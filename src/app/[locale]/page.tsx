@@ -1,11 +1,16 @@
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { ArrowRight, Baby, Car, Heart, MapPin, Phone } from 'lucide-react';
-import { HeroSlider, type HeroSlideItem } from '@/components/home/HeroSlider';
+import { type HeroSlideItem } from '@/components/home/HeroSlider';
+import { HomeHeroAndEvents } from '@/components/home/SpecialEventsShowcase';
 import { GoToLogo } from '@/components/services/GoToLogo';
 import { CopyValueButton } from '@/components/ui/CopyValueButton';
 import { Link } from '@/i18n/navigation';
 import { routing, type AppLocale } from '@/i18n/routing';
+import {
+  resolveDefaultSpecialEvents,
+  type ResolvedSpecialEvent,
+} from '@/lib/specialEvents';
 import { resolveHeroMedia } from '@/sanity/lib/heroImageHelper';
 import { getHomePage } from '@/sanity/lib/homePageQueries';
 import { getServicesPage } from '@/sanity/lib/servicesPageQueries';
@@ -115,6 +120,34 @@ export default async function HomePage({
           },
         ];
 
+  /* 1b. Special Events / Featured Posters (with immediate fallback before first /admin save) */
+  const hasStoredSpecialEvents = Array.isArray(homeData?.specialEvents);
+  const specialEvents: ResolvedSpecialEvent[] = hasStoredSpecialEvents
+    ? (homeData?.specialEvents ?? [])
+        .filter((item) => Boolean(item?.title?.trim() && item?.expiresAt))
+        .map((item, idx) => {
+          const media = resolveHeroMedia(item.image);
+          return {
+            id: item._key || `special-event-${idx}`,
+            isActive: item.isActive !== false,
+            replaceHeroSlider: item.replaceHeroSlider !== false,
+            theme: item.theme === 'nocturnal' ? 'nocturnal' : 'warm',
+            badge: item.badge?.trim() || '',
+            title: item.title?.trim() || '',
+            description: item.description?.trim() || '',
+            scripture: item.scripture?.trim() || null,
+            location: item.location?.trim() || null,
+            imageUrl: media?.url ?? null,
+            imageObjectPosition: media?.objectPosition ?? '50% 50%',
+            startDateTime: item.startDateTime?.trim() || null,
+            endDateTime: item.endDateTime?.trim() || null,
+            expiresAt: item.expiresAt?.trim() || '',
+            ctaLabel: item.ctaLabel?.trim() || null,
+            ctaHref: item.ctaHref?.trim() || null,
+          };
+        })
+    : resolveDefaultSpecialEvents(validLocale);
+
   /* 2. Services Overview (up to 3 key weekly gatherings) */
   const formatLabels: Record<string, string> = {
     in_person: tServices('format.in_person'),
@@ -203,60 +236,64 @@ export default async function HomePage({
 
   return (
     <div className="min-h-full bg-white">
-      {/* 1. Cinema Hero Slider */}
-      <HeroSlider slides={heroSlides} />
+      {/* 1. Cinema Hero Slider OR Active Special Event Hero Takeover + Welcome Bar + Secondary Events */}
+      <HomeHeroAndEvents
+        heroSlides={heroSlides}
+        specialEvents={specialEvents}
+        location={`EDPD — ${churchAddress}`}
+        welcomeBar={
+          <section
+            aria-label={t('badge')}
+            className="border-t border-white/15 bg-slate-950 text-white"
+          >
+            <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:gap-6 lg:py-4">
+              {/* Official Address + Direct Directions Link */}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm">
+                <span className="inline-flex items-center gap-2 font-medium text-white">
+                  <MapPin
+                    className="h-4 w-4 shrink-0 text-amber-300"
+                    aria-hidden="true"
+                  />
+                  <span>{churchAddress}</span>
+                </span>
+                <Link
+                  href="/nous-visiter#acces-itineraire"
+                  className="group inline-flex items-center gap-1 text-[11px] font-medium tracking-[0.18em] text-amber-300 uppercase underline-offset-4 transition hover:text-amber-200 hover:underline"
+                >
+                  <span>{t('welcomeBar.directions')}</span>
+                  <ArrowRight
+                    className="h-3 w-3 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                </Link>
+              </div>
 
-      {/* Immediate Above-the-Fold Architectural Welcome & Address Bar */}
-      <section
-        aria-label={t('badge')}
-        className="border-t border-white/15 bg-slate-950 text-white"
-      >
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:gap-6 lg:py-4">
-          {/* Official Address + Direct Directions Link */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm">
-            <span className="inline-flex items-center gap-2 font-medium text-white">
-              <MapPin
-                className="h-4 w-4 shrink-0 text-amber-300"
-                aria-hidden="true"
-              />
-              <span>{churchAddress}</span>
-            </span>
-            <Link
-              href="/nous-visiter#acces-itineraire"
-              className="group inline-flex items-center gap-1 text-[11px] font-medium tracking-[0.18em] text-amber-300 uppercase underline-offset-4 transition hover:text-amber-200 hover:underline"
-            >
-              <span>{t('welcomeBar.directions')}</span>
-              <ArrowRight
-                className="h-3 w-3 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
-                aria-hidden="true"
-              />
-            </Link>
-          </div>
-
-          {/* Schedule · Children's Church · Free Parking · Prayer Request */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-white/10 pt-2.5 text-xs text-slate-300 lg:border-t-0 lg:pt-0">
-            <span className="font-medium text-white">
-              {sundayWelcomeSchedule}
-            </span>
-            <span className="h-3.5 w-px bg-white/20" aria-hidden="true" />
-            <span>{t('welcomeBar.kids')}</span>
-            <span className="h-3.5 w-px bg-white/20" aria-hidden="true" />
-            <span>{t('welcomeBar.parking')}</span>
-            <span className="h-3.5 w-px bg-white/20" aria-hidden="true" />
-            <Link
-              href="/nous-contacter?type=priere"
-              className="group inline-flex items-center gap-1.5 font-medium text-amber-300 underline-offset-4 transition hover:text-amber-200 hover:underline"
-            >
-              <Heart className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{t('welcomeBar.prayerRequest')}</span>
-              <ArrowRight
-                className="h-3 w-3 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
-                aria-hidden="true"
-              />
-            </Link>
-          </div>
-        </div>
-      </section>
+              {/* Schedule · Children's Church · Free Parking · Prayer Request */}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-white/10 pt-2.5 text-xs text-slate-300 lg:border-t-0 lg:pt-0">
+                <span className="font-medium text-white">
+                  {sundayWelcomeSchedule}
+                </span>
+                <span className="h-3.5 w-px bg-white/20" aria-hidden="true" />
+                <span>{t('welcomeBar.kids')}</span>
+                <span className="h-3.5 w-px bg-white/20" aria-hidden="true" />
+                <span>{t('welcomeBar.parking')}</span>
+                <span className="h-3.5 w-px bg-white/20" aria-hidden="true" />
+                <Link
+                  href="/nous-contacter?type=priere"
+                  className="group inline-flex items-center gap-1.5 font-medium text-amber-300 underline-offset-4 transition hover:text-amber-200 hover:underline"
+                >
+                  <Heart className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{t('welcomeBar.prayerRequest')}</span>
+                  <ArrowRight
+                    className="h-3 w-3 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                </Link>
+              </div>
+            </div>
+          </section>
+        }
+      />
 
       {/* 2. Section "Nos Services" — Editorial 3-Column Grid + Centered CTA */}
       <section className="border-b border-stone-200 bg-[#FAF8F5] py-20 lg:py-28">

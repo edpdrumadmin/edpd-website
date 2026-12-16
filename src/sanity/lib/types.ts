@@ -245,9 +245,30 @@ export interface PastorsSectionData {
   bio?: string | null;
 }
 
+export type SpecialEventThemeType = 'warm' | 'nocturnal';
+
+export interface HomeSpecialEvent {
+  _key?: string;
+  isActive?: boolean | null;
+  replaceHeroSlider?: boolean | null;
+  theme?: SpecialEventThemeType | string | null;
+  badge?: string | null;
+  title?: string | null;
+  description?: string | null;
+  scripture?: string | null;
+  location?: string | null;
+  image?: SanityHeroImage | null;
+  startDateTime?: string | null;
+  endDateTime?: string | null;
+  expiresAt?: string | null;
+  ctaLabel?: string | null;
+  ctaHref?: string | null;
+}
+
 export interface HomePageData {
   _id?: string;
   heroSlides?: HomeHeroSlide[] | null;
+  specialEvents?: HomeSpecialEvent[] | null;
   pastorsSection?: PastorsSectionData | null;
 }
 

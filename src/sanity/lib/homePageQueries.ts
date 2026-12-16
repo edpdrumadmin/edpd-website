@@ -37,6 +37,32 @@ export const HOME_PAGE_QUERY = defineQuery(`
       "ctaLabel": coalesce(ctaLabel[$locale], ctaLabel.fr),
       ctaHref
     },
+    specialEvents[] {
+      _key,
+      "isActive": coalesce(isActive, true),
+      "replaceHeroSlider": coalesce(replaceHeroSlider, true),
+      "theme": coalesce(theme, "warm"),
+      "badge": coalesce(badge[$locale], badge.fr),
+      "title": coalesce(title[$locale], title.fr),
+      "description": coalesce(description[$locale], description.fr),
+      "scripture": coalesce(scripture[$locale], scripture.fr),
+      location,
+      image {
+        asset-> {
+          _id,
+          url,
+          mimeType,
+          extension
+        },
+        hotspot,
+        crop
+      },
+      startDateTime,
+      endDateTime,
+      expiresAt,
+      "ctaLabel": coalesce(ctaLabel[$locale], ctaLabel.fr),
+      ctaHref
+    },
     pastorsSection {
       photo {
         asset-> {

@@ -6,6 +6,7 @@ export const homePageType = defineType({
   type: 'document',
   groups: [
     { name: 'slider', title: 'Slider Hero', default: true },
+    { name: 'events', title: 'Événements & Affiches' },
     { name: 'pastors', title: 'Nos Pasteurs' },
   ],
   fields: [
@@ -194,6 +195,209 @@ export const homePageType = defineType({
                 title: title || 'Diapositive sans titre',
                 subtitle,
                 media: media || mobileMedia,
+              };
+            },
+          },
+        }),
+      ],
+    }),
+    defineField({
+      name: 'specialEvents',
+      title: 'Événements Spéciaux / Affiches à la Une',
+      type: 'array',
+      group: 'events',
+      description:
+        "Affiches éditoriales affichées sous le slider de la page d'accueil avec expiration automatique (fuseau America/Toronto).",
+      of: [
+        defineArrayMember({
+          name: 'specialEventItem',
+          title: 'Événement spécial',
+          type: 'object',
+          fields: [
+            defineField({
+              name: 'isActive',
+              title: 'Actif sur la page d’accueil',
+              type: 'boolean',
+              initialValue: true,
+            }),
+            defineField({
+              name: 'replaceHeroSlider',
+              title: "Afficher à la place du slider principal jusqu'à expiration",
+              type: 'boolean',
+              description:
+                "Lorsqu'activé, cet événement remplace temporairement le HeroSlider en pleine largeur jusqu'à sa date d'expiration (priorité au plus proche dans le temps).",
+              initialValue: true,
+            }),
+            defineField({
+              name: 'theme',
+              title: 'Thème éditorial',
+              type: 'string',
+              options: {
+                list: [
+                  {
+                    title: 'Chaleureux / Fête — Crème & Or',
+                    value: 'warm',
+                  },
+                  {
+                    title: 'Nocturne / Traversée — Bleu Nuit & Or',
+                    value: 'nocturnal',
+                  },
+                ],
+                layout: 'radio',
+              },
+              initialValue: 'warm',
+            }),
+            defineField({
+              name: 'badge',
+              title: 'Sur-titre / Date affichée',
+              type: 'object',
+              fields: [
+                defineField({
+                  name: 'fr',
+                  title: 'Français (fr-CA)',
+                  type: 'string',
+                }),
+                defineField({
+                  name: 'en',
+                  title: 'Anglais (en-CA)',
+                  type: 'string',
+                }),
+              ],
+            }),
+            defineField({
+              name: 'title',
+              title: "Titre de l'événement",
+              type: 'object',
+              fields: [
+                defineField({
+                  name: 'fr',
+                  title: 'Français (fr-CA)',
+                  type: 'string',
+                  validation: (rule) =>
+                    rule.required().error('Le titre français est requis.'),
+                }),
+                defineField({
+                  name: 'en',
+                  title: 'Anglais (en-CA)',
+                  type: 'string',
+                }),
+              ],
+              validation: (rule) => rule.required(),
+            }),
+            defineField({
+              name: 'description',
+              title: 'Description',
+              type: 'object',
+              fields: [
+                defineField({
+                  name: 'fr',
+                  title: 'Français (fr-CA)',
+                  type: 'text',
+                  rows: 3,
+                }),
+                defineField({
+                  name: 'en',
+                  title: 'Anglais (en-CA)',
+                  type: 'text',
+                  rows: 3,
+                }),
+              ],
+            }),
+            defineField({
+              name: 'scripture',
+              title: 'Verset biblique (optionnel)',
+              type: 'object',
+              fields: [
+                defineField({
+                  name: 'fr',
+                  title: 'Français (fr-CA)',
+                  type: 'string',
+                }),
+                defineField({
+                  name: 'en',
+                  title: 'Anglais (en-CA)',
+                  type: 'string',
+                }),
+              ],
+            }),
+            defineField({
+              name: 'location',
+              title: 'Lieu / Adresse spécifique (optionnel)',
+              type: 'string',
+              description:
+                "Laisser vide pour utiliser l'adresse habituelle de l'église. Renseigner si l'événement se tient dans une salle ou un lieu spécial (affiché sur l'affiche et dans le fichier .ics).",
+            }),
+            defineField({
+              name: 'image',
+              title: "Photo / Affiche de l'événement (optionnel)",
+              type: 'image',
+              options: {
+                hotspot: true,
+              },
+            }),
+            defineField({
+              name: 'startDateTime',
+              title: 'Date et heure de début (optionnel)',
+              type: 'datetime',
+              description:
+                'Active le compteur à rebours et le bouton Ajouter au calendrier (.ics).',
+            }),
+            defineField({
+              name: 'endDateTime',
+              title: 'Date et heure de fin (optionnel)',
+              type: 'datetime',
+            }),
+            defineField({
+              name: 'expiresAt',
+              title: 'Masquer automatiquement après',
+              type: 'datetime',
+              description:
+                "Date et heure après laquelle l'affiche disparaît automatiquement de l'accueil (America/Toronto).",
+              validation: (rule) =>
+                rule
+                  .required()
+                  .error("La date d'expiration automatique est requise."),
+            }),
+            defineField({
+              name: 'ctaLabel',
+              title: 'Texte du bouton (optionnel)',
+              type: 'object',
+              fields: [
+                defineField({
+                  name: 'fr',
+                  title: 'Français (fr-CA)',
+                  type: 'string',
+                }),
+                defineField({
+                  name: 'en',
+                  title: 'Anglais (en-CA)',
+                  type: 'string',
+                }),
+              ],
+            }),
+            defineField({
+              name: 'ctaHref',
+              title: 'Lien du bouton (optionnel)',
+              type: 'string',
+              description: 'Ex. /nous-visiter',
+            }),
+          ],
+          preview: {
+            select: {
+              title: 'title.fr',
+              badge: 'badge.fr',
+              isActive: 'isActive',
+              theme: 'theme',
+              media: 'image',
+            },
+            prepare({ title, badge, isActive, theme, media }) {
+              const status = isActive === false ? '[Masqué] ' : '';
+              const themeLabel =
+                theme === 'nocturnal' ? 'Nocturne' : 'Chaleureux';
+              return {
+                title: `${status}${title || 'Événement sans titre'}`,
+                subtitle: [themeLabel, badge].filter(Boolean).join(' • '),
+                media,
               };
             },
           },
