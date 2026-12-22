@@ -21,9 +21,9 @@ function DesktopWorshipDropdown({
 
   const isWorshipPlanActive = Boolean(activePath?.startsWith('/plan-adoration'));
   const isProgramActive = Boolean(activePath?.startsWith('/programme'));
-  const isChantsActive = Boolean(activePath?.startsWith('/chants'));
+  const isRecueilActive = Boolean(activePath?.startsWith('/recueil'));
   const isCulteActive =
-    isWorshipPlanActive || isProgramActive || isChantsActive;
+    isWorshipPlanActive || isProgramActive || isRecueilActive;
 
   useEffect(() => {
     if (!open) return;
@@ -124,11 +124,11 @@ function DesktopWorshipDropdown({
           </Link>
 
           <Link
-            href="/chants"
+            href="/recueil"
             role="menuitem"
             onClick={() => setOpen(false)}
             className={`block rounded-sm px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors ${
-              isChantsActive
+              isRecueilActive
                 ? 'bg-[#FAF8F5] text-[#1E1B4B]'
                 : 'text-slate-800 hover:bg-[#FAF8F5] hover:text-[#1E1B4B]'
             }`}
@@ -380,6 +380,7 @@ function MobileMenuLinks({
   );
   const isWorshipPlanActive = Boolean(activePath?.startsWith('/plan-adoration'));
   const isProgramActive = Boolean(activePath?.startsWith('/programme'));
+  const isRecueilActive = Boolean(activePath?.startsWith('/recueil'));
   const isVisitActive = Boolean(activePath?.startsWith('/nous-visiter'));
   const isContactActive = Boolean(activePath?.startsWith('/nous-contacter'));
 
@@ -457,10 +458,10 @@ function MobileMenuLinks({
             </Link>
 
             <Link
-              href="/chants"
+              href="/recueil"
               onClick={onNavigate}
               className={`block py-2 text-sm font-medium whitespace-nowrap transition-colors ${
-                isChantsActive
+                isRecueilActive
                   ? 'font-semibold text-[#1E1B4B]'
                   : 'text-slate-700'
               }`}

@@ -2,23 +2,11 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { ArrowLeft, BookOpen } from 'lucide-react';
-import { ChantsArchiveSelector } from '@/components/chants/ChantsArchiveSelector';
-import { CongregationSongsList } from '@/components/chants/CongregationSongsList';
+import { BookOpen } from 'lucide-react';
+import { SundaySongsReader } from '@/components/chants/SundaySongsReader';
 import { formatWorshipDate } from '@/components/worship/formatters';
-import { Link } from '@/i18n/navigation';
 import { routing, type AppLocale } from '@/i18n/routing';
-import {
-  computeLeadersHistory,
-  computeSongUsageHistory,
-} from '@/lib/songHistory';
-import {
-  getLatestPublicChantsPlan,
-  getPublicChantsPlanByDate,
-  getPublicRepertoireSongs,
-  getPublicSongHistoryPlans,
-  getRecentPublicChantsArchive,
-} from '@/sanity/lib/chantsQueries';
+import { getLatestPublicChantsPlan } from '@/sanity/lib/chantsQueries';
 
 export async function generateMetadata({
   params,
@@ -45,95 +33,23 @@ export async function generateMetadata({
   };
 }
 
-async function ChantsContent({
-  locale,
-  searchParamsPromise,
-}: {
-  locale: AppLocale;
-  searchParamsPromise: Promise<{ date?: string | string[] }>;
-}) {
-  const [t, searchParams, recentPlans, latestPlan, repertoireSongs, historyPlans] =
-    await Promise.all([
-      getTranslations({ locale, namespace: 'chants' }),
-      searchParamsPromise,
-      getRecentPublicChantsArchive(6),
-      getLatestPublicChantsPlan(),
-      getPublicRepertoireSongs(),
-      getPublicSongHistoryPlans(),
-    ]);
+async function SundayChantsContent({ locale }: { locale: AppLocale }) {
+  const [t, latestPlan] = await Promise.all([
+    getTranslations({ locale, namespace: 'chants' }),
+    getLatestPublicChantsPlan(),
+  ]);
 
-  const rawDate = Array.isArray(searchParams.date)
-    ? searchParams.date[0]
-    : searchParams.date;
-  const requestedDate =
-    rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : null;
-
-  const activePlan =
-    requestedDate && requestedDate !== latestPlan?.date
-      ? (await getPublicChantsPlanByDate(requestedDate)) || latestPlan
-      : latestPlan;
-
-  const rawSongBlocks = (activePlan?.songBlocks ?? []).filter(
+  const songBlocks = (latestPlan?.songBlocks ?? []).filter(
     (block) =>
       Array.isArray(block.songs) &&
       block.songs.some((entry) => Boolean(entry?.song)),
   );
 
-  const allSongsForHistory = [
-    ...repertoireSongs,
-    ...rawSongBlocks.flatMap((block) =>
-      (block.songs ?? [])
-        .map((entry) => entry?.song)
-        .filter((song): song is NonNullable<typeof song> => Boolean(song)),
-    ),
-  ];
-
-  const songHistoryById = computeSongUsageHistory(
-    allSongsForHistory,
-    historyPlans,
-  );
-  const leadersHistory = computeLeadersHistory(historyPlans);
-
-  const enrichedRepertoireSongs = repertoireSongs.map((song) => {
-    const usage = songHistoryById[song._id];
-    return {
-      ...song,
-      lastSungDate: usage?.lastSungDate ?? null,
-      lastSungLeader: usage?.lastSungLeader ?? null,
-      lastSungKey: usage?.lastSungKey ?? null,
-      lastSungMoment: usage?.lastSungMoment ?? null,
-      timesSung: usage?.timesSung ?? 0,
-    };
-  });
-
-  const songBlocks = rawSongBlocks.map((block) => ({
-    ...block,
-    songs: (block.songs ?? []).map((entry) => {
-      if (!entry?.song) return entry;
-      const usage = songHistoryById[entry.song._id];
-      return {
-        ...entry,
-        song: {
-          ...entry.song,
-          lastSungDate: usage?.lastSungDate ?? null,
-          lastSungLeader: usage?.lastSungLeader ?? null,
-          lastSungKey: usage?.lastSungKey ?? null,
-          lastSungMoment: usage?.lastSungMoment ?? null,
-          timesSung: usage?.timesSung ?? 0,
-        },
-      };
-    }),
-  }));
-
-  if (
-    (!activePlan || songBlocks.length === 0) &&
-    enrichedRepertoireSongs.length === 0 &&
-    leadersHistory.length === 0
-  ) {
+  if (!latestPlan || songBlocks.length === 0) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-20 text-center sm:px-6">
         <BookOpen
-          className="mx-auto h-8 w-8 text-amber-700/80 stroke-[1.5]"
+          className="mx-auto h-8 w-8 stroke-[1.5] text-amber-700/80"
           aria-hidden="true"
         />
         <h1 className="mt-5 font-serif text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
@@ -146,17 +62,14 @@ async function ChantsContent({
     );
   }
 
-  const latestDate = latestPlan?.date || activePlan?.date || '';
-  const isArchiveView = Boolean(
-    activePlan && latestDate && activePlan.date !== latestDate,
-  );
-  const formattedDate = activePlan?.date
-    ? formatWorshipDate(activePlan.date, locale, 'long')
+  const formattedDate = latestPlan.date
+    ? formatWorshipDate(latestPlan.date, locale, 'long')
     : t('eyebrow');
+  const planTitle = latestPlan.title?.trim() || null;
 
   return (
     <div className="mx-auto max-w-2xl px-5 py-10 sm:px-8 sm:py-14">
-      {/* Sober Classic Hymnal Header */}
+      {/* Sober Public Congregation Header — Strictly Date, Plan Title & Sunday Songs */}
       <header className="mb-10 border-b border-stone-300 pb-7">
         <div className="flex items-center gap-3">
           <span className="h-px w-8 bg-amber-700/60" aria-hidden="true" />
@@ -165,44 +78,22 @@ async function ChantsContent({
           </p>
         </div>
 
-        <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="font-serif text-3xl leading-tight font-semibold tracking-tight text-slate-950 sm:text-4xl">
-              {t('title')}
-            </h1>
-            <p className="mt-2 text-xs leading-relaxed text-slate-500 sm:text-sm">
-              {t('subtitle')}
-            </p>
-          </div>
+        <h1 className="mt-3 font-serif text-3xl leading-tight font-semibold tracking-tight text-slate-950 sm:text-4xl">
+          {t('sundayTitle')}
+        </h1>
 
-          {activePlan && (
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              {isArchiveView && (
-                <Link
-                  href="/chants"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#1E1B4B] underline-offset-4 hover:underline"
-                >
-                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{t('viewLatest')}</span>
-                </Link>
-              )}
+        {planTitle && (
+          <p className="mt-1.5 font-serif text-lg leading-snug text-slate-700">
+            {planTitle}
+          </p>
+        )}
 
-              <ChantsArchiveSelector
-                plans={recentPlans}
-                currentDate={activePlan.date}
-                latestDate={latestDate}
-              />
-            </div>
-          )}
-        </div>
+        <p className="mt-2.5 text-xs leading-relaxed text-slate-500 sm:text-sm">
+          {t('subtitle')}
+        </p>
       </header>
 
-      {/* Classic Hymnal Table of Contents, Repertoire Directory & Leaders History */}
-      <CongregationSongsList
-        songBlocks={songBlocks}
-        repertoireSongs={enrichedRepertoireSongs}
-        leadersHistory={leadersHistory}
-      />
+      <SundaySongsReader songBlocks={songBlocks} />
     </div>
   );
 }
@@ -221,10 +112,8 @@ function ChantsLoadingFallback() {
 
 export default async function SundayChantsPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ date?: string | string[] }>;
 }) {
   const { locale } = await params;
   const validLocale: AppLocale = hasLocale(routing.locales, locale)
@@ -236,10 +125,7 @@ export default async function SundayChantsPage({
   return (
     <div className="min-h-full bg-[#FDFBF7]">
       <Suspense fallback={<ChantsLoadingFallback />}>
-        <ChantsContent
-          locale={validLocale}
-          searchParamsPromise={searchParams}
-        />
+        <SundayChantsContent locale={validLocale} />
       </Suspense>
     </div>
   );

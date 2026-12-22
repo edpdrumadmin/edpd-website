@@ -22,7 +22,9 @@ function parseRouteInfo(pathname: string) {
     strippedPath === '/plan-adoration' ||
     strippedPath.startsWith('/plan-adoration/') ||
     strippedPath === '/programme' ||
-    strippedPath.startsWith('/programme/');
+    strippedPath.startsWith('/programme/') ||
+    strippedPath === '/recueil' ||
+    strippedPath.startsWith('/recueil/');
 
   const isUnlockPage =
     strippedPath === '/acces-membre' ||

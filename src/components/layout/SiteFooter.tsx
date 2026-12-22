@@ -248,6 +248,12 @@ export function SiteFooter({ siteSettings, prayerService }: SiteFooterProps) {
                 >
                   {t('programLink')}
                 </Link>
+                <Link
+                  href="/recueil"
+                  className="text-slate-400 transition hover:text-white"
+                >
+                  {nav('hymnal')}
+                </Link>
                 <NextLink
                   href="/studio"
                   className="text-slate-500 transition hover:text-amber-300"
