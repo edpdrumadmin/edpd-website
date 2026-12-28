@@ -1,11 +1,13 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { createClient } from 'next-sanity';
 import {
   ADMIN_SESSION_COOKIE_NAME,
+  ADMIN_SESSION_MAX_AGE_SECONDS,
+  authenticateStaffAccessCode,
   canAccessLiveControl,
+  signAdminSession,
   verifyAdminSessionToken,
 } from '@/lib/adminAuth';
 import {
@@ -17,16 +19,11 @@ import {
   getEffectiveLivePresets,
   LIVE_ADMIN_COOKIE_NAME,
   LIVE_ADMIN_COOKIE_VALUE,
-  LIVE_ADMIN_MAX_AGE_SECONDS,
   MANUAL_OFF_DURATION_MS,
-  normalizeLiveAdminCode,
   resolveLiveServiceState,
 } from '@/lib/liveService';
 import { apiVersion, dataset, isSanityConfigured, projectId } from '@/sanity/env';
-import {
-  getConfiguredLiveAdminCode,
-  getLiveServiceUncached,
-} from '@/sanity/lib/siteSettingsQueries';
+import { getLiveServiceUncached } from '@/sanity/lib/siteSettingsQueries';
 import type { SiteSettingsLiveService } from '@/sanity/lib/types';
 
 type LiveControlAction =
@@ -71,19 +68,18 @@ const FRESH_LIVE_SERVICE_BY_ID_QUERY = `
   }
 `;
 
-function hashForTimingSafeCompare(value: string): Buffer {
-  return createHash('sha256').update(value, 'utf8').digest();
-}
-
-function attachAdminCookie(response: NextResponse) {
+function attachAdminSessionCookie(
+  response: NextResponse,
+  sessionToken: string,
+) {
   response.cookies.set({
-    name: LIVE_ADMIN_COOKIE_NAME,
-    value: LIVE_ADMIN_COOKIE_VALUE,
+    name: ADMIN_SESSION_COOKIE_NAME,
+    value: sessionToken,
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
     path: '/',
-    maxAge: LIVE_ADMIN_MAX_AGE_SECONDS,
+    maxAge: ADMIN_SESSION_MAX_AGE_SECONDS,
   });
 }
 
@@ -142,26 +138,19 @@ export async function POST(request: Request) {
   let authenticated =
     hasLegacyCookie ||
     Boolean(adminSession && canAccessLiveControl(adminSession.role));
-  let shouldSetCookie = false;
+  let signedSessionToken: string | null = null;
 
   if (!authenticated) {
     const submittedCode = typeof payload.code === 'string' ? payload.code : '';
-    const normalizedInput = normalizeLiveAdminCode(submittedCode);
-
-    if (!normalizedInput) {
+    if (!submittedCode.trim()) {
       return NextResponse.json(
         { ok: false, error: 'empty_code' },
         { status: 400 },
       );
     }
 
-    const expectedCode = await getConfiguredLiveAdminCode();
-    const isMatch = timingSafeEqual(
-      hashForTimingSafeCompare(normalizedInput),
-      hashForTimingSafeCompare(expectedCode),
-    );
-
-    if (!isMatch) {
+    const matched = await authenticateStaffAccessCode(submittedCode);
+    if (!matched) {
       return NextResponse.json(
         { ok: false, error: 'invalid_code' },
         { status: 401 },
@@ -169,7 +158,11 @@ export async function POST(request: Request) {
     }
 
     authenticated = true;
-    shouldSetCookie = true;
+    signedSessionToken = signAdminSession({
+      label: matched.label,
+      role: matched.role,
+      authMethod: 'code',
+    });
   }
 
   const action: LiveControlAction = isValidAction(payload.action)
@@ -185,8 +178,8 @@ export async function POST(request: Request) {
       liveService,
       resolved,
     });
-    if (shouldSetCookie) {
-      attachAdminCookie(response);
+    if (signedSessionToken) {
+      attachAdminSessionCookie(response, signedSessionToken);
     }
     return response;
   }
@@ -349,8 +342,8 @@ export async function POST(request: Request) {
       liveService: updatedLiveService,
       resolved,
     });
-    if (shouldSetCookie) {
-      attachAdminCookie(response);
+    if (signedSessionToken) {
+      attachAdminSessionCookie(response, signedSessionToken);
     }
     return response;
   } catch (error) {
@@ -366,6 +359,15 @@ export async function DELETE() {
   const response = NextResponse.json({ ok: true });
   response.cookies.set({
     name: LIVE_ADMIN_COOKIE_NAME,
+    value: '',
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 0,
+  });
+  response.cookies.set({
+    name: ADMIN_SESSION_COOKIE_NAME,
     value: '',
     httpOnly: true,
     sameSite: 'lax',

@@ -2,8 +2,6 @@ import { cacheLife, cacheTag } from 'next/cache';
 import { defineQuery } from 'next-sanity';
 import type { AppLocale } from '@/i18n/routing';
 import {
-  DEFAULT_LIVE_ADMIN_CODE,
-  normalizeLiveAdminCode,
   resolveLiveServiceState,
   type LiveServiceResolvedState,
 } from '@/lib/liveService';
@@ -86,10 +84,6 @@ export const LIVE_SERVICE_QUERY = defineQuery(`
   }
 `);
 
-const LIVE_ADMIN_CODE_QUERY = defineQuery(`
-  *[_type == "siteSettings"][0].liveAdminCode
-`);
-
 export async function getSiteSettings(
   locale: AppLocale,
 ): Promise<SiteSettingsData | null> {
@@ -142,27 +136,6 @@ export async function getLiveServiceUncached(): Promise<SiteSettingsLiveService 
   } catch (error) {
     console.error('Failed to fetch uncached liveService from Sanity:', error);
     return null;
-  }
-}
-
-export async function getConfiguredLiveAdminCode(): Promise<string> {
-  const fallback = normalizeLiveAdminCode(
-    process.env.LIVE_ADMIN_CODE || DEFAULT_LIVE_ADMIN_CODE,
-  );
-
-  if (!isSanityConfigured) {
-    return fallback;
-  }
-
-  try {
-    const sanityCode = await client
-      .withConfig({ useCdn: false })
-      .fetch<string | null>(LIVE_ADMIN_CODE_QUERY);
-    const cleaned = sanityCode?.trim();
-    return cleaned ? normalizeLiveAdminCode(cleaned) : fallback;
-  } catch (error) {
-    console.error('Failed to fetch liveAdminCode from Sanity:', error);
-    return fallback;
   }
 }
 

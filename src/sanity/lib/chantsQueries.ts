@@ -26,7 +26,6 @@ const PUBLIC_CHANTS_PROJECTION = `{
         language,
         hymnBook,
         hymnNumber,
-        worshipCategory,
         lyrics
       }
     }

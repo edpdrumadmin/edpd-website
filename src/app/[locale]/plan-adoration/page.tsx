@@ -8,8 +8,9 @@ import { formatWorshipDate } from '@/components/worship/formatters';
 import { SundayArchiveSelector } from '@/components/worship/SundayArchiveSelector';
 import { WorshipPlanHeader } from '@/components/worship/WorshipPlanHeader';
 import { WorshipTimeline } from '@/components/worship/WorshipTimeline';
-import { Link } from '@/i18n/navigation';
+import { Link, redirect } from '@/i18n/navigation';
 import { routing, type AppLocale } from '@/i18n/routing';
+import { hasValidMemberOrAdminSession } from '@/lib/memberAccessServer';
 import {
   formatDressCodeSummary,
   resolvePlanThemeColors,
@@ -38,11 +39,13 @@ export async function generateMetadata({
     : resolvedSearchParams.date;
   const requestedDate = isValidWorshipDate(rawDate) ? rawDate : undefined;
 
-  const [metaT, worshipT, plan] = await Promise.all([
+  const [metaT, worshipT, hasAccess] = await Promise.all([
     getTranslations({ locale: validLocale, namespace: 'metadata' }),
     getTranslations({ locale: validLocale, namespace: 'worship' }),
-    getWorshipPlan(requestedDate),
+    hasValidMemberOrAdminSession(),
   ]);
+
+  const plan = hasAccess ? await getWorshipPlan(requestedDate) : null;
 
   const defaultTitle = metaT('worshipPlanTitle');
   const defaultDescription = metaT('worshipPlanDescription');
@@ -51,6 +54,10 @@ export async function generateMetadata({
     return {
       title: defaultTitle,
       description: defaultDescription,
+      robots: {
+        index: false,
+        follow: false,
+      },
       alternates: {
         languages: {
           'fr-CA': '/plan-adoration',
@@ -109,6 +116,10 @@ export async function generateMetadata({
   return {
     title: fullTitle,
     description,
+    robots: {
+      index: false,
+      follow: false,
+    },
     alternates: {
       languages: {
         'fr-CA': `/plan-adoration${dateQuery}`,
@@ -156,12 +167,25 @@ async function WorshipPlanContent({
   locale: AppLocale;
   searchParams: Promise<{ date?: string | string[] }>;
 }) {
-  const t = await getTranslations({ locale, namespace: 'worship' });
-  const resolvedSearchParams = await searchParams;
+  const [t, resolvedSearchParams, hasAccess] = await Promise.all([
+    getTranslations({ locale, namespace: 'worship' }),
+    searchParams,
+    hasValidMemberOrAdminSession(),
+  ]);
   const rawDate = Array.isArray(resolvedSearchParams.date)
     ? resolvedSearchParams.date[0]
     : resolvedSearchParams.date;
   const requestedDate = isValidWorshipDate(rawDate) ? rawDate : undefined;
+
+  if (!hasAccess) {
+    const canonicalTarget = `${locale === 'en' ? '/en' : ''}/plan-adoration${
+      requestedDate ? `?date=${encodeURIComponent(requestedDate)}` : ''
+    }`;
+    redirect({
+      href: `/acces-membre?redirect=${encodeURIComponent(canonicalTarget)}`,
+      locale,
+    });
+  }
 
   const [plan, archives] = await Promise.all([
     getWorshipPlan(requestedDate),

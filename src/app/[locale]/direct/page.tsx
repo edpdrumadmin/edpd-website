@@ -9,6 +9,11 @@ import { LiveControlPanel } from '@/components/direct/LiveControlPanel';
 import { Link } from '@/i18n/navigation';
 import { routing, type AppLocale } from '@/i18n/routing';
 import {
+  ADMIN_SESSION_COOKIE_NAME,
+  canAccessLiveControl,
+  verifyAdminSessionToken,
+} from '@/lib/adminAuth';
+import {
   LIVE_ADMIN_COOKIE_NAME,
   LIVE_ADMIN_COOKIE_VALUE,
 } from '@/lib/liveService';
@@ -46,8 +51,13 @@ async function LiveControlPanelLoader() {
     getLiveServiceSnapshot(),
   ]);
 
+  const adminSession = verifyAdminSessionToken(
+    cookieStore.get(ADMIN_SESSION_COOKIE_NAME)?.value,
+  );
   const initialAuthenticated =
-    cookieStore.get(LIVE_ADMIN_COOKIE_NAME)?.value === LIVE_ADMIN_COOKIE_VALUE;
+    cookieStore.get(LIVE_ADMIN_COOKIE_NAME)?.value ===
+      LIVE_ADMIN_COOKIE_VALUE ||
+    Boolean(adminSession && canAccessLiveControl(adminSession.role));
 
   return (
     <LiveControlPanel

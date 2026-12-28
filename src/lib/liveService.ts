@@ -6,7 +6,6 @@ import type {
 export const LIVE_ADMIN_COOKIE_NAME = 'edpd_live_admin';
 export const LIVE_ADMIN_COOKIE_VALUE = 'verified';
 export const LIVE_ADMIN_MAX_AGE_SECONDS = 60 * 60 * 24 * 30; // 30 days
-export const DEFAULT_LIVE_ADMIN_CODE = 'EDPD-DIRECT';
 
 export const DEFAULT_LIVE_MEETING_URL = 'https://meet.goto.com/154325517';
 export const DEFAULT_LIVE_MEETING_ID = '154-325-517';
