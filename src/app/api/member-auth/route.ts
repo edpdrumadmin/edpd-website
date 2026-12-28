@@ -100,7 +100,14 @@ export async function POST(request: Request) {
     );
   }
 
-  const expectedCode = await getConfiguredMemberAccessCode();
+  const expectedCode = getConfiguredMemberAccessCode();
+  if (!expectedCode) {
+    return NextResponse.json(
+      { ok: false, error: 'member_auth_unconfigured' },
+      { status: 503 },
+    );
+  }
+
   const isMatch = timingSafeEqual(
     hashForTimingSafeCompare(normalizedInput),
     hashForTimingSafeCompare(expectedCode),

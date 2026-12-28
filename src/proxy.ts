@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import createMiddleware from 'next-intl/middleware';
 import {
+  ADMIN_SESSION_COOKIE_NAME,
+  verifyAdminSessionToken,
+} from './lib/adminSessionToken';
+import {
   MEMBER_ACCESS_COOKIE_NAME,
   MEMBER_ACCESS_COOKIE_VALUE,
 } from './lib/memberAuth';
@@ -24,7 +28,9 @@ function parseRouteInfo(pathname: string) {
     strippedPath === '/programme' ||
     strippedPath.startsWith('/programme/') ||
     strippedPath === '/recueil' ||
-    strippedPath.startsWith('/recueil/');
+    strippedPath.startsWith('/recueil/') ||
+    strippedPath === '/culte/recueil' ||
+    strippedPath.startsWith('/culte/recueil/');
 
   const isUnlockPage =
     strippedPath === '/acces-membre' ||
@@ -50,8 +56,17 @@ export default function proxy(request: NextRequest) {
     parseRouteInfo(pathname);
 
   if (isProtected) {
-    const cookieValue = request.cookies.get(MEMBER_ACCESS_COOKIE_NAME)?.value;
-    if (cookieValue !== MEMBER_ACCESS_COOKIE_VALUE) {
+    const memberCookieValue = request.cookies.get(
+      MEMBER_ACCESS_COOKIE_NAME,
+    )?.value;
+    const adminTokenValue = request.cookies.get(
+      ADMIN_SESSION_COOKIE_NAME,
+    )?.value;
+    const hasValidAccess =
+      memberCookieValue === MEMBER_ACCESS_COOKIE_VALUE ||
+      Boolean(verifyAdminSessionToken(adminTokenValue));
+
+    if (!hasValidAccess) {
       const unlockPath = isEnglish ? '/en/acces-membre' : '/acces-membre';
       const redirectUrl = new URL(unlockPath, request.url);
       redirectUrl.searchParams.set(

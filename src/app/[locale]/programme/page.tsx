@@ -14,8 +14,9 @@ import {
 import { ProgramArchiveSelector } from '@/components/program/ProgramArchiveSelector';
 import { formatProgramDateLong } from '@/components/program/programDates';
 import { ProgramPdfButton } from '@/components/program/ProgramPdfButton';
-import { Link } from '@/i18n/navigation';
+import { Link, redirect } from '@/i18n/navigation';
 import { routing, type AppLocale } from '@/i18n/routing';
+import { hasValidMemberOrAdminSession } from '@/lib/memberAccessServer';
 import {
   getLatestSundayProgram,
   getRecentSundayPrograms,
@@ -109,11 +110,10 @@ async function SundayProgramContent({
   locale: AppLocale;
   searchParamsPromise: Promise<{ date?: string | string[] }>;
 }) {
-  const [t, searchParams, recentPrograms, latestProgram] = await Promise.all([
+  const [t, searchParams, hasAccess] = await Promise.all([
     getTranslations({ locale, namespace: 'program' }),
     searchParamsPromise,
-    getRecentSundayPrograms(5),
-    getLatestSundayProgram(),
+    hasValidMemberOrAdminSession(),
   ]);
 
   const rawDate = Array.isArray(searchParams.date)
@@ -121,6 +121,21 @@ async function SundayProgramContent({
     : searchParams.date;
   const requestedDate =
     rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : null;
+
+  if (!hasAccess) {
+    const canonicalTarget = `${locale === 'en' ? '/en' : ''}/programme${
+      requestedDate ? `?date=${encodeURIComponent(requestedDate)}` : ''
+    }`;
+    redirect({
+      href: `/acces-membre?redirect=${encodeURIComponent(canonicalTarget)}`,
+      locale,
+    });
+  }
+
+  const [recentPrograms, latestProgram] = await Promise.all([
+    getRecentSundayPrograms(5),
+    getLatestSundayProgram(),
+  ]);
 
   const program =
     requestedDate && requestedDate !== latestProgram?.serviceDate

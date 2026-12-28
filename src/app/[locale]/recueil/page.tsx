@@ -4,7 +4,9 @@ import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { BookOpen } from 'lucide-react';
 import { CongregationSongsList } from '@/components/chants/CongregationSongsList';
+import { redirect } from '@/i18n/navigation';
 import { routing, type AppLocale } from '@/i18n/routing';
+import { hasValidMemberOrAdminSession } from '@/lib/memberAccessServer';
 import {
   computeLeadersHistory,
   computeSongUsageHistory,
@@ -41,6 +43,15 @@ export async function generateMetadata({
 }
 
 async function HymnalContent({ locale }: { locale: AppLocale }) {
+  const hasAccess = await hasValidMemberOrAdminSession();
+  if (!hasAccess) {
+    const canonicalTarget = `${locale === 'en' ? '/en' : ''}/recueil`;
+    redirect({
+      href: `/acces-membre?redirect=${encodeURIComponent(canonicalTarget)}`,
+      locale,
+    });
+  }
+
   const [t, latestPlan, repertoireSongs, historyPlans] = await Promise.all([
     getTranslations({ locale, namespace: 'chants' }),
     getLatestPublicChantsPlan(),

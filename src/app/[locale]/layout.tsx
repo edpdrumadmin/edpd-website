@@ -1,7 +1,7 @@
 import { Suspense, type ReactNode } from 'react';
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono, Playfair_Display } from 'next/font/google';
-import { cookies } from 'next/headers';
+import { hasValidMemberOrAdminSession } from '@/lib/memberAccessServer';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
@@ -11,10 +11,6 @@ import { AnnouncementBanner } from '@/components/layout/AnnouncementBanner';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { routing, type AppLocale } from '@/i18n/routing';
-import {
-  MEMBER_ACCESS_COOKIE_NAME,
-  MEMBER_ACCESS_COOKIE_VALUE,
-} from '@/lib/memberAuth';
 import { getServicesPage } from '@/sanity/lib/servicesPageQueries';
 import {
   getLiveServiceSnapshot,
@@ -87,10 +83,7 @@ export async function generateMetadata({
 }
 
 async function MemberAwareSiteHeader() {
-  const cookieStore = await cookies();
-  const isMemberVerified =
-    cookieStore.get(MEMBER_ACCESS_COOKIE_NAME)?.value ===
-    MEMBER_ACCESS_COOKIE_VALUE;
+  const isMemberVerified = await hasValidMemberOrAdminSession();
 
   return <SiteHeader isMemberVerified={isMemberVerified} />;
 }
