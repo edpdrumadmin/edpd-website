@@ -7,6 +7,10 @@ import {
   MEMBER_ACCESS_MAX_AGE_SECONDS,
   normalizeAccessCode,
 } from '@/lib/memberAuth';
+import {
+  MEMBER_TOKEN_MAX_AGE_SECONDS,
+  signMemberToken,
+} from '@/lib/memberToken';
 
 function hashForTimingSafeCompare(value: string): Buffer {
   return createHash('sha256').update(value, 'utf8').digest();
@@ -120,11 +124,24 @@ export async function POST(request: Request) {
     );
   }
 
+  let token: string;
+  try {
+    token = signMemberToken();
+  } catch (error) {
+    console.error('[api/member-auth] Token signing error:', error);
+    return NextResponse.json(
+      { ok: false, error: 'member_token_unconfigured' },
+      { status: 503 },
+    );
+  }
+
   const isMobile = isMobileClientRequest(request, parsedBody);
   const response = NextResponse.json(
     {
       ok: true,
       authenticated: true,
+      token,
+      expiresIn: MEMBER_TOKEN_MAX_AGE_SECONDS,
       ...(isMobile ? { client: 'mobile' } : {}),
     },
     {
